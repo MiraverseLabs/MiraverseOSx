@@ -1269,6 +1269,30 @@ function MailWorkspace() {
                   </div>
                 </div>
 
+                {/* Interactive First-Day / Institutional Service Action */}
+                {selectedMail.serviceAction && (
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-indigo-300 bg-indigo-50 px-3.5 py-2.5 text-xs">
+                    <div className="font-semibold text-indigo-950">
+                      Connected Civic Service · {selectedMail.faction || selectedMail.sender}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const action = selectedMail.serviceAction!;
+                        const os = useOSStore.getState();
+                        if (action.url) {
+                          os.openAppWorkspace('browser', action.url);
+                        } else {
+                          os.openAppWorkspace(action.appId, action.section);
+                        }
+                      }}
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-700 hover:bg-indigo-800 px-3 py-1.5 text-[11px] font-bold text-white transition cursor-pointer"
+                    >
+                      {selectedMail.serviceAction.label} <ExternalLink size={12} />
+                    </button>
+                  </div>
+                )}
+
                 {/* Conversation Thread View */}
                 {(selectedMail.trackingNumber || selectedMail.linkedApp === 'post' || classifyInboxCategory(selectedMail) === 'delivery') && (
                   <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2.5 text-xs">

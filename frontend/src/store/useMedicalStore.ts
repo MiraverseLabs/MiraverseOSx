@@ -18,6 +18,7 @@ interface MedicalStoreState {
   telemetryHistory: TelemetryPoint[];
   lastGroundingCycle: number | null;
   bookAppointment: (input: { doctorId: string; slot: string; reason: string }) => { ok: boolean; message: string; appointment?: MedicalAppointment };
+  attendAppointment: (id: string, cycle?: number) => { ok: boolean; message: string; appointment?: MedicalAppointment };
   cancelAppointment: (id: string) => void;
   orderPharmacyItem: (productId: string, playerCredits: number) => { ok: boolean; cost: number; message: string };
   takeMedicationDose: (productId: string) => {
@@ -78,7 +79,7 @@ export const useMedicalStore = create<MedicalStoreState>()(
           cycle: 28,
           mood: 'Balanced',
           energy: 85,
-          note: 'Baseline bio-aura steady after morning routine in Suite 4B.',
+          note: 'Baseline bio-aura steady at registered residence.',
         },
       ],
       telemetryHistory: INITIAL_TELEMETRY_HISTORY,
@@ -110,6 +111,39 @@ export const useMedicalStore = create<MedicalStoreState>()(
           ok: true,
           message: `Appointment ${appointment.id} confirmed with ${doctor.name} (${appointment.slot}). Confirmation emailed to AureMail.`,
           appointment,
+        };
+      },
+
+      attendAppointment: (id, cycle = 1) => {
+        const target = get().appointments.find(a => a.id === id);
+        if (!target) return { ok: false, message: 'Appointment not found.' };
+        if (target.status === 'completed') return { ok: true, message: `Visit ${target.id} was already attended.`, appointment: target };
+        if (target.status === 'cancelled') return { ok: false, message: 'Cancelled visits cannot be attended. Book a new appointment.' };
+        const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        const completed: MedicalAppointment = { ...target, status: 'completed' };
+        set(s => ({
+          appointments: s.appointments.map(a => (a.id === id ? completed : a)),
+          checkIns: [
+            {
+              id: `chk-visit-${target.id}`,
+              at: `Cycle ${cycle} · ${now}`,
+              cycle,
+              mood: 'Balanced' as const,
+              energy: 92,
+              note: `Attended Faith Medical visit ${target.id} with ${target.doctorName} (${target.department}).`,
+            },
+            ...s.checkIns,
+          ].slice(0, 30),
+        }));
+        void sendMedicalEmail({
+          id: `MED-VISIT-${target.id}`,
+          subject: `Visit Completed: ${target.doctorName} (${target.id})`,
+          body: `Thank you for attending your visit at Faith Medical Group.\n\n• Visit ID: ${target.id}\n• Clinician: ${target.doctorName} (${target.department})\n• Completed: Cycle ${cycle} · ${now}\n• Summary: Baseline intake and bio-aura evaluation recorded on your patient chart.\n\nReview your updated records anytime in Faith Medical Patient Portal or VITALS.`,
+        });
+        return {
+          ok: true,
+          message: `Attended visit ${target.id} with ${target.doctorName}. Intake summary recorded and sent to AureMail.`,
+          appointment: completed,
         };
       },
 

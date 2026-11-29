@@ -56,7 +56,7 @@ export default function FaithMedSite({
   const credits = player?.credits ?? 0;
   const scannedThisCycle = player?.lastFaithDiagnosticCycle === cycle;
 
-  const { appointments, prescriptions, checkIns, bookAppointment, cancelAppointment, orderPharmacyItem } =
+  const { appointments, prescriptions, checkIns, bookAppointment, attendAppointment, cancelAppointment, orderPharmacyItem } =
     useMedicalStore();
 
   const [doctorId, setDoctorId] = useState(FAITH_DOCTORS[0].id);
@@ -285,9 +285,20 @@ export default function FaithMedSite({
                     <div style={{ fontSize: 12, color: '#466064' }}>{apt.slot} · {apt.department}</div>
                     <div style={{ fontSize: 12 }}>{apt.reason}</div>
                     {apt.status === 'scheduled' && (
-                      <button className="fmed-btn-secondary" style={{ alignSelf: 'flex-start', marginTop: 4 }} onClick={() => cancelAppointment(apt.id)}>
-                        Cancel Visit
-                      </button>
+                      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 6 }}>
+                        <button
+                          className="fmed-btn-primary"
+                          onClick={() => {
+                            const res = attendAppointment(apt.id, cycle);
+                            setNotice(res.message);
+                          }}
+                        >
+                          Attend Visit
+                        </button>
+                        <button className="fmed-btn-secondary" onClick={() => cancelAppointment(apt.id)}>
+                          Cancel Visit
+                        </button>
+                      </div>
                     )}
                   </div>
                 ))

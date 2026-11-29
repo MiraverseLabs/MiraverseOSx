@@ -10,7 +10,16 @@ export interface BankEntry {
   balanceAfter: { credits: number; savings: number; bits: number };
   command?: BankCommand;
 }
-export interface BankingState { version: 1; savings: number; entries: BankEntry[]; recipientBalances: Record<string, number> }
+export interface BankingState {
+  version: 1;
+  savings: number;
+  entries: BankEntry[];
+  recipientBalances: Record<string, number>;
+  accountOpened?: boolean;
+  openingDepositRecorded?: boolean;
+  openingFundsAmount?: number;
+  accountMaid?: string;
+}
 export type BankResult = { ok: boolean; message: string; entry?: BankEntry };
 const money = (value: unknown): value is number => typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
 export function parseBankAmount(value: string): number | null {
@@ -25,6 +34,63 @@ export function restoreBanking(value: unknown): BankingState {
     savings: money(source?.savings) ? source.savings : 0,
     entries: Array.isArray(source?.entries) ? source.entries.filter(entry => entry && typeof entry.id === 'string' && typeof entry.at === 'string' && typeof entry.memo === 'string' && ['deposit','withdraw','transfer','gameplay'].includes(entry.kind) && [entry.credits,entry.savings,entry.bits].every(Number.isSafeInteger) && entry.balanceAfter && [entry.balanceAfter.credits,entry.balanceAfter.savings,entry.balanceAfter.bits].every(money)) : [],
     recipientBalances: Object.fromEntries(BANK_PAYEES.map(payee => [payee.id, money(source?.recipientBalances?.[payee.id]) ? source!.recipientBalances![payee.id] : 0])),
+    accountOpened: typeof source?.accountOpened === 'boolean' ? source.accountOpened : true,
+    openingDepositRecorded: typeof source?.openingDepositRecorded === 'boolean' ? source.openingDepositRecorded : true,
+    openingFundsAmount: money(source?.openingFundsAmount) ? source.openingFundsAmount : 0,
+    accountMaid: typeof source?.accountMaid === 'string' ? source.accountMaid : undefined,
+  };
+}
+
+/**
+ * Opens the citizen's ORYN Vault account with their MAID autofilled and records
+ * their opening funds exactly once (idempotent).
+ */
+export function openOrynBankAccount(player: any, maid: string): BankResult & { player?: any } {
+  const cleanMaid = (maid || '').trim();
+  if (!cleanMaid || !cleanMaid.startsWith('MAID-')) {
+    return { ok: false, message: 'A verified MAID is required to open an ORYN Vault account.' };
+  }
+  const bank = restoreBanking(player?.banking);
+  if (bank.openingDepositRecorded) {
+    return { ok: true, message: `ORYN Vault account (${bank.accountMaid || cleanMaid}) is already open. Opening funds were already recorded.` };
+  }
+  const openingAmount = money(bank.openingFundsAmount) && bank.openingFundsAmount > 0 ? bank.openingFundsAmount : 500;
+  const entryId = `ORYN-OPEN-${cleanMaid}`;
+  const existing = bank.entries.find(e => e.id === entryId);
+  if (existing) {
+    return {
+      ok: true,
+      message: 'Opening funds were already recorded for this MAID.',
+      entry: existing,
+      player: { ...player, banking: { ...bank, accountOpened: true, openingDepositRecorded: true, accountMaid: cleanMaid } },
+    };
+  }
+  const credits = (money(player?.credits) ? player.credits : 0) + openingAmount;
+  const entry: BankEntry = {
+    id: entryId,
+    at: new Date().toISOString(),
+    kind: 'gameplay',
+    memo: `ORYN Vault account opened (${cleanMaid}) — Opening funds deposit`,
+    credits: openingAmount,
+    savings: 0,
+    bits: 0,
+    balanceAfter: { credits, savings: bank.savings, bits: player?.bits ?? 0 },
+  };
+  return {
+    ok: true,
+    message: `ORYN Vault account opened for ${cleanMaid}. Recorded opening funds of ${openingAmount.toLocaleString()} ₢.`,
+    entry,
+    player: {
+      ...player,
+      credits,
+      banking: {
+        ...bank,
+        accountOpened: true,
+        openingDepositRecorded: true,
+        accountMaid: cleanMaid,
+        entries: [...bank.entries, entry],
+      },
+    },
   };
 }
 

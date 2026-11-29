@@ -116,9 +116,8 @@ class LivingWorldHandler(BaseHTTPRequestHandler):
     def do_POST(self): self._handle(True)
 
     def _model(self,run_id):
-        model = PopulationModel(database=self.server.database,run_id=run_id,characters=self.server.characters)
-        realtime_world.sync_model(model)
-        return model
+        # Read-only load; the background realtime worker is the sole writer advancing world time.
+        return PopulationModel(database=self.server.database,run_id=run_id,characters=self.server.characters)
 
     @staticmethod
     def _envelope(model):
@@ -181,13 +180,25 @@ class LivingWorldHandler(BaseHTTPRequestHandler):
             body=self._read_json() if post else None
             if path == '/clock':
                 initial = body.get('initialMinutes') if post else None
-                if post and (type(initial) is not int or not 0 <= initial <= 5_000_000_000):
+                if post and initial is not None and (type(initial) is not int or not 0 <= initial <= 5_000_000_000):
                     raise ValueError('initialMinutes must be a nonnegative integer')
                 if post and body.get('runId') is not None and not isinstance(body['runId'], str):
                     raise ValueError('runId must be a string')
                 with self.server.clock_lock:
-                    result = realtime_world.clock_record(self.server, initial, body.get('runId') if post else None)
+                    result = realtime_world.clock_record(
+                        self.server,
+                        initial if post else None,
+                        body.get('runId') if post else None,
+                        allow_write=False,
+                    )
                 self._send(200 if result else 404, result or {'error': 'Real-time clock has not been initialized'})
+                return
+            if post and path == '/clock/reset':
+                initial = body.get('initialMinutes', realtime_world.DEFAULT_INITIAL_MINUTES)
+                if type(initial) is not int or not 0 <= initial <= 5_000_000_000:
+                    raise ValueError('initialMinutes must be a nonnegative integer')
+                result = realtime_world.reset_live_world(self.server, initial_minutes=initial)
+                self._send(200, result)
                 return
             if body and 'expectedRevision' in body and (type(body['expectedRevision']) is not int or body['expectedRevision'] < 0):
                 raise ValueError('expectedRevision must be a nonnegative integer')

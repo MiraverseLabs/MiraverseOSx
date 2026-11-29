@@ -2941,13 +2941,13 @@ def Page():
             if active._extensions.get('realtime'):
                 with step_lock:
                     try:
+                        # Sole-writer architecture: Observatory only reloads the latest saved snapshot.
                         loaded = PopulationModel(database=active.database, run_id=active.run_id)
-                        realtime_world.sync_model(loaded)
                         model_ref.current = loaded
                         set_model(loaded)
                         force_update()
                     except RunConflictError:
-                        pass  # The API won this minute; reload its snapshot on the next poll.
+                        pass  # Reload on the next poll.
     solara.use_thread(live_worker, dependencies=[reset_generation])
 
     def handle_reset():

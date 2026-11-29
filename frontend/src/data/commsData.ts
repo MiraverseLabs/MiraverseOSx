@@ -73,6 +73,12 @@ export interface EmailItem {
   labels?: string[];
   npcKey?: string;
   linkedApp?: string;
+  serviceAction?: {
+    label: string;
+    appId: string;
+    section?: string;
+    url?: string;
+  };
   accountType?: EmailAccountType;
   category?: 'primary' | 'institution' | 'delivery';
   trackingNumber?: string;

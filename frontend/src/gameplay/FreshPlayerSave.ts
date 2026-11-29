@@ -9,7 +9,158 @@ import { createWorldBackup } from '../backend/worldBackup';
 type WorldBackup = ReturnType<typeof createWorldBackup>;
 import { CAREER_REGISTRY } from './CareerRegistry';
 import { restoreCharacterProfile, type CharacterProfile } from './CharacterProfile';
-import { findSpeciesRecord } from '../game-content/species/registry';
+import { findSpeciesRecord, SPECIES_RECORDS, type SpeciesRecord } from '../game-content/species/registry';
+
+export type LineageClassification =
+  | 'elemental_human'
+  | 'biological_species'
+  | 'regional_subspecies'
+  | 'hybrid_ancestry';
+
+export const LINEAGE_CLASSIFICATION_OPTIONS: readonly { id: LineageClassification; label: string; detail: string }[] = [
+  { id: 'elemental_human', label: 'Elemental human populations', detail: 'The eight sovereign realm human populations (MR-001 to MR-243).' },
+  { id: 'biological_species', label: 'Biological species', detail: 'Distinct sapient and supernatural species across Meridion.' },
+  { id: 'regional_subspecies', label: 'Regional subspecies', detail: 'Region-adapted elven, fae, fairy, nymph, dwarven, and sprite lineages.' },
+  { id: 'hybrid_ancestry', label: 'Hybrid ancestry', detail: 'Mixed and descendant lineages such as Lightborn, Nephilim, Demi-Angel, and Dhampir.' },
+];
+
+const REGIONAL_SUBSPECIES_FAMILIES = new Set([
+  'Elven',
+  'Fairy',
+  'Nymph',
+  'Dwarven',
+  'Sprite',
+  'Dryad',
+  'Pixie',
+  'Merfolk',
+  'Siren',
+  'Sylph',
+  'Gnome',
+]);
+
+export function classifyLineageRecord(record: SpeciesRecord): LineageClassification {
+  if (record.category === 'Elemental humans') return 'elemental_human';
+  if (record.family === 'Mixed / descendant') return 'hybrid_ancestry';
+  if (REGIONAL_SUBSPECIES_FAMILIES.has(record.family)) return 'regional_subspecies';
+  return 'biological_species';
+}
+
+export const CREATION_LINEAGE_RECORDS: readonly SpeciesRecord[] = SPECIES_RECORDS.filter(
+  r =>
+    r.category === 'Elemental humans'
+    || r.category === 'Sapient & supernatural'
+    || (r.category === 'Celestial & ancestry' && r.name !== 'Deity'),
+);
+
+export const CREATION_LINEAGE_BY_CLASSIFICATION: Record<LineageClassification, readonly SpeciesRecord[]> = {
+  elemental_human: CREATION_LINEAGE_RECORDS.filter(r => classifyLineageRecord(r) === 'elemental_human'),
+  biological_species: CREATION_LINEAGE_RECORDS.filter(r => classifyLineageRecord(r) === 'biological_species'),
+  regional_subspecies: CREATION_LINEAGE_RECORDS.filter(r => classifyLineageRecord(r) === 'regional_subspecies'),
+  hybrid_ancestry: CREATION_LINEAGE_RECORDS.filter(r => classifyLineageRecord(r) === 'hybrid_ancestry'),
+};
+
+export function isProvisionalSpecies(record: Pick<SpeciesRecord, 'status' | 'profileStatus'> | undefined): boolean {
+  if (!record) return false;
+  const combined = `${record.status || ''} ${record.profileStatus || ''}`.toLowerCase();
+  return combined.includes('provisional') || (!combined.includes('established') && !combined.includes('canonical'));
+}
+
+export const GENDER_OPTIONS = [
+  'Woman',
+  'Man',
+  'Non-binary',
+  'Genderfluid',
+  'Agender',
+  'Prefer not to say',
+] as const;
+
+export interface ColorHouseOption {
+  id: string;
+  name: string;
+  note: string;
+}
+
+export const COLOR_HOUSE_OPTIONS: readonly ColorHouseOption[] = [
+  { id: 'White', name: 'White House', note: 'White’s governing lineage remains unresolved.' },
+  { id: 'Red', name: 'Red House', note: 'Fire, passion, and forge traditions.' },
+  { id: 'Orange', name: 'Orange House', note: 'Craft, trade, and civic industry.' },
+  { id: 'Yellow', name: 'Yellow House', note: 'Radiance, scholarship, and public arts.' },
+  { id: 'Green', name: 'Green House', note: 'Living earth, botany, and stewardship.' },
+  { id: 'Blue', name: 'Blue House', note: 'Tides, navigation, and quiet counsel.' },
+  { id: 'Purple', name: 'Purple House', note: 'Aether, archives, and diplomatic houses.' },
+  { id: 'Black', name: 'Black House', note: 'Night, shadowcraft, and sovereign watch.' },
+  { id: 'Brown', name: 'Brown House', note: 'Hearth, stonework, and enduring roots.' },
+];
+
+export const CURRENT_JOB_OPTIONS = [
+  'New Arrival (Seeking First Post)',
+  'Municipal Records Clerk (Part-Time)',
+  'Courier & Meridion Post Runner',
+  'Cafe & Market Attendant',
+  'Library Archival Assistant',
+  'Independent Craftsperson',
+  'Academy Student',
+  'Apprentice Technician',
+] as const;
+
+export const CAREER_AMBITION_OPTIONS = [
+  'Undecided — Explore Meridion First',
+  'AURA Civic Investigator & Archivist',
+  'SpellForge Researcher & Arcane Engineer',
+  'Faith Medical Clinician & Bio-Aura Specialist',
+  'Diplomatic Envoy & Inter-Realm Liaison',
+  'Independent Studio Founder & Media Creator',
+  'Master Artisan & Guild Proprietor',
+  'DGA Intelligence & Security Analyst',
+] as const;
+
+export const AFFILIATION_OPTIONS = [
+  'Aureline Civic Commons',
+  'Dawn University & AureLearn',
+  'Cyberium Academy Alumni / Prospect',
+  'Aureline Artisans Guild',
+  'Royal Archive Readers Circle',
+  'Faith Medical Community Volunteers',
+  'Meridion Independent Creators',
+  'Unaffiliated / Independent',
+] as const;
+
+export type InheritanceExpression =
+  | 'unassessed'
+  | 'dominant'
+  | 'dual'
+  | 'composite'
+  | 'dormant'
+  | 'ancestral'
+  | 'multiple';
+
+export const INHERITANCE_EXPRESSION_OPTIONS: readonly { id: InheritanceExpression; label: string; detail: string }[] = [
+  { id: 'unassessed', label: 'Unassessed / Discover later', detail: 'Leave expression open until explored in play.' },
+  { id: 'dominant', label: 'Dominant affinity', detail: 'Primary inherited affinity expressed clearly.' },
+  { id: 'dual', label: 'Dual affinity', detail: 'Two distinct affinities carried together.' },
+  { id: 'composite', label: 'Composite affinity', detail: 'Blended expression formed from combined lineages.' },
+  { id: 'dormant', label: 'Dormant potential', detail: 'Hereditary potential currently unawakened.' },
+  { id: 'ancestral', label: 'Ancestral echo', detail: 'Affinity surfacing from an earlier generation.' },
+  { id: 'multiple', label: 'Multiple affinities', detail: 'Broad hereditary potential shaped by training.' },
+];
+
+export interface HomelandRealmOption {
+  realm: string;
+  regionCode: string;
+  mapUrl: string;
+  settlements: readonly string[];
+}
+
+export const HOMELAND_REALM_OPTIONS: readonly HomelandRealmOption[] = [
+  { realm: 'Orynvell', regionCode: 'OR', mapUrl: '/media/maps/orynvell.jpg', settlements: ['Aureline', 'Clarion Spire', 'Aetherfall Terraces', 'Luminis Isle'] },
+  { realm: 'Fross', regionCode: 'FR', mapUrl: '/media/maps/fross.jpg', settlements: ['Northwake', 'Southwake', 'Frostmere Lake', 'Wintergate Keep'] },
+  { realm: 'Lumia', regionCode: 'LU', mapUrl: '/media/maps/lumia.jpg', settlements: ['Rhyna', 'Meriport', 'Radiant Harbor', 'Dawnrise Terraces'] },
+  { realm: 'Marlowe', regionCode: 'MA', mapUrl: '/media/maps/marlowe.jpg', settlements: ['Marlowe Island City', 'Coralspire Port', 'Tidebloom Port', 'Reefhaven Port'] },
+  { realm: 'Brisland', regionCode: 'BR', mapUrl: '/media/maps/brisland.jpg', settlements: ['Elodia', 'Velloran Spire', 'Windcrest Aerie', 'Greenvale'] },
+  { realm: 'Kaji', regionCode: 'KA', mapUrl: '/media/maps/kaji.jpg', settlements: ['Balisya', 'Dunashara', 'Sulmark Hot Springs', 'Kailo Atoll'] },
+  { realm: 'Nephele', regionCode: 'NE', mapUrl: '/media/maps/nephele.jpg', settlements: ['Serafin', 'Netherspire Citadel', 'Threnwald Forest', 'Sable Headlands'] },
+  { realm: 'Ve’Raylia', regionCode: 'VR', mapUrl: '/media/maps/veraylia.jpg', settlements: ['Elmore', 'Sylvanreach', 'Riverfall', 'Mossveil Enclave', 'Leafharbor'] },
+];
 
 export const ARCHIVED_SAVES_INDEX_KEY = 'miraverse-archived-saves-v1';
 
@@ -118,10 +269,22 @@ export interface FreshCharacterOnboardingInput {
   displayName: string;
   alias?: string;
   pronouns?: string;
+  gender?: string;
   homeRealm: string;
+  homelandSettlement?: string;
+  lineageClassification?: LineageClassification;
   speciesId?: string;
+  subspeciesId?: string;
+  hybridAncestryId?: string;
   ancestry?: string;
+  inheritanceExpression?: InheritanceExpression;
   affinity?: string;
+  personalTraits?: string;
+  currentJob?: string;
+  careerAmbition?: string;
+  affiliations?: string[];
+  primaryColorHouse?: string;
+  secondaryColorHouse?: string;
   bio?: string;
   residenceId: string;
   backgroundId: string;
@@ -220,15 +383,45 @@ export function buildFreshGameplayPatch(
 ) {
   const displayName = input.displayName.trim() || 'New Citizen';
   const alias = (input.alias || '').trim().replace(/^@/, '') || displayName.toLowerCase().replace(/[^a-z0-9]+/g, '.').replace(/^\.|\.$/g, '');
-  const residence = STARTER_RESIDENCES.find(r => r.id === input.residenceId) || STARTER_RESIDENCES[0];
+  const residence = STARTER_RESIDENCES.find(r => r.id === input.residenceId);
+  if (!residence) {
+    throw new Error('Please explicitly choose an available starter residence before completing registration.');
+  }
   const background = STARTER_BACKGROUNDS.find(b => b.id === input.backgroundId) || STARTER_BACKGROUNDS[0];
   const species = input.speciesId ? findSpeciesRecord(input.speciesId) : undefined;
-  const affinity = (input.affinity || '').trim() || species?.affinity || 'Unassessed';
+  const lineageClassification: LineageClassification =
+    input.lineageClassification || (species ? classifyLineageRecord(species) : 'elemental_human');
+  const subspeciesId =
+    input.subspeciesId
+    || (species && lineageClassification === 'regional_subspecies' ? species.id : undefined);
+  const hybridAncestryId =
+    input.hybridAncestryId
+    || (species && lineageClassification === 'hybrid_ancestry' ? species.id : undefined);
+  const expression: InheritanceExpression = input.inheritanceExpression || 'unassessed';
+  const homelandSettlement = (input.homelandSettlement || '').trim();
+  const homelandLabel = homelandSettlement ? `${homelandSettlement}, ${input.homeRealm}` : input.homeRealm;
+  const primaryColorHouse = (input.primaryColorHouse || '').trim();
+  const secondaryColorHouse = (input.secondaryColorHouse || '').trim();
+  const currentJob = (input.currentJob || '').trim() || CURRENT_JOB_OPTIONS[0];
+  const careerAmbition = (input.careerAmbition || '').trim() || CAREER_AMBITION_OPTIONS[0];
+  const affiliations = Array.isArray(input.affiliations) ? input.affiliations.filter(Boolean) : [];
+  // Choosing Nephele as a homeland NEVER automatically grants pure Nether Manipulation (5% realm population figure).
+  const rawAffinity = (input.affinity || '').trim();
+  const defaultSpeciesAffinity =
+    expression === 'dormant'
+      ? 'Dormant potential'
+      : input.homeRealm === 'Nephele' && !rawAffinity
+        ? 'Unassessed (homeland does not auto-grant pure Nether Manipulation)'
+        : species?.affinity && !species.affinity.toLowerCase().includes('pure nether')
+          ? species.affinity
+          : 'Unassessed';
+  const affinity = rawAffinity || defaultSpeciesAffinity;
 
   const characterProfile: CharacterProfile = restoreCharacterProfile({
     displayName,
     alias,
     pronouns: (input.pronouns || '').trim(),
+    gender: (input.gender || '').trim(),
     speciesId: species?.id || '',
     ancestry: (input.ancestry || '').trim(),
     affinity,
@@ -236,7 +429,12 @@ export function buildFreshGameplayPatch(
     homeDescription: residence.description,
     practiceIds: [],
     interests: [],
-    appearance: '',
+    currentJob,
+    careerAmbition,
+    affiliations,
+    primaryColorHouse,
+    secondaryColorHouse,
+    appearance: (input.personalTraits || '').trim(),
     portrait: '',
   });
 
@@ -264,10 +462,22 @@ export function buildFreshGameplayPatch(
     maid: allocatedMaid,
     profileDisplayName: displayName,
     profileAlias: alias,
+    gender: (input.gender || '').trim(),
     barcode: `AURE-${allocatedMaid.slice(-8)}`,
     signalSignature: `${affinity} · Citizen Baseline`,
     profileTags: [`#${input.homeRealm.replace(/[^A-Za-z0-9]/g, '')}`, `#${background.id}`],
     declaredRegion: input.homeRealm,
+    homeland: homelandLabel,
+    lineageClassification,
+    speciesId: species?.id || '',
+    subspeciesId: subspeciesId || null,
+    hybridAncestryId: hybridAncestryId || null,
+    inheritanceExpression: expression,
+    currentJob,
+    careerAmbition,
+    affiliations,
+    primaryColorHouse,
+    secondaryColorHouse,
     registeredAddress: residence.formattedAddress,
     residenceId: residence.id,
     residenceName: residence.name,
@@ -281,8 +491,18 @@ export function buildFreshGameplayPatch(
     clearanceLevel: 1,
     level: 1,
     xp: 0,
-    credits: background.credits,
+    credits: 0,
     bits: background.bits,
+    banking: {
+      version: 1 as const,
+      savings: 0,
+      entries: [],
+      recipientBalances: {},
+      accountOpened: false,
+      openingDepositRecorded: false,
+      openingFundsAmount: background.credits,
+      accountMaid: allocatedMaid,
+    },
     stamina: 95,
     auraHealth: 100,
     conditions: [],
@@ -321,11 +541,114 @@ export function buildFreshGameplayPatch(
     id: `EVT-ONBOARD-${Date.now()}`,
     category: 'civic' as const,
     title: `AURA Citizen Onboarding Completed — ${displayName}`,
-    summary: `Issued ${allocatedMaid}, registered residence at ${residence.name}, initialized ${background.credits} cr / ${background.bits} bits (${background.label}), and connected personal communications (@${alias}).`,
+    summary: `Issued ${allocatedMaid}, registered residence at ${residence.name}, prepared ORYN Vault opening funds (${background.credits} cr / ${background.bits} bits, ${background.label}), and connected personal communications (@${alias}).`,
     institution: 'Orynvell Civic Registry & AURA',
     cycle: 1,
     timestamp: new Date().toISOString(),
     tags: ['onboarding', 'aura', 'fresh-save'],
+  };
+
+  const nowIso = new Date().toISOString();
+  const auraCardEmail = {
+    id: `MAIL-ONBOARD-AURA-${Date.now()}`,
+    sender: 'AURA Civic Identity Office',
+    senderAddress: 'registry@orynvell.gov',
+    faction: 'AURA Citizen Registry',
+    subject: `Your AURA Citizen Card Is Issued — ${displayName} (${allocatedMaid})`,
+    preview: `Your official AURA identity card (${allocatedMaid}) and registered address at ${residence.name} are active.`,
+    body: [
+      `Welcome to Meridion, ${displayName} (@${alias}).`,
+      '',
+      `Your official AURA Citizen Card has been issued:`,
+      `• MAID: ${allocatedMaid}`,
+      `• Homeland: ${homelandLabel}`,
+      `• Registered Residence: ${residence.formattedAddress}`,
+      primaryColorHouse ? `• Primary Color House (Birth): ${primaryColorHouse}${primaryColorHouse === 'White' ? ' (White’s governing lineage remains unresolved)' : ''}` : '• Primary Color House (Birth): Unrecorded',
+      secondaryColorHouse ? `• Secondary Color House (Current Legal Affiliation): ${secondaryColorHouse}` : '• Secondary Color House: None recorded',
+      `• Current Role: ${currentJob} · Career Ambition: ${careerAmbition}`,
+      species ? `• Recorded Lineage: ${species.name} (${species.id})${isProvisionalSpecies(species) ? ' [Provisional lore]' : ''}` : '• Recorded Lineage: Open to update in Settings → My Character.',
+      '',
+      'Open your AURA Citizen Card below to inspect your civic record anytime.',
+    ].join('\n'),
+    time: 'Day 1 · 08:00',
+    timestamp: nowIso,
+    read: false,
+    folder: 'inbox' as const,
+    accountType: 'institutional' as const,
+    category: 'institution' as const,
+    institutionalSeal: 'AURA-CIVIC-ID',
+    linkedApp: 'passport',
+    serviceAction: {
+      label: 'Open AURA Citizen Card',
+      appId: 'passport',
+      section: 'identity',
+    },
+  };
+
+  const orynVaultEmail = {
+    id: `MAIL-ONBOARD-ORYN-${Date.now() + 1}`,
+    sender: 'ORYN Vault Personal Treasury',
+    senderAddress: 'accounts@orynvault.aure',
+    faction: 'ORYN Vault',
+    subject: `Open Your ORYN Vault Account (${allocatedMaid})`,
+    preview: `Your MAID is pre-verified. Open your personal treasury account to record your ${background.credits.toLocaleString()} ₢ opening funds.`,
+    body: [
+      `Greetings ${displayName},`,
+      '',
+      `ORYN Vault has received your civic registration under ${allocatedMaid}.`,
+      `Your starting allocation of ${background.credits.toLocaleString()} ₢ (${background.label}) is ready to be recorded once when you activate your account.`,
+      '',
+      `• Autofilled MAID: ${allocatedMaid}`,
+      `• Registered Residence: ${residence.name}`,
+      `• Opening Allocation: ${background.credits.toLocaleString()} ₢ (recorded once upon activation)`,
+      '',
+      'Use the button above to open ORYN Vault and activate your account.',
+    ].join('\n'),
+    time: 'Day 1 · 08:02',
+    timestamp: nowIso,
+    read: false,
+    folder: 'inbox' as const,
+    accountType: 'institutional' as const,
+    category: 'institution' as const,
+    institutionalSeal: 'ORYN-VAULT',
+    linkedApp: 'bank',
+    serviceAction: {
+      label: 'Open ORYN Vault (MAID Autofilled)',
+      appId: 'bank',
+    },
+  };
+
+  const faithMedicalEmail = {
+    id: `MAIL-ONBOARD-FAITH-${Date.now() + 2}`,
+    sender: 'Faith Medical Patient Intake',
+    senderAddress: 'intake@faithmed.aure',
+    faction: 'Faith Medical Group',
+    subject: `Arrange Your First Civic Visit — Faith Medical Group`,
+    preview: `Routine bio-aura intake is covered at 0 ₢ under ${allocatedMaid}. Choose an appointment slot to schedule your visit.`,
+    body: [
+      `Welcome to Aureline, ${displayName}.`,
+      '',
+      `Under your MAID civic coverage (${allocatedMaid}), your first baseline bio-aura visit at Faith Medical Group is covered at 0 ₢.`,
+      `Please arrange your first visit by selecting a clinician and time slot in our appointment portal. Booking your slot and attending your visit are separate steps.`,
+      '',
+      `• Clinic Address: 88 Lantern Boulevard, Aureline`,
+      `• Coverage: Active (${allocatedMaid})`,
+      '',
+      'Use the button above to choose your appointment slot at Faith Medical Group.',
+    ].join('\n'),
+    time: 'Day 1 · 08:05',
+    timestamp: nowIso,
+    read: false,
+    folder: 'inbox' as const,
+    accountType: 'institutional' as const,
+    category: 'institution' as const,
+    institutionalSeal: 'FAITH-MED-CLINICAL',
+    linkedApp: 'browser',
+    serviceAction: {
+      label: 'Arrange First Visit at Faith Medical',
+      appId: 'browser',
+      url: 'https://faithmed.aure/appointments',
+    },
   };
 
   return {
@@ -335,25 +658,7 @@ export function buildFreshGameplayPatch(
     residence,
     background,
     welcomeEvent,
-    welcomeEmail: {
-      id: `MAIL-WELCOME-${Date.now()}`,
-      sender: 'Aureline Civic & AURA Desk',
-      senderAddress: 'registry@orynvell.gov',
-      subject: `Welcome to Meridion, ${displayName} (${allocatedMaid})`,
-      preview: `Your AURA identity, residence at ${residence.name}, and starting stipend are ready.`,
-      body: [
-        `Welcome to Aureline, ${displayName} (@${alias}).`,
-        '',
-        `• AURA Identity: ${allocatedMaid} (${input.homeRealm})`,
-        `• Registered Residence: ${residence.formattedAddress}`,
-        `• Starting Finances: ${background.credits.toLocaleString()} credits · ${background.bits} bits (${background.label})`,
-        species ? `• Recorded Lineage: ${species.name} (${species.id})` : '• Recorded Lineage: You may choose or update your heritage anytime in Settings → My Character.',
-        '',
-        background.welcomeNote,
-      ].join('\n'),
-      timestamp: new Date().toISOString(),
-      read: false,
-      category: 'Inbox',
-    },
+    firstDayEmails: [auraCardEmail, orynVaultEmail, faithMedicalEmail],
+    welcomeEmail: auraCardEmail,
   };
 }

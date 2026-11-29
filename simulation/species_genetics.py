@@ -163,6 +163,23 @@ def generate_citizen_genetics(
     classification_type = "elemental_human"
 
     try:
+        if species_id is None:
+            roll = float(rng.random())
+            if roll < 0.14:
+                candidates = conn.execute(
+                    "SELECT id FROM Species WHERE classification_type = 'regional_subspecies' AND realm = ? ORDER BY id",
+                    (realm,),
+                ).fetchall()
+                if candidates:
+                    chosen_sid = str(candidates[int(rng.integers(0, len(candidates)))][0])
+            elif roll < 0.20:
+                candidates = conn.execute(
+                    "SELECT id FROM Species WHERE classification_type IN ('hybrid_ancestry', 'biological_species') AND realm = ? AND name != 'Deity' ORDER BY id",
+                    (realm,),
+                ).fetchall()
+                if candidates:
+                    chosen_sid = str(candidates[int(rng.integers(0, len(candidates)))][0])
+
         row = conn.execute(
             "SELECT id, name, affinity, classification_type, realm FROM Species WHERE id = ?",
             (chosen_sid,),
@@ -275,8 +292,10 @@ def generate_citizen_genetics(
         else str(rng.choice(PROFICIENCY_TIERS[:4] if age < 35 else PROFICIENCY_TIERS))
     )
 
+    subspecies_id: str | None = chosen_sid if classification_type == "regional_subspecies" else None
     genetics = {
         "speciesId": chosen_sid,
+        "subspeciesId": subspecies_id,
         "speciesName": chosen_name,
         "classificationType": classification_type,
         "regionalLineage": regional_lineage,
@@ -312,7 +331,7 @@ def generate_citizen_genetics(
 
     return {
         "species_id": chosen_sid,
-        "subspecies_id": None,
+        "subspecies_id": subspecies_id,
         "primary_affinity": primary_affinity,
         "regional_lineage": regional_lineage,
         "genetics": genetics,
@@ -434,6 +453,75 @@ def list_wildlife_summary(
             "magicalCount": sum(1 for p in populations if p["fauna_class"] == "magical_animal"),
             "transportFauna": pegasus_transport,
             "populations": populations,
+        }
+    finally:
+        conn.close()
+
+
+def migrate_wildlife_population(
+    db_path: Path = SOURCE_DATABASE,
+    *,
+    species_id: str,
+    from_realm: str,
+    to_realm: str,
+    count: int,
+) -> dict[str, Any]:
+    """Shift an aggregated regional wildlife population count between realms without creating citizen records."""
+    if count <= 0:
+        raise ValueError("Migration count must be positive")
+    now = datetime.now(timezone.utc).isoformat()
+    conn = sqlite3.connect(str(db_path))
+    conn.row_factory = sqlite3.Row
+    try:
+        src = conn.execute(
+            "SELECT * FROM WildlifePopulations WHERE species_id = ? AND lower(realm) = lower(?)",
+            (species_id, from_realm.strip()),
+        ).fetchone()
+        if not src:
+            raise ValueError(f"No wildlife population found for {species_id} in {from_realm}")
+        moved = min(int(count), int(src["estimated_population"]))
+        with conn:
+            conn.execute(
+                "UPDATE WildlifePopulations SET estimated_population = ?, updated_at = ? WHERE population_id = ?",
+                (int(src["estimated_population"]) - moved, now, src["population_id"]),
+            )
+            dst = conn.execute(
+                "SELECT population_id, estimated_population FROM WildlifePopulations WHERE species_id = ? AND lower(realm) = lower(?)",
+                (species_id, to_realm.strip()),
+            ).fetchone()
+            if dst:
+                new_dst = int(dst["estimated_population"]) + moved
+                conn.execute(
+                    "UPDATE WildlifePopulations SET estimated_population = ?, updated_at = ? WHERE population_id = ?",
+                    (new_dst, now, dst["population_id"]),
+                )
+            else:
+                new_dst = moved
+                slug = "".join(ch for ch in to_realm.lower() if ch.isalnum())
+                conn.execute(
+                    """
+                    INSERT INTO WildlifePopulations (
+                        population_id, species_id, realm, habitat_zone, fauna_class,
+                        ecological_role, domestication_status,
+                        transport_capable, companion_capable, familiar_capable, working_capable,
+                        estimated_population, conservation_status, migration_status, notes, updated_at
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Migratory', ?, ?)
+                    """,
+                    (
+                        f"wild-{species_id.lower()}-{slug}",
+                        species_id, to_realm, src["habitat_zone"], src["fauna_class"],
+                        src["ecological_role"], src["domestication_status"],
+                        src["transport_capable"], src["companion_capable"],
+                        src["familiar_capable"], src["working_capable"],
+                        new_dst, src["conservation_status"], src["notes"], now,
+                    ),
+                )
+        return {
+            "speciesId": species_id,
+            "fromRealm": from_realm,
+            "toRealm": to_realm,
+            "movedCount": moved,
+            "destinationPopulation": new_dst,
         }
     finally:
         conn.close()

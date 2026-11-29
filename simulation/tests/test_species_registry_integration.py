@@ -118,18 +118,64 @@ class SpeciesRegistryIntegrationTests(unittest.TestCase):
                 self.assertNotIn("Black", prof["genetics"]["appearance"]["hairColor"])
         self.assertGreater(northwake_seen, 0)
 
-        # Check Nephele 5% pure Nether cap over 400 samples
-        pure_count = sum(
-            1
-            for _ in range(400)
-            if species_genetics.generate_citizen_genetics(self.conn, home_realm="Nephele", rng=rng)["genetics"]["pureNetherManifested"]
-        )
+        # Check Nephele 5% pure Nether cap over 400 samples + subspecies_id population for regional_subspecies
+        pure_count = 0
+        subspecies_populated = 0
+        for _ in range(400):
+            prof = species_genetics.generate_citizen_genetics(self.conn, home_realm="Nephele", rng=rng)
+            if prof["genetics"]["pureNetherManifested"]:
+                pure_count += 1
+            if prof["genetics"]["classificationType"] == "regional_subspecies":
+                self.assertEqual(prof["subspecies_id"], prof["species_id"])
+                subspecies_populated += 1
         self.assertLess(pure_count / 400.0, 0.12)
+        self.assertGreater(subspecies_populated, 0)
 
         # Check aggregated wildlife summary
         summary = species_genetics.list_wildlife_summary(DB_PATH)
         self.assertEqual(summary["count"], 172)
         self.assertGreater(len(summary["transportFauna"]), 0)
+
+    def test_wildlife_migration_shifts_counts_without_creating_citizens(self) -> None:
+        import shutil
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            temp_db = Path(tmp) / "test_migration.db"
+            shutil.copy2(DB_PATH, temp_db)
+            conn = sqlite3.connect(temp_db)
+            try:
+                before_citizens = conn.execute("SELECT COUNT(*) FROM Characters").fetchone()[0]
+                before_gen = conn.execute("SELECT COUNT(*) FROM GeneratedCitizens").fetchone()[0]
+                row = conn.execute(
+                    "SELECT species_id, realm, estimated_population FROM WildlifePopulations WHERE estimated_population >= 10 LIMIT 1"
+                ).fetchone()
+            finally:
+                conn.close()
+            self.assertIsNotNone(row)
+            sp_id, from_realm, before_count = row
+            to_realm = "Orynvell" if from_realm != "Orynvell" else "Fross"
+            res = species_genetics.migrate_wildlife_population(
+                temp_db,
+                species_id=sp_id,
+                from_realm=from_realm,
+                to_realm=to_realm,
+                count=5,
+            )
+            self.assertEqual(res["movedCount"], 5)
+            conn = sqlite3.connect(temp_db)
+            try:
+                after_citizens = conn.execute("SELECT COUNT(*) FROM Characters").fetchone()[0]
+                after_gen = conn.execute("SELECT COUNT(*) FROM GeneratedCitizens").fetchone()[0]
+                after_from = conn.execute(
+                    "SELECT estimated_population FROM WildlifePopulations WHERE species_id = ? AND realm = ?",
+                    (sp_id, from_realm),
+                ).fetchone()[0]
+            finally:
+                conn.close()
+            self.assertEqual(after_citizens, before_citizens)
+            self.assertEqual(after_gen, before_gen)
+            self.assertEqual(after_from, before_count - 5)
 
 
 if __name__ == "__main__":

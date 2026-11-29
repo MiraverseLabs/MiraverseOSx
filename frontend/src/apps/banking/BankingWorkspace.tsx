@@ -12,7 +12,10 @@ export default function BankingWorkspace() {
   const identity = useOSStore(state => state.gameplay.identity);
   const loggedIn = useOSStore(state => state.isLoggedIn);
   const bankAction = useOSStore(state => state.bankAction);
+  const openBankAccount = useOSStore(state => state.openBankAccount);
   const bank = restoreBanking(player.banking);
+  const citizenMaid = identity.maid || identity.citizenId || '';
+  const [openMessage, setOpenMessage] = useState('');
   const [tab, setTab] = useState<'overview' | 'move' | 'activity' | 'network'>('overview');
   const [kind, setKind] = useState<BankKind>('deposit');
   const [amount, setAmount] = useState('');
@@ -42,9 +45,31 @@ export default function BankingWorkspace() {
   };
   const activity = (list: BankEntry[]) => list.length ? <div className="bank-entries">{list.map(entry => <button className="bank-entry" key={entry.id} onClick={() => setSelected(entry)}><span className="bank-entry-symbol" aria-hidden="true">{entry.credits > 0 || entry.bits > 0 ? <ArrowDownLeft size={18}/> : <ArrowUpRight size={18}/>}</span><span className="bank-entry-description"><strong>{entry.memo}</strong><small>{new Date(entry.at).toLocaleString()} · {names[entry.kind]}</small></span><span className="bank-entry-amount"><strong>{entry.credits > 0 ? '+' : ''}{format(entry.credits)} ₢</strong>{entry.savings !== 0 && <small>Savings {entry.savings > 0 ? '+' : ''}{format(entry.savings)} ₢</small>}{entry.bits !== 0 && <small>{entry.bits > 0 ? '+' : ''}{format(entry.bits)} bits</small>}</span><ArrowRight size={15} aria-hidden="true"/></button>)}</div> : <div className="bank-empty"><h3>{bank.entries.length ? 'No matching transactions.' : 'Your next chapter starts here.'}</h3><p>{bank.entries.length ? 'Try another search or transaction type.' : 'New savings moves, resident transfers, and gameplay income or payments will appear here. Earlier activity is not reconstructed.'}</p></div>;
   return <main className="bank-workspace">
-    <header className="bank-heading"><div><span className="bank-eyebrow">ORYN Vault / personal treasury</span><h1>Your money, in view.</h1><p>{player.name || 'Citizen'} <span>· {identity.citizenId || 'Provisional citizen account'}</span></p></div><Landmark size={30} strokeWidth={1.1} aria-hidden="true"/></header>
+    <header className="bank-heading"><div><span className="bank-eyebrow">ORYN Vault / personal treasury</span><h1>Your money, in view.</h1><p>{player.name || 'Citizen'} <span>· {citizenMaid || 'MAID pending'}</span></p></div><Landmark size={30} strokeWidth={1.1} aria-hidden="true"/></header>
     <nav className="bank-nav" aria-label="Banking sections">{(['overview','move','activity','network'] as const).map(item => <button key={item} aria-current={tab === item ? 'page' : undefined} onClick={() => { setTab(item); setSelected(null); }}>{({overview:'Overview',move:'Move money',activity:'Activity',network:'Network data'})[item]}</button>)}</nav>
     {!loggedIn && <p className="bank-notice" role="status">Log in to move credits between accounts or send a resident transfer.</p>}
+    {loggedIn && !bank.accountOpened && (
+      <section className="bank-account-note" aria-label="Open ORYN Vault account" style={{ border: '1px solid rgba(56,189,248,0.45)', marginBottom: 14 }}>
+        <span className="bank-eyebrow">First-Day Account Activation</span>
+        <h2 style={{ margin: '4px 0 6px' }}>Open your ORYN Vault account</h2>
+        <p>Your verified MAID is autofilled below. Opening your account records your starting funds ({format(bank.openingFundsAmount || 500)} ₢) once.</p>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center', marginTop: 10 }}>
+          <input type="text" readOnly aria-label="Autofilled MAID" value={citizenMaid} style={{ padding: '8px 10px', borderRadius: 8, fontFamily: 'monospace', minWidth: 210 }} />
+          <button
+            type="button"
+            className="bank-submit"
+            onClick={() => {
+              const res = openBankAccount(citizenMaid);
+              setOpenMessage(res.message);
+            }}
+          >
+            Open Account &amp; Record Opening Funds ({format(bank.openingFundsAmount || 500)} ₢)
+          </button>
+        </div>
+        {openMessage && <p role="status" style={{ marginTop: 8 }}>{openMessage}</p>}
+      </section>
+    )}
+    {openMessage && bank.accountOpened && <p className="bank-notice" role="status">{openMessage}</p>}
     {tab === 'overview' && <>
       <section className="bank-balances" aria-label="Account balances"><div className="bank-primary-balance"><span className="bank-eyebrow">Available to spend</span><strong>{format(player.credits)} <small>₢</small></strong><p>Oryn credits · everyday account</p><button onClick={() => startMove('transfer')}>Send credits <ArrowUpRight size={16}/></button></div><div><span className="bank-eyebrow">Set aside</span><strong>{format(bank.savings)} <small>₢</small></strong><p>Savings · available when you need it</p><button onClick={() => startMove('deposit')}>Add to savings <ArrowRight size={16}/></button></div><div className="bank-bits"><span className="bank-eyebrow">Aether reserve</span><strong>{format(player.bits ?? 0)} <small>bits</small></strong><p>Separate gameplay currency</p><span className="bank-fine-print">No credit conversion</span></div></section>
       <section className="bank-section"><header><div><span className="bank-eyebrow">The latest</span><h2>Recent activity</h2></div><button className="bank-text-button" onClick={() => setTab('activity')}>View all activity <ArrowRight size={15}/></button></header>{activity(bank.entries.slice(-4).reverse())}</section>

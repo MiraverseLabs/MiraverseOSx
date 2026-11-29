@@ -6,6 +6,7 @@ export interface CharacterProfile {
   displayName: string;
   alias: string;
   pronouns: string;
+  gender?: string;
   bio: string;
   appearance: string;
   speciesId: string;
@@ -13,6 +14,11 @@ export interface CharacterProfile {
   practiceIds: string[];
   affinity: string;
   interests: string[];
+  currentJob?: string;
+  careerAmbition?: string;
+  affiliations?: string[];
+  primaryColorHouse?: string;
+  secondaryColorHouse?: string;
   homeDescription: string;
   portrait: string;
 }
@@ -25,11 +31,16 @@ export function restoreCharacterProfile(value: any): CharacterProfile {
     && /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(record.portrait) ? record.portrait : '';
   return {
     version: 1, displayName: text(record.displayName, 80), alias: text(record.alias, 40),
-    pronouns: text(record.pronouns, 40), bio: text(record.bio, 2000), appearance: text(record.appearance, 1200),
+    pronouns: text(record.pronouns, 40), gender: text(record.gender, 40), bio: text(record.bio, 2000), appearance: text(record.appearance, 1200),
     speciesId: species && species.category !== 'Practices & statuses' ? species.id : '',
     ancestry: text(record.ancestry, 300), affinity: text(record.affinity, 160), portrait,
     practiceIds: [...new Set<string>(Array.isArray(record.practiceIds) ? record.practiceIds.filter((id: unknown) => typeof id === 'string' && findSpeciesRecord(id)?.category === 'Practices & statuses') : [])].slice(0, 12),
     interests: [...new Set<string>(Array.isArray(record.interests) ? record.interests.map((item: unknown) => text(item, 60)).filter(Boolean) : [])].slice(0, 12),
+    currentJob: text(record.currentJob, 80),
+    careerAmbition: text(record.careerAmbition, 100),
+    affiliations: [...new Set<string>(Array.isArray(record.affiliations) ? record.affiliations.map((item: unknown) => text(item, 80)).filter(Boolean) : [])].slice(0, 8),
+    primaryColorHouse: text(record.primaryColorHouse, 40),
+    secondaryColorHouse: text(record.secondaryColorHouse, 40),
     homeDescription: text(record.homeDescription, 500),
   };
 }

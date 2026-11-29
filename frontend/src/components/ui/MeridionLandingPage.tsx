@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import { Sparkles, ArrowRight, UserPlus, LogIn, Compass, Shield, BookOpen, HeartPulse, Video, Eye } from 'lucide-react';
 import SparklesCanvas from '../widgets/SparklesCanvas';
+import { useOSStore } from '../../store/useOSStore';
 import meridionWorld from '../../assets/images/meridion_world.jpg';
 import videoLandscape from '../../assets/videos/mixkit-flying-over-a-relaxing-creek-full-of-rock-on-the-51585-hd-ready.mp4';
 import videoGlitter from '../../assets/videos/mixkit-glitter-stars-and-snowflakes-19007-hd-ready.mp4';
@@ -10,6 +11,9 @@ import videoGlitter from '../../assets/videos/mixkit-glitter-stars-and-snowflake
 export default function MeridionLandingPage({ onSignIn, onEnroll, onDirectLaunch }) {
   const [hoveredCard, setHoveredCard] = useState(null);
   const [useVideoMode, setUseVideoMode] = useState(true);
+  const savedName = useOSStore(s => s.gameplay?.player?.name || '');
+  const savedMaid = useOSStore(s => s.gameplay?.identity?.maid || (s.gameplay?.identity?.citizenId?.startsWith('MAID-') ? s.gameplay?.identity?.citizenId : ''));
+  const canResume = Boolean(savedName && savedMaid && savedName !== 'ADMINISTRATOR');
 
   return (
     <div className="relative h-full w-full bg-[#05030d] text-white font-sans overflow-y-auto overflow-x-hidden select-none">
@@ -65,8 +69,18 @@ export default function MeridionLandingPage({ onSignIn, onEnroll, onDirectLaunch
               </p>
             </div>
 
-            {/* IMMERSIVE CTA BUTTONS: ONLY SIGN IN AND ENROLL */}
+            {/* IMMERSIVE CTA BUTTONS: RESUME (IF SAVED CITIZEN), ENROLL, OR SIGN IN */}
             <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-4">
+              {canResume && (
+                <button
+                  onClick={() => useOSStore.getState().loginUser({ name: savedName, isAdmin: false, maid: savedMaid })}
+                  className="w-full sm:w-auto px-8 py-4 rounded-2xl bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-500 hover:opacity-95 font-bold text-sm text-[#071422] shadow-[0_0_30px_rgba(16,185,129,0.4)] transition-all duration-300 flex items-center justify-center gap-3 border border-emerald-200/60 group"
+                >
+                  <LogIn size={18} />
+                  <span>Resume as {savedName}</span>
+                  <span className="font-mono text-[11px] opacity-80">({savedMaid})</span>
+                </button>
+              )}
               <button
                 onClick={onEnroll}
                 className="w-full sm:w-auto px-8 py-4 rounded-2xl bg-gradient-to-r from-purple-600 via-indigo-600 to-purple-600 hover:opacity-90 font-bold text-sm text-white shadow-[0_0_30px_rgba(168,85,247,0.4)] hover:shadow-[0_0_40px_rgba(168,85,247,0.6)] transition-all duration-300 flex items-center justify-center gap-3 border border-purple-300/40 group"
@@ -81,7 +95,7 @@ export default function MeridionLandingPage({ onSignIn, onEnroll, onDirectLaunch
                 className="w-full sm:w-auto px-8 py-4 rounded-2xl bg-purple-950/70 hover:bg-purple-900/80 font-semibold text-sm text-purple-200 border border-purple-400/40 hover:border-purple-300 transition-all duration-200 backdrop-blur-md flex items-center justify-center gap-3"
               >
                 <LogIn size={18} className="text-purple-300" />
-                <span>Sign In / Login Boot</span>
+                <span>Sign In with MAID</span>
               </button>
             </div>
           </div>

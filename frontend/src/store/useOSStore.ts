@@ -925,12 +925,19 @@ export const useOSStore = create<OSStoreState>()(persist((rawSet, get) => {
       },
     }));
 
-    // Seed personal welcome dispatch in Comms store without failing if unavailable
+    // Seed first-day institutional dispatches (AURA Citizen Card, ORYN Vault, Faith Medical)
     try {
       const commsMod = await import('./useCommsStore');
       const commsState = commsMod.useCommsStore.getState() as any;
-      if (typeof commsState.receiveEmail === 'function') {
-        commsState.receiveEmail(fresh.welcomeEmail);
+      const inboxEmails = Array.isArray(fresh.firstDayEmails) ? fresh.firstDayEmails : [fresh.welcomeEmail];
+      if (typeof commsState.deliverInstitutionalEmail === 'function') {
+        for (const msg of inboxEmails.slice().reverse()) {
+          commsState.deliverInstitutionalEmail(msg);
+        }
+      } else if (typeof commsState.receiveEmail === 'function') {
+        for (const msg of inboxEmails.slice().reverse()) {
+          commsState.receiveEmail(msg);
+        }
       }
     } catch {
       // Optional comms welcome dispatch
@@ -2318,7 +2325,7 @@ export const useOSStore = create<OSStoreState>()(persist((rawSet, get) => {
           identity: {
             ...state.gameplay.identity,
             ...data,
-            citizenId: state.gameplay.identity.citizenId || data.citizenId || `CY-${Math.floor(1000 + Math.random() * 9000)}-CITIZEN`,
+            citizenId: state.gameplay.identity.maid || state.gameplay.identity.citizenId || data.citizenId || `MAID-OR-${Math.floor(50000000 + Math.random() * 49999999)}`,
             barcode: state.gameplay.identity.barcode || data.barcode || `||| |||| || ||| ${Math.floor(100000 + Math.random() * 900000)}`,
             canonicalPersonId: state.gameplay.identity.canonicalPersonId,
           },
