@@ -8,6 +8,7 @@ namespace MiraverseOSx.Ai
 {
     public class AiHttpHandler
     {
+        private const int MaxRequestBytes = 2 * 1024 * 1024;
         private readonly AiRouterService _router;
         private static readonly JsonSerializerOptions JsonOptions = new()
         {
@@ -20,6 +21,38 @@ namespace MiraverseOSx.Ai
             _router = router;
         }
 
+        private static bool AllowedOrigin(string? origin, int port)
+        {
+            if (string.IsNullOrEmpty(origin)) return true;
+            return Uri.TryCreate(origin, UriKind.Absolute, out var uri)
+                && uri.Scheme == "http"
+                && (uri.Host == "localhost" || uri.Host == "127.0.0.1" || uri.Host == "[::1]")
+                && (uri.Port == port || uri.Port is >= 3000 and <= 3099);
+        }
+
+        private static async Task<string> ReadBodyWithLimitAsync(HttpListenerRequest request)
+        {
+            if (request.ContentLength64 > MaxRequestBytes)
+            {
+                throw new ArgumentException($"Request body exceeds {MaxRequestBytes / (1024 * 1024)} MB limit.");
+            }
+            using var ms = new System.IO.MemoryStream();
+            var buffer = new byte[16384];
+            int total = 0;
+            int read;
+            while ((read = await request.InputStream.ReadAsync(buffer, 0, buffer.Length)) > 0)
+            {
+                total += read;
+                if (total > MaxRequestBytes)
+                {
+                    throw new ArgumentException($"Request body exceeds {MaxRequestBytes / (1024 * 1024)} MB limit.");
+                }
+                ms.Write(buffer, 0, read);
+            }
+            var encoding = request.ContentEncoding ?? Encoding.UTF8;
+            return encoding.GetString(ms.ToArray());
+        }
+
         public async Task<bool> Handle(HttpListenerContext context, string relPath)
         {
             if (!relPath.StartsWith("api/ai/", StringComparison.OrdinalIgnoreCase))
@@ -29,9 +62,21 @@ namespace MiraverseOSx.Ai
 
             var request = context.Request;
             var response = context.Response;
+            response.Headers["X-Content-Type-Options"] = "nosniff";
 
-            // CORS headers for Vite dev server & native client
-            response.Headers["Access-Control-Allow-Origin"] = "*";
+            var origin = request.Headers["Origin"];
+            var port = request.Url?.Port ?? 5000;
+            if (!request.IsLocal || !AllowedOrigin(origin, port))
+            {
+                await SendJsonResponse(response, 403, new { error = "AI API is restricted to the local Miraverse host." });
+                return true;
+            }
+
+            if (!string.IsNullOrEmpty(origin))
+            {
+                response.Headers["Access-Control-Allow-Origin"] = origin;
+                response.Headers["Vary"] = "Origin";
+            }
             response.Headers["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS";
             response.Headers["Access-Control-Allow-Headers"] = "Content-Type, Authorization";
 
@@ -46,8 +91,7 @@ namespace MiraverseOSx.Ai
             {
                 if (relPath.Equals("api/ai/chat", StringComparison.OrdinalIgnoreCase) && request.HttpMethod == "POST")
                 {
-                    using var reader = new System.IO.StreamReader(request.InputStream, request.ContentEncoding);
-                    string rawJson = await reader.ReadToEndAsync();
+                    string rawJson = await ReadBodyWithLimitAsync(request);
                     var chatReq = JsonSerializer.Deserialize<AiChatRequest>(rawJson, JsonOptions) ?? new AiChatRequest();
 
                     var chatRes = await _router.ChatAsync(chatReq);
@@ -66,8 +110,7 @@ namespace MiraverseOSx.Ai
 
                 if (relPath.Equals("api/ai/memory", StringComparison.OrdinalIgnoreCase) && request.HttpMethod == "POST")
                 {
-                    using var reader = new System.IO.StreamReader(request.InputStream, request.ContentEncoding);
-                    string rawJson = await reader.ReadToEndAsync();
+                    string rawJson = await ReadBodyWithLimitAsync(request);
                     var memReq = JsonDocument.Parse(rawJson).RootElement;
 
                     string npc = memReq.GetProperty("npc").GetString() ?? "Mai";

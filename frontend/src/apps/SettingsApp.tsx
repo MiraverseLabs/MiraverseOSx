@@ -10,8 +10,10 @@ import WorldSaveSettings from './WorldSaveSettings';
 import '../styles/apps/Settings.css';
 import { DESKTOP_THEMES, desktopThemeStyle } from '../store/desktopThemes';
 import { ASSETS, type AssetCategory } from '../data/designAssets';
+import maiSpeech, { type MaiSpeechState } from '../services/maiSpeechService';
 
 const CharacterProfileEditor = React.lazy(() => import('./CharacterProfileEditor'));
+const MaiVoiceLab = React.lazy(() => import('../components/ui/MaiVoiceLab'));
 
 const sections = [
   { id: 'character', title: 'My Character', detail: 'Your story & personal profile', icon: UserRound },
@@ -34,6 +36,8 @@ export default function SettingsApp() {
     useOSStore.getState().consumeWorkspaceRequest('settings', request.revision);
   }, [request]);
   const [assetCategory, setAssetCategory] = useState<'all' | AssetCategory>('all');
+  const [maiSpeechState, setMaiSpeechState] = useState<MaiSpeechState>(() => maiSpeech.getState());
+  useEffect(() => maiSpeech.subscribe(setMaiSpeechState), []);
   const wallpaper = useOSStore(state => state.wallpaper);
   const setWallpaper = useOSStore(state => state.setWallpaper);
   const themeId = useOSStore(state => state.desktopPreferences.themeId);
@@ -88,9 +92,18 @@ export default function SettingsApp() {
           <div className="settings-preference-row"><div><label htmlFor="mira-music-vol">Music &amp; ambience volume ({interfacePreferences.musicVolume}%)</label><p>Background pads, radio, and ambient soundscapes.</p></div><input id="mira-music-vol" type="range" min={0} max={100} value={interfacePreferences.musicVolume} disabled={!soundEnabled} onChange={e => setInterfacePreferences({ musicVolume: Number(e.target.value) })} /></div>
           <div className="settings-preference-row"><div><label htmlFor="mira-effects-vol">Interface &amp; effects volume ({interfacePreferences.effectsVolume}%)</label><p>Clicks, window chimes, notifications, and feedback cues.</p></div><input id="mira-effects-vol" type="range" min={0} max={100} value={interfacePreferences.effectsVolume} disabled={!soundEnabled} onChange={e => setInterfacePreferences({ effectsVolume: Number(e.target.value) })} /></div>
           <div className="settings-preference-row"><div><strong>Listen to a preview</strong><p>Play a short interface effect at your current effects volume.</p></div><button className="settings-secondary-button" disabled={!soundEnabled || interfacePreferences.effectsVolume === 0} onClick={() => SoundFX.playSnap()}><Volume2 size={16} aria-hidden="true" />Play effect</button></div>
+          <div className="settings-preference-row"><div><strong id="mai-voice-label">MAI local voice synthesis</strong><p>Spoken responses using prerecorded MAI lines and local Chatterbox TTS (Futuristic AI filter).</p></div><button className="settings-switch" role="switch" aria-labelledby="mai-voice-label" aria-checked={maiSpeechState.enabled} onClick={() => maiSpeech.setEnabled(!maiSpeechState.enabled)}><span /></button></div>
+          <div className="settings-preference-row"><div><label htmlFor="mai-voice-vol">MAI voice volume ({Math.round(maiSpeechState.volume * 100)}%)</label><p>Independent volume control for MAI speech playback.</p></div><input id="mai-voice-vol" type="range" min={0} max={100} value={Math.round(maiSpeechState.volume * 100)} disabled={!maiSpeechState.enabled} onChange={e => maiSpeech.setVolume(Number(e.target.value) / 100)} /></div>
         </section>}
         {selected === 'save' && <WorldSaveSettings />}
-        {selected === 'credentials' && <LocalCredentials />}
+        {selected === 'credentials' && <>
+          <LocalCredentials />
+          <div style={{ marginTop: 20 }}>
+            <React.Suspense fallback={<p role="status">Loading MAI Voice Lab…</p>}>
+              <MaiVoiceLab />
+            </React.Suspense>
+          </div>
+        </>}
         {selected === 'assets' && <>
           <div className="settings-section-heading"><div><h3>Shipped visual assets</h3><p>App icons, ornaments, brand marks and wallpapers wired into the system.</p></div></div>
           <div className="settings-asset-filters" role="group" aria-label="Filter design assets">

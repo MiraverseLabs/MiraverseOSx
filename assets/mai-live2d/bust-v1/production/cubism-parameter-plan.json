@@ -1,0 +1,371 @@
+{
+  "type": "rig authoring specification; not a Cubism runtime export",
+  "parameterCount": 28,
+  "parameters": [
+    {
+      "id": "ParamAngleX",
+      "min": -30,
+      "default": 0,
+      "max": 30,
+      "initialKeys": [
+        -10,
+        0,
+        10
+      ],
+      "purpose": "Head X; start with modest deformation.",
+      "custom": false
+    },
+    {
+      "id": "ParamAngleY",
+      "min": -30,
+      "default": 0,
+      "max": 30,
+      "initialKeys": [
+        -7,
+        0,
+        7
+      ],
+      "purpose": "Head Y; start with modest deformation.",
+      "custom": false
+    },
+    {
+      "id": "ParamAngleZ",
+      "min": -30,
+      "default": 0,
+      "max": 30,
+      "initialKeys": [
+        -10,
+        0,
+        10
+      ],
+      "purpose": "Head Z; start with modest deformation.",
+      "custom": false
+    },
+    {
+      "id": "ParamBodyAngleX",
+      "min": -10,
+      "default": 0,
+      "max": 10,
+      "initialKeys": [
+        -3,
+        0,
+        3
+      ],
+      "purpose": "Restrained upper-body X.",
+      "custom": false
+    },
+    {
+      "id": "ParamBodyAngleZ",
+      "min": -10,
+      "default": 0,
+      "max": 10,
+      "initialKeys": [
+        -3,
+        0,
+        3
+      ],
+      "purpose": "Restrained upper-body Z.",
+      "custom": false
+    },
+    {
+      "id": "ParamEyeLOpen",
+      "min": 0,
+      "default": 1,
+      "max": 1,
+      "initialKeys": [
+        0,
+        0.5,
+        1
+      ],
+      "purpose": "Independent L eyelid opening; character side convention.",
+      "custom": false
+    },
+    {
+      "id": "ParamEyeROpen",
+      "min": 0,
+      "default": 1,
+      "max": 1,
+      "initialKeys": [
+        0,
+        0.5,
+        1
+      ],
+      "purpose": "Independent R eyelid opening; character side convention.",
+      "custom": false
+    },
+    {
+      "id": "ParamEyeBallX",
+      "min": -1,
+      "default": 0,
+      "max": 1,
+      "initialKeys": [
+        -1,
+        0,
+        1
+      ],
+      "purpose": "Clipped iris/pupil/highlight gaze X.",
+      "custom": false
+    },
+    {
+      "id": "ParamEyeBallY",
+      "min": -1,
+      "default": 0,
+      "max": 1,
+      "initialKeys": [
+        -1,
+        0,
+        1
+      ],
+      "purpose": "Clipped iris/pupil/highlight gaze Y.",
+      "custom": false
+    },
+    {
+      "id": "ParamBrowLY",
+      "min": -1,
+      "default": 0,
+      "max": 1,
+      "initialKeys": [
+        -1,
+        0,
+        1
+      ],
+      "purpose": "Brow height L.",
+      "custom": false
+    },
+    {
+      "id": "ParamBrowLAngle",
+      "min": -1,
+      "default": 0,
+      "max": 1,
+      "initialKeys": [
+        -1,
+        0,
+        1
+      ],
+      "purpose": "Brow inclination L.",
+      "custom": false
+    },
+    {
+      "id": "ParamBrowRY",
+      "min": -1,
+      "default": 0,
+      "max": 1,
+      "initialKeys": [
+        -1,
+        0,
+        1
+      ],
+      "purpose": "Brow height R.",
+      "custom": false
+    },
+    {
+      "id": "ParamBrowRAngle",
+      "min": -1,
+      "default": 0,
+      "max": 1,
+      "initialKeys": [
+        -1,
+        0,
+        1
+      ],
+      "purpose": "Brow inclination R.",
+      "custom": false
+    },
+    {
+      "id": "ParamMouthOpenY",
+      "min": 0,
+      "default": 0,
+      "max": 1,
+      "initialKeys": [
+        0,
+        0.5,
+        1
+      ],
+      "purpose": "Continuous mouth aperture driven by played speech volume.",
+      "custom": false
+    },
+    {
+      "id": "ParamMouthForm",
+      "min": -1,
+      "default": 0,
+      "max": 1,
+      "initialKeys": [
+        -1,
+        0,
+        1
+      ],
+      "purpose": "Concern / neutral / soft smile, checked at every mouth opening.",
+      "custom": false
+    },
+    {
+      "id": "ParamBreath",
+      "min": 0,
+      "default": 0,
+      "max": 1,
+      "initialKeys": [
+        0,
+        0.5,
+        1
+      ],
+      "purpose": "Subtle chest and shoulder breathing.",
+      "custom": false
+    },
+    {
+      "id": "ParamMAIHairFrontBlack",
+      "min": -1,
+      "default": 0,
+      "max": 1,
+      "initialKeys": [
+        -1,
+        0,
+        1
+      ],
+      "purpose": "Front black hair physics output.",
+      "custom": true
+    },
+    {
+      "id": "ParamMAIHairFrontWhite",
+      "min": -1,
+      "default": 0,
+      "max": 1,
+      "initialKeys": [
+        -1,
+        0,
+        1
+      ],
+      "purpose": "Front white hair physics output.",
+      "custom": true
+    },
+    {
+      "id": "ParamMAIHairSideBlack",
+      "min": -1,
+      "default": 0,
+      "max": 1,
+      "initialKeys": [
+        -1,
+        0,
+        1
+      ],
+      "purpose": "Side black hair physics output.",
+      "custom": true
+    },
+    {
+      "id": "ParamMAIHairSideWhite",
+      "min": -1,
+      "default": 0,
+      "max": 1,
+      "initialKeys": [
+        -1,
+        0,
+        1
+      ],
+      "purpose": "Side white hair physics output.",
+      "custom": true
+    },
+    {
+      "id": "ParamMAIHairBackBlack",
+      "min": -1,
+      "default": 0,
+      "max": 1,
+      "initialKeys": [
+        -1,
+        0,
+        1
+      ],
+      "purpose": "Back black hair physics output.",
+      "custom": true
+    },
+    {
+      "id": "ParamMAIHairBackWhite",
+      "min": -1,
+      "default": 0,
+      "max": 1,
+      "initialKeys": [
+        -1,
+        0,
+        1
+      ],
+      "purpose": "Back white hair physics output.",
+      "custom": true
+    },
+    {
+      "id": "ParamMAIEarrings",
+      "min": -1,
+      "default": 0,
+      "max": 1,
+      "initialKeys": [
+        -1,
+        0,
+        1
+      ],
+      "purpose": "Small anchored earring sway.",
+      "custom": true
+    },
+    {
+      "id": "ParamMAIHaloFloat",
+      "min": -1,
+      "default": 0,
+      "max": 1,
+      "initialKeys": [
+        -1,
+        0,
+        1
+      ],
+      "purpose": "Slow vertical halo float; no rotation through face.",
+      "custom": true
+    },
+    {
+      "id": "ParamMAICrystalGlow",
+      "min": 0,
+      "default": 0.5,
+      "max": 1,
+      "initialKeys": [
+        0,
+        0.5,
+        1
+      ],
+      "purpose": "Restrained local crystal luminance/opacity.",
+      "custom": true
+    },
+    {
+      "id": "ParamMAIRibbonL",
+      "min": -1,
+      "default": 0,
+      "max": 1,
+      "initialKeys": [
+        -1,
+        0,
+        1
+      ],
+      "purpose": "Fabric ribbon sway L.",
+      "custom": true
+    },
+    {
+      "id": "ParamMAIRibbonR",
+      "min": -1,
+      "default": 0,
+      "max": 1,
+      "initialKeys": [
+        -1,
+        0,
+        1
+      ],
+      "purpose": "Fabric ribbon sway R.",
+      "custom": true
+    },
+    {
+      "id": "ParamMAIStarGlow",
+      "min": 0,
+      "default": 0.5,
+      "max": 1,
+      "initialKeys": [
+        0,
+        0.5,
+        1
+      ],
+      "purpose": "Subtle forehead-star glow.",
+      "custom": true
+    }
+  ],
+  "standardParameterSource": "https://docs.live2d.com/en/cubism-editor-manual/standard-parameter-list/"
+}

@@ -48,7 +48,7 @@ export default function BankingWorkspace() {
     <header className="bank-heading"><div><span className="bank-eyebrow">ORYN Vault / personal treasury</span><h1>Your money, in view.</h1><p>{player.name || 'Citizen'} <span>· {citizenMaid || 'MAID pending'}</span></p></div><Landmark size={30} strokeWidth={1.1} aria-hidden="true"/></header>
     <nav className="bank-nav" aria-label="Banking sections">{(['overview','move','activity','network'] as const).map(item => <button key={item} aria-current={tab === item ? 'page' : undefined} onClick={() => { setTab(item); setSelected(null); }}>{({overview:'Overview',move:'Move money',activity:'Activity',network:'Network data'})[item]}</button>)}</nav>
     {!loggedIn && <p className="bank-notice" role="status">Log in to move credits between accounts or send a resident transfer.</p>}
-    {loggedIn && !bank.accountOpened && (
+    {loggedIn && bank.accountOpened === false && (
       <section className="bank-account-note" aria-label="Open ORYN Vault account" style={{ border: '1px solid rgba(56,189,248,0.45)', marginBottom: 14 }}>
         <span className="bank-eyebrow">First-Day Account Activation</span>
         <h2 style={{ margin: '4px 0 6px' }}>Open your ORYN Vault account</h2>

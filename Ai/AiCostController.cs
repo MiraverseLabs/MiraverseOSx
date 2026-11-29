@@ -7,6 +7,7 @@ namespace MiraverseOSx.Ai
 {
     public class AiCostController
     {
+        private const int MaxCacheEntries = 256;
         private readonly NpcMemoryRepository _repo;
         private readonly double _dailyBudgetUsd;
         private readonly ConcurrentDictionary<string, (string Text, string Model, string Provider, DateTime CachedAt)> _cache = new();
@@ -83,8 +84,33 @@ namespace MiraverseOSx.Ai
 
         public void StoreInCache(string npc, string prompt, string activeApp, string text, string model, string provider)
         {
+            var now = DateTime.UtcNow;
+            if (_cache.Count >= MaxCacheEntries)
+            {
+                foreach (var kv in _cache)
+                {
+                    if (now - kv.Value.CachedAt >= _cacheTtl)
+                    {
+                        _cache.TryRemove(kv.Key, out _);
+                    }
+                }
+                if (_cache.Count >= MaxCacheEntries)
+                {
+                    string? oldestKey = null;
+                    DateTime oldestAt = DateTime.MaxValue;
+                    foreach (var kv in _cache)
+                    {
+                        if (kv.Value.CachedAt < oldestAt)
+                        {
+                            oldestAt = kv.Value.CachedAt;
+                            oldestKey = kv.Key;
+                        }
+                    }
+                    if (oldestKey != null) _cache.TryRemove(oldestKey, out _);
+                }
+            }
             string key = ComputeCacheKey(npc, prompt, activeApp);
-            _cache[key] = (text, model, provider, DateTime.UtcNow);
+            _cache[key] = (text, model, provider, now);
         }
 
         private static string ComputeCacheKey(string npc, string prompt, string activeApp)

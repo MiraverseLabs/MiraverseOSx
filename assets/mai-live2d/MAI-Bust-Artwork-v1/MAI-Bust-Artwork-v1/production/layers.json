@@ -1,0 +1,1069 @@
+{
+  "name": "MAI bust v1",
+  "status": "assembled artwork draft; Cubism import and rig unverified",
+  "canvas": [
+    1200,
+    1728
+  ],
+  "nativeArtworkSize": [
+    1024,
+    1536
+  ],
+  "offset": [
+    88,
+    96
+  ],
+  "sideConvention": "Character left is viewer right; black hair viewer left.",
+  "layers": [
+    {
+      "id": "Accessory-Halo",
+      "group": "01-BackHair",
+      "file": "parts/Accessory-Halo.png",
+      "previewFile": "preview-assets/Accessory-Halo.png",
+      "bounds": [
+        270,
+        96,
+        932,
+        348
+      ],
+      "visible": true,
+      "drawOrder": 0,
+      "pivot": [
+        608,
+        256
+      ],
+      "motion": "halo",
+      "origin": "accessory component atlas",
+      "note": "Complete ring. Hair draw-order occlusion needs refinement in Cubism."
+    },
+    {
+      "id": "Hair-Back-Black",
+      "group": "01-BackHair",
+      "file": "parts/Hair-Back-Black.png",
+      "previewFile": "preview-assets/Hair-Back-Black.png",
+      "bounds": [
+        88,
+        202,
+        614,
+        1615
+      ],
+      "visible": true,
+      "drawOrder": 1,
+      "pivot": [
+        578,
+        266
+      ],
+      "motion": "hair-back-black",
+      "origin": "hair reconstruction",
+      "note": ""
+    },
+    {
+      "id": "Hair-Back-White",
+      "group": "01-BackHair",
+      "file": "parts/Hair-Back-White.png",
+      "previewFile": "preview-assets/Hair-Back-White.png",
+      "bounds": [
+        605,
+        207,
+        1112,
+        1616
+      ],
+      "visible": true,
+      "drawOrder": 2,
+      "pivot": [
+        638,
+        266
+      ],
+      "motion": "hair-back-white",
+      "origin": "hair reconstruction",
+      "note": ""
+    },
+    {
+      "id": "Body-Torso",
+      "group": "02-Body",
+      "file": "parts/Body-Torso.png",
+      "previewFile": "preview-assets/Body-Torso.png",
+      "bounds": [
+        208,
+        673,
+        992,
+        1128
+      ],
+      "visible": true,
+      "drawOrder": 3,
+      "pivot": [
+        608,
+        1096
+      ],
+      "motion": "body",
+      "origin": "outfit reconstruction",
+      "note": "Upper torso includes an overlap of the bodice beneath the moving garment."
+    },
+    {
+      "id": "Body-Neck",
+      "group": "02-Body",
+      "file": "parts/Body-Neck.png",
+      "previewFile": "preview-assets/Body-Neck.png",
+      "bounds": [
+        479,
+        625,
+        746,
+        848
+      ],
+      "visible": true,
+      "drawOrder": 4,
+      "pivot": [
+        608,
+        786
+      ],
+      "motion": "head-neck",
+      "origin": "skin reconstruction",
+      "note": ""
+    },
+    {
+      "id": "Body-Shoulder-R",
+      "group": "02-Body",
+      "file": "parts/Body-Shoulder-R.png",
+      "previewFile": "preview-assets/Body-Shoulder-R.png",
+      "bounds": [
+        209,
+        834,
+        400,
+        1067
+      ],
+      "visible": true,
+      "drawOrder": 5,
+      "pivot": [
+        295.5,
+        896
+      ],
+      "motion": "body",
+      "origin": "outfit reconstruction",
+      "note": "Overlap under sleeves; upper-arm ornament belongs to sleeve layer."
+    },
+    {
+      "id": "Body-Shoulder-L",
+      "group": "02-Body",
+      "file": "parts/Body-Shoulder-L.png",
+      "previewFile": "preview-assets/Body-Shoulder-L.png",
+      "bounds": [
+        803,
+        835,
+        989,
+        1067
+      ],
+      "visible": true,
+      "drawOrder": 6,
+      "pivot": [
+        904.0,
+        896
+      ],
+      "motion": "body",
+      "origin": "outfit reconstruction",
+      "note": "Overlap under sleeves; upper-arm ornament belongs to sleeve layer."
+    },
+    {
+      "id": "Outfit-Sleeve-R",
+      "group": "03-Outfit",
+      "file": "parts/Outfit-Sleeve-R.png",
+      "previewFile": "preview-assets/Outfit-Sleeve-R.png",
+      "bounds": [
+        94,
+        1011,
+        446,
+        1597
+      ],
+      "visible": true,
+      "drawOrder": 7,
+      "pivot": [
+        273,
+        1061
+      ],
+      "motion": "sleeve-R",
+      "origin": "outfit reconstruction",
+      "note": ""
+    },
+    {
+      "id": "Outfit-Sleeve-L",
+      "group": "03-Outfit",
+      "file": "parts/Outfit-Sleeve-L.png",
+      "previewFile": "preview-assets/Outfit-Sleeve-L.png",
+      "bounds": [
+        755,
+        1011,
+        1111,
+        1596
+      ],
+      "visible": true,
+      "drawOrder": 8,
+      "pivot": [
+        928,
+        1061
+      ],
+      "motion": "sleeve-L",
+      "origin": "outfit reconstruction",
+      "note": ""
+    },
+    {
+      "id": "Outfit-Bodice",
+      "group": "03-Outfit",
+      "file": "parts/Outfit-Bodice.png",
+      "previewFile": "preview-assets/Outfit-Bodice.png",
+      "bounds": [
+        336,
+        966,
+        867,
+        1624
+      ],
+      "visible": true,
+      "drawOrder": 9,
+      "pivot": [
+        608,
+        1206
+      ],
+      "motion": "body",
+      "origin": "outfit reconstruction",
+      "note": "Complete filigree bodice beneath detached central crystal."
+    },
+    {
+      "id": "Head-Ear-R",
+      "group": "04-Head",
+      "file": "parts/Head-Ear-R.png",
+      "previewFile": "preview-assets/Head-Ear-R.png",
+      "bounds": [
+        422,
+        444,
+        490,
+        573
+      ],
+      "visible": true,
+      "drawOrder": 10,
+      "pivot": [
+        455.5,
+        496
+      ],
+      "motion": "head",
+      "origin": "face-base reconstruction",
+      "note": ""
+    },
+    {
+      "id": "Head-Ear-L",
+      "group": "04-Head",
+      "file": "parts/Head-Ear-L.png",
+      "previewFile": "preview-assets/Head-Ear-L.png",
+      "bounds": [
+        727,
+        444,
+        782,
+        573
+      ],
+      "visible": true,
+      "drawOrder": 11,
+      "pivot": [
+        754.0,
+        496
+      ],
+      "motion": "head",
+      "origin": "face-base reconstruction",
+      "note": ""
+    },
+    {
+      "id": "Head-Face-Base",
+      "group": "04-Head",
+      "file": "parts/Head-Face-Base.png",
+      "previewFile": "preview-assets/Head-Face-Base.png",
+      "bounds": [
+        441,
+        235,
+        760,
+        673
+      ],
+      "visible": true,
+      "drawOrder": 12,
+      "pivot": [
+        608,
+        656
+      ],
+      "motion": "head",
+      "origin": "featureless face reconstruction",
+      "note": "Includes painted scalp, forehead and skin beneath eye/mouth/nose elements."
+    },
+    {
+      "id": "Head-Skin-Surface",
+      "group": "04-Head",
+      "file": "parts/Head-Skin-Surface.png",
+      "previewFile": "preview-assets/Head-Skin-Surface.png",
+      "bounds": [
+        434,
+        294,
+        772,
+        673
+      ],
+      "visible": true,
+      "drawOrder": 13,
+      "pivot": [
+        608,
+        656
+      ],
+      "motion": "head",
+      "origin": "master extraction with separate feature apertures and seamless no-star forehead",
+      "note": "Continuous forehead skin under the transparent star, with no rectangular star aperture."
+    },
+    {
+      "id": "Head-Nose",
+      "group": "04-Head",
+      "file": "parts/Head-Nose.png",
+      "previewFile": "preview-assets/Head-Nose.png",
+      "bounds": [
+        563,
+        488,
+        654,
+        572
+      ],
+      "visible": true,
+      "drawOrder": 14,
+      "pivot": [
+        610,
+        526
+      ],
+      "motion": "head",
+      "origin": "master extraction",
+      "note": ""
+    },
+    {
+      "id": "Head-Forehead-Star",
+      "group": "04-Head",
+      "file": "parts/Head-Forehead-Star.png",
+      "previewFile": "preview-assets/Head-Forehead-Star.png",
+      "bounds": [
+        573,
+        347,
+        643,
+        428
+      ],
+      "visible": true,
+      "drawOrder": 15,
+      "pivot": [
+        608,
+        390
+      ],
+      "motion": "star",
+      "origin": "isolated transparent star artwork",
+      "note": "Glow only, no skin patch. Skin beneath is reconstructed from the no-star portrait."
+    },
+    {
+      "id": "Eye-R-White",
+      "group": "05-Eyes",
+      "file": "parts/Eye-R-White.png",
+      "previewFile": "preview-assets/Eye-R-White.png",
+      "bounds": [
+        495,
+        459,
+        582,
+        490
+      ],
+      "visible": true,
+      "drawOrder": 16,
+      "pivot": [
+        540,
+        473
+      ],
+      "motion": "eye-R",
+      "origin": "eye component atlas",
+      "note": ""
+    },
+    {
+      "id": "Eye-R-Iris",
+      "group": "05-Eyes",
+      "file": "parts/Eye-R-Iris.png",
+      "previewFile": "preview-assets/Eye-R-Iris.png",
+      "bounds": [
+        523,
+        457,
+        558,
+        489
+      ],
+      "visible": true,
+      "drawOrder": 17,
+      "pivot": [
+        540,
+        473
+      ],
+      "motion": "iris-R",
+      "origin": "eye component atlas",
+      "note": "Complete generated iris under the original visible iris painting; clip to eye white in Cubism."
+    },
+    {
+      "id": "Eye-R-Pupil",
+      "group": "05-Eyes",
+      "file": "parts/Eye-R-Pupil.png",
+      "previewFile": "preview-assets/Eye-R-Pupil.png",
+      "bounds": [
+        535,
+        467,
+        546,
+        478
+      ],
+      "visible": true,
+      "drawOrder": 18,
+      "pivot": [
+        540,
+        473
+      ],
+      "motion": "iris-R",
+      "origin": "master extraction",
+      "note": ""
+    },
+    {
+      "id": "Eye-R-Highlight",
+      "group": "05-Eyes",
+      "file": "parts/Eye-R-Highlight.png",
+      "previewFile": "preview-assets/Eye-R-Highlight.png",
+      "bounds": [
+        536,
+        464,
+        544,
+        472
+      ],
+      "visible": true,
+      "drawOrder": 19,
+      "pivot": [
+        540,
+        473
+      ],
+      "motion": "iris-R",
+      "origin": "master extraction",
+      "note": ""
+    },
+    {
+      "id": "Eye-R-Upper-Lid",
+      "group": "05-Eyes",
+      "file": "parts/Eye-R-Upper-Lid.png",
+      "previewFile": "preview-assets/Eye-R-Upper-Lid.png",
+      "bounds": [
+        485,
+        445,
+        587,
+        475
+      ],
+      "visible": true,
+      "drawOrder": 20,
+      "pivot": [
+        540,
+        473
+      ],
+      "motion": "eye-R",
+      "origin": "master extraction",
+      "note": ""
+    },
+    {
+      "id": "Eye-R-Lower-Lid",
+      "group": "05-Eyes",
+      "file": "parts/Eye-R-Lower-Lid.png",
+      "previewFile": "preview-assets/Eye-R-Lower-Lid.png",
+      "bounds": [
+        485,
+        472,
+        587,
+        501
+      ],
+      "visible": true,
+      "drawOrder": 21,
+      "pivot": [
+        540,
+        473
+      ],
+      "motion": "eye-R",
+      "origin": "master extraction",
+      "note": ""
+    },
+    {
+      "id": "Eye-R-Closed-Alternate",
+      "group": "05-Eyes",
+      "file": "parts/Eye-R-Closed-Alternate.png",
+      "previewFile": "preview-assets/Eye-R-Closed-Alternate.png",
+      "bounds": [
+        472,
+        435,
+        600,
+        514
+      ],
+      "visible": false,
+      "drawOrder": 22,
+      "pivot": [
+        540,
+        473
+      ],
+      "motion": "closed-R",
+      "origin": "eye component atlas",
+      "note": "Registered closed-eye painting with a feathered skin overlap; neutral-hidden blink reference."
+    },
+    {
+      "id": "Brow-R",
+      "group": "06-Brows",
+      "file": "parts/Brow-R.png",
+      "previewFile": "preview-assets/Brow-R.png",
+      "bounds": [
+        492,
+        422,
+        587,
+        445
+      ],
+      "visible": true,
+      "drawOrder": 23,
+      "pivot": [
+        538.5,
+        435
+      ],
+      "motion": "brow-R",
+      "origin": "master extraction",
+      "note": ""
+    },
+    {
+      "id": "Eye-L-White",
+      "group": "05-Eyes",
+      "file": "parts/Eye-L-White.png",
+      "previewFile": "preview-assets/Eye-L-White.png",
+      "bounds": [
+        638,
+        459,
+        727,
+        490
+      ],
+      "visible": true,
+      "drawOrder": 24,
+      "pivot": [
+        676,
+        473
+      ],
+      "motion": "eye-L",
+      "origin": "eye component atlas",
+      "note": ""
+    },
+    {
+      "id": "Eye-L-Iris",
+      "group": "05-Eyes",
+      "file": "parts/Eye-L-Iris.png",
+      "previewFile": "preview-assets/Eye-L-Iris.png",
+      "bounds": [
+        659,
+        457,
+        694,
+        489
+      ],
+      "visible": true,
+      "drawOrder": 25,
+      "pivot": [
+        676,
+        473
+      ],
+      "motion": "iris-L",
+      "origin": "eye component atlas",
+      "note": "Complete generated iris under the original visible iris painting; clip to eye white in Cubism."
+    },
+    {
+      "id": "Eye-L-Pupil",
+      "group": "05-Eyes",
+      "file": "parts/Eye-L-Pupil.png",
+      "previewFile": "preview-assets/Eye-L-Pupil.png",
+      "bounds": [
+        671,
+        467,
+        682,
+        478
+      ],
+      "visible": true,
+      "drawOrder": 26,
+      "pivot": [
+        676,
+        473
+      ],
+      "motion": "iris-L",
+      "origin": "master extraction",
+      "note": ""
+    },
+    {
+      "id": "Eye-L-Highlight",
+      "group": "05-Eyes",
+      "file": "parts/Eye-L-Highlight.png",
+      "previewFile": "preview-assets/Eye-L-Highlight.png",
+      "bounds": [
+        672,
+        464,
+        680,
+        472
+      ],
+      "visible": true,
+      "drawOrder": 27,
+      "pivot": [
+        676,
+        473
+      ],
+      "motion": "iris-L",
+      "origin": "master extraction",
+      "note": ""
+    },
+    {
+      "id": "Eye-L-Upper-Lid",
+      "group": "05-Eyes",
+      "file": "parts/Eye-L-Upper-Lid.png",
+      "previewFile": "preview-assets/Eye-L-Upper-Lid.png",
+      "bounds": [
+        635,
+        445,
+        740,
+        475
+      ],
+      "visible": true,
+      "drawOrder": 28,
+      "pivot": [
+        676,
+        473
+      ],
+      "motion": "eye-L",
+      "origin": "master extraction",
+      "note": ""
+    },
+    {
+      "id": "Eye-L-Lower-Lid",
+      "group": "05-Eyes",
+      "file": "parts/Eye-L-Lower-Lid.png",
+      "previewFile": "preview-assets/Eye-L-Lower-Lid.png",
+      "bounds": [
+        635,
+        472,
+        740,
+        501
+      ],
+      "visible": true,
+      "drawOrder": 29,
+      "pivot": [
+        676,
+        473
+      ],
+      "motion": "eye-L",
+      "origin": "master extraction",
+      "note": ""
+    },
+    {
+      "id": "Eye-L-Closed-Alternate",
+      "group": "05-Eyes",
+      "file": "parts/Eye-L-Closed-Alternate.png",
+      "previewFile": "preview-assets/Eye-L-Closed-Alternate.png",
+      "bounds": [
+        622,
+        435,
+        753,
+        514
+      ],
+      "visible": false,
+      "drawOrder": 30,
+      "pivot": [
+        676,
+        473
+      ],
+      "motion": "closed-L",
+      "origin": "eye component atlas",
+      "note": "Registered closed-eye painting with a feathered skin overlap; neutral-hidden blink reference."
+    },
+    {
+      "id": "Brow-L",
+      "group": "06-Brows",
+      "file": "parts/Brow-L.png",
+      "previewFile": "preview-assets/Brow-L.png",
+      "bounds": [
+        632,
+        421,
+        728,
+        444
+      ],
+      "visible": true,
+      "drawOrder": 31,
+      "pivot": [
+        682.5,
+        435
+      ],
+      "motion": "brow-L",
+      "origin": "master extraction",
+      "note": ""
+    },
+    {
+      "id": "Mouth-Cavity",
+      "group": "07-Mouth",
+      "file": "parts/Mouth-Cavity.png",
+      "previewFile": "preview-assets/Mouth-Cavity.png",
+      "bounds": [
+        565,
+        587,
+        656,
+        625
+      ],
+      "visible": false,
+      "drawOrder": 32,
+      "pivot": [
+        611,
+        599
+      ],
+      "motion": "mouth-cavity",
+      "origin": "mouth component atlas",
+      "note": ""
+    },
+    {
+      "id": "Mouth-Teeth-Upper",
+      "group": "07-Mouth",
+      "file": "parts/Mouth-Teeth-Upper.png",
+      "previewFile": "preview-assets/Mouth-Teeth-Upper.png",
+      "bounds": [
+        577,
+        596,
+        645,
+        606
+      ],
+      "visible": false,
+      "drawOrder": 33,
+      "pivot": [
+        611,
+        599
+      ],
+      "motion": "mouth-teeth",
+      "origin": "mouth component atlas",
+      "note": ""
+    },
+    {
+      "id": "Mouth-Tongue",
+      "group": "07-Mouth",
+      "file": "parts/Mouth-Tongue.png",
+      "previewFile": "preview-assets/Mouth-Tongue.png",
+      "bounds": [
+        587,
+        606,
+        636,
+        622
+      ],
+      "visible": false,
+      "drawOrder": 34,
+      "pivot": [
+        611,
+        599
+      ],
+      "motion": "mouth-tongue",
+      "origin": "mouth component atlas",
+      "note": ""
+    },
+    {
+      "id": "Mouth-Lip-Upper",
+      "group": "07-Mouth",
+      "file": "parts/Mouth-Lip-Upper.png",
+      "previewFile": "preview-assets/Mouth-Lip-Upper.png",
+      "bounds": [
+        563,
+        575,
+        660,
+        603
+      ],
+      "visible": true,
+      "drawOrder": 35,
+      "pivot": [
+        611,
+        599
+      ],
+      "motion": "mouth-upper",
+      "origin": "master extraction",
+      "note": ""
+    },
+    {
+      "id": "Mouth-Lip-Lower",
+      "group": "07-Mouth",
+      "file": "parts/Mouth-Lip-Lower.png",
+      "previewFile": "preview-assets/Mouth-Lip-Lower.png",
+      "bounds": [
+        563,
+        597,
+        660,
+        628
+      ],
+      "visible": true,
+      "drawOrder": 36,
+      "pivot": [
+        611,
+        599
+      ],
+      "motion": "mouth-lower",
+      "origin": "master extraction",
+      "note": ""
+    },
+    {
+      "id": "Hair-Front-Black",
+      "group": "08-FrontHair",
+      "file": "parts/Hair-Front-Black.png",
+      "previewFile": "preview-assets/Hair-Front-Black.png",
+      "bounds": [
+        190,
+        206,
+        620,
+        687
+      ],
+      "visible": true,
+      "drawOrder": 37,
+      "pivot": [
+        568,
+        279
+      ],
+      "motion": "hair-front-black",
+      "origin": "hair reconstruction",
+      "note": "Original visible hair over reconstructed hidden hair. Ornament regions have painted hair beneath."
+    },
+    {
+      "id": "Hair-Front-White",
+      "group": "08-FrontHair",
+      "file": "parts/Hair-Front-White.png",
+      "previewFile": "preview-assets/Hair-Front-White.png",
+      "bounds": [
+        611,
+        210,
+        918,
+        617
+      ],
+      "visible": true,
+      "drawOrder": 38,
+      "pivot": [
+        641,
+        279
+      ],
+      "motion": "hair-front-white",
+      "origin": "hair reconstruction",
+      "note": "Original visible hair over reconstructed hidden hair. Ornament regions have painted hair beneath."
+    },
+    {
+      "id": "Hair-Side-Black",
+      "group": "08-FrontHair",
+      "file": "parts/Hair-Side-Black.png",
+      "previewFile": "preview-assets/Hair-Side-Black.png",
+      "bounds": [
+        98,
+        515,
+        526,
+        1539
+      ],
+      "visible": true,
+      "drawOrder": 39,
+      "pivot": [
+        470,
+        536
+      ],
+      "motion": "hair-side-black",
+      "origin": "hair reconstruction",
+      "note": "Original visible hair over reconstructed hidden hair. Ornament regions have painted hair beneath."
+    },
+    {
+      "id": "Hair-Side-White",
+      "group": "08-FrontHair",
+      "file": "parts/Hair-Side-White.png",
+      "previewFile": "preview-assets/Hair-Side-White.png",
+      "bounds": [
+        675,
+        515,
+        1106,
+        1539
+      ],
+      "visible": true,
+      "drawOrder": 40,
+      "pivot": [
+        730,
+        536
+      ],
+      "motion": "hair-side-white",
+      "origin": "hair reconstruction",
+      "note": "Original visible hair over reconstructed hidden hair. Ornament regions have painted hair beneath."
+    },
+    {
+      "id": "Accessory-Earring-R",
+      "group": "09-Accessories",
+      "file": "parts/Accessory-Earring-R.png",
+      "previewFile": "preview-assets/Accessory-Earring-R.png",
+      "bounds": [
+        421,
+        546,
+        486,
+        711
+      ],
+      "visible": true,
+      "drawOrder": 41,
+      "pivot": [
+        457,
+        551
+      ],
+      "motion": "earring-R",
+      "origin": "accessory component atlas",
+      "note": ""
+    },
+    {
+      "id": "Accessory-Earring-L",
+      "group": "09-Accessories",
+      "file": "parts/Accessory-Earring-L.png",
+      "previewFile": "preview-assets/Accessory-Earring-L.png",
+      "bounds": [
+        715,
+        546,
+        788,
+        711
+      ],
+      "visible": true,
+      "drawOrder": 42,
+      "pivot": [
+        746,
+        551
+      ],
+      "motion": "earring-L",
+      "origin": "accessory component atlas",
+      "note": ""
+    },
+    {
+      "id": "Accessory-Neckpiece",
+      "group": "09-Accessories",
+      "file": "parts/Accessory-Neckpiece.png",
+      "previewFile": "preview-assets/Accessory-Neckpiece.png",
+      "bounds": [
+        488,
+        684,
+        729,
+        977
+      ],
+      "visible": true,
+      "drawOrder": 43,
+      "pivot": [
+        609,
+        816
+      ],
+      "motion": "body",
+      "origin": "accessory component atlas",
+      "note": ""
+    },
+    {
+      "id": "Accessory-Chest-Crystal",
+      "group": "09-Accessories",
+      "file": "parts/Accessory-Chest-Crystal.png",
+      "previewFile": "preview-assets/Accessory-Chest-Crystal.png",
+      "bounds": [
+        536,
+        1026,
+        685,
+        1304
+      ],
+      "visible": true,
+      "drawOrder": 44,
+      "pivot": [
+        611,
+        1166
+      ],
+      "motion": "crystal",
+      "origin": "accessory component atlas",
+      "note": ""
+    },
+    {
+      "id": "Accessory-Hair-Ornament-R",
+      "group": "09-Accessories",
+      "file": "parts/Accessory-Hair-Ornament-R.png",
+      "previewFile": "preview-assets/Accessory-Hair-Ornament-R.png",
+      "bounds": [
+        387,
+        264,
+        503,
+        439
+      ],
+      "visible": true,
+      "drawOrder": 45,
+      "pivot": [
+        445,
+        331
+      ],
+      "motion": "hair-ornament-R",
+      "origin": "accessory component atlas",
+      "note": "Original ornament with a local hair overlap; reconstructed root beneath."
+    },
+    {
+      "id": "Accessory-Hair-Ornament-L",
+      "group": "09-Accessories",
+      "file": "parts/Accessory-Hair-Ornament-L.png",
+      "previewFile": "preview-assets/Accessory-Hair-Ornament-L.png",
+      "bounds": [
+        728,
+        264,
+        837,
+        443
+      ],
+      "visible": true,
+      "drawOrder": 46,
+      "pivot": [
+        777,
+        331
+      ],
+      "motion": "hair-ornament-L",
+      "origin": "accessory component atlas",
+      "note": "Original ornament with a local hair overlap; reconstructed root beneath."
+    },
+    {
+      "id": "FX-Light-Ribbon-R",
+      "group": "10-FX",
+      "file": "parts/FX-Light-Ribbon-R.png",
+      "previewFile": "preview-assets/FX-Light-Ribbon-R.png",
+      "bounds": [
+        110,
+        1085,
+        317,
+        1581
+      ],
+      "visible": true,
+      "drawOrder": 47,
+      "pivot": [
+        261,
+        1096
+      ],
+      "motion": "ribbon-R",
+      "origin": "accessory component atlas",
+      "note": ""
+    },
+    {
+      "id": "FX-Light-Ribbon-L",
+      "group": "10-FX",
+      "file": "parts/FX-Light-Ribbon-L.png",
+      "previewFile": "preview-assets/FX-Light-Ribbon-L.png",
+      "bounds": [
+        883,
+        1085,
+        1090,
+        1581
+      ],
+      "visible": true,
+      "drawOrder": 48,
+      "pivot": [
+        939,
+        1096
+      ],
+      "motion": "ribbon-L",
+      "origin": "accessory component atlas",
+      "note": ""
+    },
+    {
+      "id": "REFERENCE-Master-Guide-DELETE-BEFORE-IMPORT",
+      "group": "00-Reference",
+      "file": "parts/REFERENCE-Master-Guide-DELETE-BEFORE-IMPORT.png",
+      "previewFile": "preview-assets/REFERENCE-Master-Guide-DELETE-BEFORE-IMPORT.png",
+      "bounds": [
+        88,
+        97,
+        1112,
+        1632
+      ],
+      "visible": false,
+      "drawOrder": 49,
+      "pivot": [
+        600,
+        850
+      ],
+      "motion": "static",
+      "origin": "master illustration",
+      "note": "Reference only. Delete before Cubism import; not an animation layer."
+    }
+  ]
+}

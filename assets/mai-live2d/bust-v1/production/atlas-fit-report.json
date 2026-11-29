@@ -1,0 +1,260 @@
+{
+  "page": 2048,
+  "pad": 4,
+  "partCount": 49,
+  "fitsAtNative": false,
+  "nativeUtilization": 0.9198,
+  "requiredScale": 0.88,
+  "requiredUtilization": 0.9316,
+  "safeScale": 0.83,
+  "scaledUtilization": 0.8315,
+  "recommendation": "downscale to 0.83",
+  "overflowParts": [],
+  "parts": [
+    {
+      "id": "Accessory-Halo",
+      "w": 662,
+      "h": 252
+    },
+    {
+      "id": "Hair-Back-Black",
+      "w": 526,
+      "h": 1413
+    },
+    {
+      "id": "Hair-Back-White",
+      "w": 507,
+      "h": 1409
+    },
+    {
+      "id": "Body-Torso",
+      "w": 784,
+      "h": 455
+    },
+    {
+      "id": "Body-Neck",
+      "w": 267,
+      "h": 223
+    },
+    {
+      "id": "Body-Shoulder-R",
+      "w": 191,
+      "h": 233
+    },
+    {
+      "id": "Body-Shoulder-L",
+      "w": 186,
+      "h": 232
+    },
+    {
+      "id": "Outfit-Sleeve-R",
+      "w": 352,
+      "h": 586
+    },
+    {
+      "id": "Outfit-Sleeve-L",
+      "w": 356,
+      "h": 585
+    },
+    {
+      "id": "Outfit-Bodice",
+      "w": 531,
+      "h": 658
+    },
+    {
+      "id": "Head-Ear-R",
+      "w": 68,
+      "h": 129
+    },
+    {
+      "id": "Head-Ear-L",
+      "w": 55,
+      "h": 129
+    },
+    {
+      "id": "Head-Face-Base",
+      "w": 319,
+      "h": 438
+    },
+    {
+      "id": "Head-Skin-Surface",
+      "w": 338,
+      "h": 379
+    },
+    {
+      "id": "Head-Nose",
+      "w": 91,
+      "h": 84
+    },
+    {
+      "id": "Head-Forehead-Star",
+      "w": 70,
+      "h": 81
+    },
+    {
+      "id": "Eye-R-White",
+      "w": 87,
+      "h": 31
+    },
+    {
+      "id": "Eye-R-Iris",
+      "w": 35,
+      "h": 32
+    },
+    {
+      "id": "Eye-R-Pupil",
+      "w": 11,
+      "h": 11
+    },
+    {
+      "id": "Eye-R-Highlight",
+      "w": 8,
+      "h": 8
+    },
+    {
+      "id": "Eye-R-Upper-Lid",
+      "w": 102,
+      "h": 30
+    },
+    {
+      "id": "Eye-R-Lower-Lid",
+      "w": 102,
+      "h": 29
+    },
+    {
+      "id": "Eye-R-Closed-Alternate",
+      "w": 128,
+      "h": 79
+    },
+    {
+      "id": "Brow-R",
+      "w": 95,
+      "h": 23
+    },
+    {
+      "id": "Eye-L-White",
+      "w": 89,
+      "h": 31
+    },
+    {
+      "id": "Eye-L-Iris",
+      "w": 35,
+      "h": 32
+    },
+    {
+      "id": "Eye-L-Pupil",
+      "w": 11,
+      "h": 11
+    },
+    {
+      "id": "Eye-L-Highlight",
+      "w": 8,
+      "h": 8
+    },
+    {
+      "id": "Eye-L-Upper-Lid",
+      "w": 105,
+      "h": 30
+    },
+    {
+      "id": "Eye-L-Lower-Lid",
+      "w": 105,
+      "h": 29
+    },
+    {
+      "id": "Eye-L-Closed-Alternate",
+      "w": 131,
+      "h": 79
+    },
+    {
+      "id": "Brow-L",
+      "w": 96,
+      "h": 23
+    },
+    {
+      "id": "Mouth-Cavity",
+      "w": 91,
+      "h": 38
+    },
+    {
+      "id": "Mouth-Teeth-Upper",
+      "w": 68,
+      "h": 10
+    },
+    {
+      "id": "Mouth-Tongue",
+      "w": 49,
+      "h": 16
+    },
+    {
+      "id": "Mouth-Lip-Upper",
+      "w": 97,
+      "h": 28
+    },
+    {
+      "id": "Mouth-Lip-Lower",
+      "w": 97,
+      "h": 31
+    },
+    {
+      "id": "Hair-Front-Black",
+      "w": 430,
+      "h": 481
+    },
+    {
+      "id": "Hair-Front-White",
+      "w": 307,
+      "h": 407
+    },
+    {
+      "id": "Hair-Side-Black",
+      "w": 428,
+      "h": 1024
+    },
+    {
+      "id": "Hair-Side-White",
+      "w": 431,
+      "h": 1024
+    },
+    {
+      "id": "Accessory-Earring-R",
+      "w": 65,
+      "h": 165
+    },
+    {
+      "id": "Accessory-Earring-L",
+      "w": 73,
+      "h": 165
+    },
+    {
+      "id": "Accessory-Neckpiece",
+      "w": 241,
+      "h": 293
+    },
+    {
+      "id": "Accessory-Chest-Crystal",
+      "w": 149,
+      "h": 278
+    },
+    {
+      "id": "Accessory-Hair-Ornament-R",
+      "w": 116,
+      "h": 175
+    },
+    {
+      "id": "Accessory-Hair-Ornament-L",
+      "w": 109,
+      "h": 179
+    },
+    {
+      "id": "FX-Light-Ribbon-R",
+      "w": 207,
+      "h": 496
+    },
+    {
+      "id": "FX-Light-Ribbon-L",
+      "w": 207,
+      "h": 496
+    }
+  ]
+}

@@ -64,7 +64,7 @@ function FormalCaseReasoningBoard({ filterInstitution }: { filterInstitution?: s
                 if (caseDef.institution.toLowerCase().includes('faith medical')) {
                     await syncFaithMedicalUpdate(caseDef.subjectMaid, {
                         medicalSummary: `Forensic case ${caseDef.id} resolved: ${res.message}`,
-                        auraStatus: 'Stabilized Tier II Â· Investigation Closed',
+                        auraStatus: 'Stabilized Tier II · Investigation Closed',
                         attendingClinician: 'Faith Medical & TRACE Forensics'
                     });
                 } else {
@@ -103,7 +103,7 @@ function FormalCaseReasoningBoard({ filterInstitution }: { filterInstitution?: s
                                     [{c.id}] {c.title}
                                 </div>
                                 <div className="text-[11px] font-mono text-slate-500">
-                                    Subject: {c.subjectName} ({c.subjectMaid}) â€¢ Institution: {c.institution}
+                                    Subject: {c.subjectName} ({c.subjectMaid}) • Institution: {c.institution}
                                 </div>
                             </div>
                             <span
@@ -113,7 +113,7 @@ function FormalCaseReasoningBoard({ filterInstitution }: { filterInstitution?: s
                                         : 'bg-amber-50 text-amber-800 border border-amber-200'
                                 }`}
                             >
-                                {isSolved ? 'âœ“ VERIFIED DETERMINATION' : `REWARD: +${c.rewardCredits} â‚¡ / +${c.rewardXP} XP / +${c.rewardBits} â—ˆ`}
+                                {isSolved ? '✓ VERIFIED DETERMINATION' : `REWARD: +${c.rewardCredits} ₡ / +${c.rewardXP} XP / +${c.rewardBits} â—ˆ`}
                             </span>
                         </div>
 
@@ -208,7 +208,7 @@ function FormalCaseReasoningBoard({ filterInstitution }: { filterInstitution?: s
                                 disabled={isSolved}
                                 className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-200 disabled:text-slate-400 text-white rounded-xl text-xs font-bold transition cursor-pointer"
                             >
-                                {isSolved ? 'âœ“ Case Filed in Canonical Registry' : 'Submit Formal Determination'}
+                                {isSolved ? '✓ Case Filed in Canonical Registry' : 'Submit Formal Determination'}
                             </button>
                         </div>
                     </div>
@@ -257,7 +257,7 @@ export function DGAPortal() {
                 maid: player.identity?.citizenId || 'MAID-9041-AURE',
                 dept: 'Provisional Citizenry & Field Investigations',
                 clearance: `Tier ${player.clearanceLevel ?? 1} (${(player.clearanceLevel ?? 1) >= 2 ? 'AUTHORIZED' : 'PROVISIONAL'})`,
-                status: 'ONLINE Â· CITIZEN SSO ACTIVE'
+                status: 'ONLINE · CITIZEN SSO ACTIVE'
             });
             SoundFX.playSnap();
         } else {
@@ -289,7 +289,7 @@ export function DGAPortal() {
                     </div>
                     <div>
                         <h1 className="text-xl font-bold text-slate-900">Directorate of Global Affairs</h1>
-                        <p className="text-xs text-blue-600 font-mono">DGA Public Security & Clearance Registry â€¢ dga.gov.aure</p>
+                        <p className="text-xs text-blue-600 font-mono">DGA Public Security & Clearance Registry • dga.gov.aure</p>
                     </div>
                 </div>
                 <span className="px-3 py-1 bg-blue-50 border border-blue-200 text-blue-800 font-bold text-xs rounded-full">
@@ -448,7 +448,7 @@ export function RoyalHistoryPortal() {
                     </div>
                     <div>
                         <h1 className="text-xl font-bold text-slate-900">Royal Historic Society</h1>
-                        <p className="text-xs text-cyan-700 font-mono">Restricted Dynastic & Succession Archive â€¢ royalhistory.mer</p>
+                        <p className="text-xs text-cyan-700 font-mono">Restricted Dynastic & Succession Archive • royalhistory.mer</p>
                     </div>
                 </div>
                 <span className="px-3 py-1 bg-cyan-50 border border-cyan-200 text-cyan-800 text-xs font-mono rounded-full font-bold">
@@ -493,7 +493,7 @@ export function ShippingPortal() {
             scheduledDest: 'Faith Medical Central Hospital',
             status: 'IN TRANSIT // ON SCHEDULE',
             courier: 'Aureline Medical Transit',
-            notes: 'Temperature regulation steady at 37.2Â°C.'
+            notes: 'Temperature regulation steady at 37.2°C.'
         },
         'AURA-109': {
             id: 'AURA-109',
@@ -526,7 +526,7 @@ export function ShippingPortal() {
                     </div>
                     <div>
                         <h1 className="text-xl font-bold text-slate-900">CargoTrack Logistics</h1>
-                        <p className="text-xs text-orange-600 font-mono">Consignment Manifests & Route Audits â€¢ shipping.aure</p>
+                        <p className="text-xs text-orange-600 font-mono">Consignment Manifests & Route Audits • shipping.aure</p>
                     </div>
                 </div>
             </header>
@@ -584,7 +584,7 @@ export function ShippingPortal() {
                                     disabled={auditRevealed}
                                     className="px-3 py-1.5 bg-orange-600 hover:bg-orange-700 disabled:bg-slate-200 disabled:text-slate-400 text-white rounded-lg text-xs font-bold transition cursor-pointer"
                                 >
-                                    {auditRevealed ? 'âœ“ Route Discrepancy Filed (+75 â‚¡, +30 XP)' : 'Audit Route Discrepancy'}
+                                    {auditRevealed ? '✓ Route Discrepancy Filed (+75 ₡, +30 XP)' : 'Audit Route Discrepancy'}
                                 </button>
                             </div>
                         )}
@@ -611,7 +611,7 @@ export function DarkWebOnionPortal() {
     const [terminalInput, setTerminalInput] = useState('');
     const [terminalOutput, setTerminalOutput] = useState<string[]>([
         'VECTORNET ANONYMOUS ONION ROUTER v2.4',
-        'Connected through encrypted relay #88.4 MHz Â· Identity masked.',
+        'Connected through encrypted relay #88.4 MHz · Identity masked.',
         'Type "/help" for available underground commands.'
     ]);
 
@@ -671,8 +671,8 @@ export function DarkWebOnionPortal() {
         } else if (cmd === '/status') {
             setTerminalOutput(prev => [
                 ...prev,
-                `Onion Proxy: ONLINE (Node #88.4 MHz) Â· Encryption: 4096-bit AES`,
-                `Player Bits: ${player?.bits ?? 0} â—ˆ Â· Credits: ${player?.credits ?? 0} â‚¡`
+                `Onion Proxy: ONLINE (Node #88.4 MHz) · Encryption: 4096-bit AES`,
+                `Player Bits: ${player?.bits ?? 0} â—ˆ · Credits: ${player?.credits ?? 0} ₡`
             ]);
         } else if (cmd === '/clearance') {
             setTerminalOutput(prev => [
@@ -751,7 +751,7 @@ export function DarkWebOnionPortal() {
                                     disabled={isBought}
                                     className="w-full py-2 bg-purple-700 hover:bg-purple-600 disabled:bg-slate-800 disabled:text-slate-500 text-white font-bold rounded-lg text-xs transition cursor-pointer"
                                 >
-                                    {isBought ? 'âœ“ Decrypted' : `Purchase for ${item.cost} â—ˆ`}
+                                    {isBought ? '✓ Decrypted' : `Purchase for ${item.cost} â—ˆ`}
                                 </button>
                             </div>
                         );

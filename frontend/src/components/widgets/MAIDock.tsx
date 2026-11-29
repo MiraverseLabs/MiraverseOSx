@@ -1,17 +1,21 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Sparkles, Send, Bot, AlertCircle, ShieldAlert } from 'lucide-react';
+import { Sparkles, Send, Bot, AlertCircle, ShieldAlert, Volume2, VolumeX, Square } from 'lucide-react';
 import { useOSStore } from '../../store/useOSStore';
 import { useWorldStore } from '../../store/useWorldStore';
 import { logNpcDialogue } from '../../integration/npcDialogueBridge';
 import { APPS } from '../../apps/contents';
 import soundEngine from '../../utils/soundEngine';
+import maiSpeech, { type MaiSpeechState } from '../../services/maiSpeechService';
 
 export default function MAIDock() {
   const [isOpen, setIsOpen] = useState(false);
   const [prompt, setPrompt] = useState('');
   const [status, setStatus] = useState('idle'); // 'idle' | 'thinking' | 'executing' | 'error' | 'glitched'
   const [aiResponse, setAiResponse] = useState<any>(null);
+  const [speechState, setSpeechState] = useState<MaiSpeechState>(() => maiSpeech.getState());
+
+  useEffect(() => maiSpeech.subscribe(setSpeechState), []);
 
   const addXP = useOSStore((s) => s.addXP);
   const sendMAIPrompt = useWorldStore((s) => s.sendMAIPrompt);
@@ -31,12 +35,14 @@ export default function MAIDock() {
 
     // Check for help with specific forms
     if (lowerQuery.includes('form') || lowerQuery.includes('register') || lowerQuery.includes('onboard') || lowerQuery.includes('welcome')) {
+      const guidanceText = 'Welcome packets arrive in your Mailbox. To activate your citizen identity, open CITIZEN_REGISTRATION_FORM.osform and submit your baseline telemetry in Citizen Record (passport).';
       setStatus('executing');
       setAiResponse({
         thought: 'Municipal Form Guidance Protocol',
-        response: 'Welcome packets arrive in your Mailbox. To activate your citizen identity, open CITIZEN_REGISTRATION_FORM.osform and submit your baseline telemetry in Citizen Record (passport).',
+        response: guidanceText,
         action: { command: 'guide', form: 'CITIZEN_REGISTRATION_FORM.osform' }
       });
+      maiSpeech.speak(guidanceText, { interrupt: true });
       addXP(10);
       setTimeout(() => setStatus('idle'), 3000);
       return;
@@ -54,14 +60,16 @@ export default function MAIDock() {
     if (lowerQuery.startsWith('open ') || lowerQuery.startsWith('launch ')) {
       if (requestedApp) {
         const title = appMatch?.title || requestedApp;
+        const launchText = `Opening ${title} in its workspace.`;
         useOSStore.getState().openAppWorkspace(requestedApp);
         soundEngine.playWindowOpen();
         setStatus('executing');
         setAiResponse({
           thought: `Command recognized: Opening [${title}]`,
-          response: `Opening ${title} in its workspace.`,
+          response: launchText,
           action: { command: 'launch', app: title }
         });
+        maiSpeech.speak(launchText, { interrupt: true });
         addXP(10);
         setTimeout(() => setStatus('idle'), 2000);
         return;
@@ -75,15 +83,20 @@ export default function MAIDock() {
       setStatus('executing');
       soundEngine.playSuccess();
       setAiResponse(response);
+      if (typeof response?.response === 'string' && response.response.trim()) {
+        maiSpeech.speak(response.response, { interrupt: true });
+      }
       addXP(15);
       setTimeout(() => setStatus('idle'), 4000);
     } catch {
+      const fallbackText = 'MAI System: Connected locally to Aureline Municipal Core.';
       setStatus('error');
       setAiResponse({
         thought: 'Connection Notice',
-        response: 'MAI System: Connected locally to Aureline Municipal Core.',
+        response: fallbackText,
         action: null
       });
+      maiSpeech.speak(fallbackText, { interrupt: true });
       setTimeout(() => setStatus('idle'), 3000);
     }
   };
@@ -138,13 +151,35 @@ export default function MAIDock() {
                   <div className="text-[9px] font-mono text-purple-300/80">AURELINE OS GUIDE & LORE ENGINE</div>
                 </div>
               </div>
-              <span className={`rounded-full px-2.5 py-0.5 font-mono text-[9px] font-bold border ${
-                isCorrupted
-                  ? 'border-pink-500/50 bg-pink-950/80 text-pink-300'
-                  : 'border-purple-500/30 bg-purple-950/60 text-purple-300'
-              }`}>
-                {isCorrupted ? 'SIGNAL NOISE' : status.toUpperCase()}
-              </span>
+              <div className="flex items-center gap-1.5">
+                {(speechState.speaking || speechState.generating) && (
+                  <button
+                    type="button"
+                    onClick={() => maiSpeech.stop()}
+                    title="Stop MAI speech"
+                    aria-label="Stop MAI speech"
+                    className="rounded-lg border border-purple-400/40 bg-purple-950/70 p-1 text-purple-200 hover:text-white"
+                  >
+                    <Square size={11} />
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => maiSpeech.toggleMute()}
+                  title={speechState.muted ? 'Unmute MAI voice' : 'Mute MAI voice'}
+                  aria-label={speechState.muted ? 'Unmute MAI voice' : 'Mute MAI voice'}
+                  className="rounded-lg border border-purple-400/40 bg-purple-950/70 p-1 text-purple-200 hover:text-white"
+                >
+                  {speechState.muted ? <VolumeX size={12} /> : <Volume2 size={12} />}
+                </button>
+                <span className={`rounded-full px-2.5 py-0.5 font-mono text-[9px] font-bold border ${
+                  isCorrupted
+                    ? 'border-pink-500/50 bg-pink-950/80 text-pink-300'
+                    : 'border-purple-500/30 bg-purple-950/60 text-purple-300'
+                }`}>
+                  {isCorrupted ? 'SIGNAL NOISE' : speechState.generating ? 'VOICE…' : speechState.speaking ? 'SPEAKING' : status.toUpperCase()}
+                </span>
+              </div>
             </div>
 
             {/* PRISM Glitch Alert if Corruption > 15 */}

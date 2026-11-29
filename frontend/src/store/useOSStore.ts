@@ -222,7 +222,7 @@ export interface OSStoreState extends MediaStudioActions, BankingActions, Proces
   removeBrowserTabGroup: (id: string) => void;
 
   saveCharacterProfile: (value: unknown) => { ok: boolean; message: string };
-  startFreshPlayerSave: (input: FreshCharacterOnboardingInput) => Promise<{ ok: boolean; maid: string; archivedLabel?: string; message: string }>;
+  startFreshPlayerSave: (input: FreshCharacterOnboardingInput, options?: { deferLogin?: boolean }) => Promise<{ ok: boolean; maid: string; archivedLabel?: string; message: string }>;
   setCreatorMode: (enabled: boolean) => { ok: boolean; message: string };
   loginUser: (userData: any) => void;
   grantLocalFullAccess: () => { ok: boolean; message: string };
@@ -890,7 +890,7 @@ export const useOSStore = create<OSStoreState>()(persist((rawSet, get) => {
     set(state => ({ gameplay: { ...state.gameplay, characterProfile: result.profile } }));
     return { ok: true, message: 'Personal profile saved.' };
   },
-  startFreshPlayerSave: async (input) => {
+  startFreshPlayerSave: async (input, options) => {
     const current = get();
     const prevName = current.gameplay?.player?.name || 'Previous Session';
     const wasAdmin = Boolean(current.gameplay?.player?.isAdmin);
@@ -906,7 +906,7 @@ export const useOSStore = create<OSStoreState>()(persist((rawSet, get) => {
     const localHost = isLocalWorld(globalThis.location?.hostname || '');
 
     set((state) => ({
-      isLoggedIn: true,
+      isLoggedIn: options?.deferLogin ? state.isLoggedIn : true,
       gameplay: {
         ...state.gameplay,
         academics: emptyAcademics(),
@@ -925,20 +925,43 @@ export const useOSStore = create<OSStoreState>()(persist((rawSet, get) => {
       },
     }));
 
-    // Seed first-day institutional dispatches (AURA Citizen Card, ORYN Vault, Faith Medical)
+    // Reset companion stores (medical, postal, comms, phone prefs, DGA) so the new citizen starts truly fresh
+    if (typeof localStorage !== 'undefined') {
+      const companionKeys = [
+        'miraverse-medical-v1',
+        'miraverse-postal-v1',
+        'miraverse-comms',
+        'miraverse-phone-prefs',
+        'dga-os-storage',
+        'dga-store',
+      ];
+      for (const key of companionKeys) {
+        try { localStorage.removeItem(key); } catch {}
+      }
+    }
+    try {
+      const medMod = await import('./useMedicalStore');
+      medMod.useMedicalStore.setState({
+        appointments: [],
+        prescriptions: [],
+        checkIns: [],
+        lastGroundingCycle: null,
+      });
+    } catch {}
+    try {
+      const postMod = await import('./usePostalStore');
+      postMod.usePostalStore.setState({ shipments: [] } as any);
+    } catch {}
     try {
       const commsMod = await import('./useCommsStore');
-      const commsState = commsMod.useCommsStore.getState() as any;
       const inboxEmails = Array.isArray(fresh.firstDayEmails) ? fresh.firstDayEmails : [fresh.welcomeEmail];
-      if (typeof commsState.deliverInstitutionalEmail === 'function') {
-        for (const msg of inboxEmails.slice().reverse()) {
-          commsState.deliverInstitutionalEmail(msg);
-        }
-      } else if (typeof commsState.receiveEmail === 'function') {
-        for (const msg of inboxEmails.slice().reverse()) {
-          commsState.receiveEmail(msg);
-        }
-      }
+      commsMod.useCommsStore.setState({
+        emails: inboxEmails,
+        drafts: [],
+        trashedEmailIds: [],
+        archivedEmailIds: [],
+        phoneThreads: {},
+      } as any);
     } catch {
       // Optional comms welcome dispatch
     }
@@ -965,17 +988,18 @@ export const useOSStore = create<OSStoreState>()(persist((rawSet, get) => {
   loginUser: (userData) =>
     set((s) => {
       const localHost = isLocalWorld(globalThis.location?.hostname || '');
-      // Login resumes this browser's saved character without reapplying starter rewards.
-      if (s.gameplay.player.name && s.gameplay.player.name.toLowerCase() === userData.name?.trim().toLowerCase()) {
+      // Login resumes this browser's saved character (matching either name or MAID) without reapplying starter rewards.
+      const savedName = (s.gameplay.player.name || '').trim().toLowerCase();
+      const savedMaid = (s.gameplay.identity?.maid || s.gameplay.identity?.citizenId || '').trim().toUpperCase();
+      const inputName = (userData.name || '').trim().toLowerCase();
+      const inputMaid = (userData.maid || userData.name || '').trim().toUpperCase();
+      if ((savedName && savedName === inputName) || (savedMaid && savedMaid.startsWith('MAID-') && savedMaid === inputMaid)) {
         return {
           isLoggedIn: true,
           gameplay: localHost ? grantLocalCredentials(s.gameplay, new Date().toISOString()) : s.gameplay,
         };
       }
-      const isAdmin = !!(
-        userData.isAdmin ||
-        ['admin', 'administrator', 'root'].includes(userData.name?.trim().toLowerCase())
-      );
+      const isAdmin = Boolean(userData.isAdmin === true);
 
       if (isAdmin) {
         return {

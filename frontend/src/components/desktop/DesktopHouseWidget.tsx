@@ -6,11 +6,14 @@ import { launchDesktopApp } from './appDirectory';
 
 export default function DesktopHouseWidget() {
   const player = useOSStore(s => s.gameplay.player);
+  const identity = useOSStore(s => s.gameplay.identity);
   const restInDorm = useOSStore(s => s.restInDorm);
   const openAppWorkspace = useOSStore(s => s.openAppWorkspace);
   const shipments = usePostalStore(s => s.shipments);
   const [napNote, setNapNote] = useState('');
 
+  const residenceTitle = identity?.residenceName || player?.residenceLabel || 'My Home';
+  const residenceSubline = identity?.registeredAddress || player?.residenceAddress || 'Registered Residence';
   const stamina = Math.max(0, Math.min(100, player?.stamina ?? 85));
   const comfort = Math.max(0, Math.min(100, player?.roomComfort ?? player?.dormComfort ?? 50));
   const hasAuraLamp = (player?.unlockedHousingUpgrades || []).includes('aura_lamp');
@@ -24,12 +27,12 @@ export default function DesktopHouseWidget() {
   };
 
   return (
-    <section className="desktop-house-widget" aria-label="My Home · Suite 4B widget">
+    <section className="desktop-house-widget" aria-label={`My Home · ${residenceTitle} widget`}>
       <button
         type="button"
         className="desktop-house-hero"
         onClick={() => launchDesktopApp('housing')}
-        aria-label="Enter My Home · Suite 4B"
+        aria-label={`Enter My Home · ${residenceTitle}`}
       >
         <svg className="desktop-house-svg" viewBox="0 0 120 84" fill="none" aria-hidden="true">
           <defs>
@@ -59,8 +62,8 @@ export default function DesktopHouseWidget() {
           <circle cx="60" cy="29" r="5" fill="#fde68a" stroke="#f8e8dc" strokeWidth="1.4" />
         </svg>
         <div className="desktop-house-title">
-          <strong>My Home · Suite 4B</strong>
-          <span>Vector House · Aureline</span>
+          <strong>{residenceTitle}</strong>
+          <span>{residenceSubline}</span>
         </div>
       </button>
 

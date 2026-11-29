@@ -44,7 +44,7 @@ export const seed:LabRecord[] = [
       "title": "Blood Specimen 412-A (Ambassador Vance)",
       "tags": [],
       "type": "Biological specimen",
-      "description": "5mL whole blood extracted under nitrogen atmosphere. Refrigerated at 4Â°C in bio-transport container.",
+      "description": "5mL whole blood extracted under nitrogen atmosphere. Refrigerated at 4°C in bio-transport container.",
       "seal": "SEAL-EV-194-A",
       "location": "TRACE Vault Room B - Biohazard Lock 4",
       "custodian": "TRACE Evidence Officer",
@@ -169,7 +169,7 @@ export const seed:LabRecord[] = [
       "title": "Blood Specimen 412-A (Ambassador Vance)",
       "tags": [],
       "type": "Biological specimen",
-      "description": "5mL whole blood extracted under nitrogen atmosphere. Refrigerated at 4Â°C in bio-transport container.",
+      "description": "5mL whole blood extracted under nitrogen atmosphere. Refrigerated at 4°C in bio-transport container.",
       "seal": "SEAL-EV-194-A",
       "location": "TRACE Vault Room B - Biohazard Lock 4",
       "custodian": "TRACE Evidence Officer",
@@ -294,7 +294,7 @@ export const seed:LabRecord[] = [
       "title": "Blood Specimen 412-A (Ambassador Vance)",
       "tags": [],
       "type": "Biological specimen",
-      "description": "5mL whole blood extracted under nitrogen atmosphere. Refrigerated at 4Â°C in bio-transport container.",
+      "description": "5mL whole blood extracted under nitrogen atmosphere. Refrigerated at 4°C in bio-transport container.",
       "seal": "SEAL-EV-194-A",
       "location": "TRACE Vault Room B - Biohazard Lock 4",
       "custodian": "TRACE Evidence Officer",
@@ -480,7 +480,7 @@ export const seed:LabRecord[] = [
       "examinationId": "EX-0004",
       "author": "Lab analyst",
       "status": "Approved",
-      "summary": "Comparative optical and polarized light microscopy of questioned fiber specimen EV-0002 confirmed consistent trilobal cross-section, diameter (18 Âµm), and birefringence with reference textile standard.",
+      "summary": "Comparative optical and polarized light microscopy of questioned fiber specimen EV-0002 confirmed consistent trilobal cross-section, diameter (18 µm), and birefringence with reference textile standard.",
       "limitations": "Microscopic fiber comparisons are class-characteristic associations. They do not constitute an exclusive or unique source attribution.",
       "history": [
         {
@@ -555,7 +555,7 @@ export const seed:LabRecord[] = [
       "title": "Blue textile fibers",
       "type": "Fiber",
       "seal": "Intact",
-      "location": "Secure storage Â· A-05",
+      "location": "Secure storage · A-05",
       "custodian": "Lab analyst",
       "description": "Paper bindle enclosed in a sealed evidence envelope.",
       "tags": [
@@ -568,7 +568,7 @@ export const seed:LabRecord[] = [
           "at": "2026-09-08T10:05:00Z",
           "from": "Teaching collection",
           "to": "Lab analyst",
-          "location": "Secure storage Â· A-05",
+          "location": "Secure storage · A-05",
           "reason": "Initial receipt",
           "seal": "Intact"
         }
@@ -585,7 +585,7 @@ export const seed:LabRecord[] = [
       "title": "Glass fragments",
       "type": "Glass",
       "seal": "Intact",
-      "location": "Secure storage Â· A-04",
+      "location": "Secure storage · A-04",
       "custodian": "Lab analyst",
       "description": "Sealed rigid container containing three simulated glass fragments.",
       "tags": [
@@ -598,7 +598,7 @@ export const seed:LabRecord[] = [
           "at": "2026-09-08T10:00:00Z",
           "from": "Teaching collection",
           "to": "Lab analyst",
-          "location": "Secure storage Â· A-04",
+          "location": "Secure storage · A-04",
           "reason": "Initial receipt",
           "seal": "Intact"
         }
@@ -638,7 +638,7 @@ export const seed:LabRecord[] = [
       "module": "toxicology",
       "method": "Screening review",
       "status": "In progress",
-      "observations": "Aliquots prepared for microchemical screening. Marquis reagent and negative control blanks staged in spot test plate.\n\n--- OPEN BENCH FINDINGS IMPORTED (8:02:04 PM) ---\n[20:01:55 Spot Test Plate Â· Specimen: Standard Architectural Float Glass Shard]\nChemical Spot Plate (Sodium Rhodizonate)\nPresumptive chemical spot test performed using Sodium Rhodizonate. Tested aliquot findings: [Sample A (Primary Residue): rapid color shift to scarlet-to-dark violet complex (lead positive) (Presumptive Positive with Sodium Rhodizonate); Positive Reference Standard: rapid color shift to scarlet-to-dark violet complex (lead positive) (Presumptive Positive with Sodium Rhodizonate); Sample B (Confirmatory Aliquot): rapid color shift to scarlet-to-dark violet complex (lead positive) (Presumptive Positive with Sodium Rhodizonate)] within 0.2s. Negative control blank: remained clear/colorless (QC verified intact, no reagent contamination). Confirmatory instrumental testing recommended prior to final attribution.\nReaction time: 0.2s | Result: Presumptive Positive with Sodium Rhodizonate | Negative control: Verified",
+      "observations": "Aliquots prepared for microchemical screening. Marquis reagent and negative control blanks staged in spot test plate.\n\n--- OPEN BENCH FINDINGS IMPORTED (8:02:04 PM) ---\n[20:01:55 Spot Test Plate · Specimen: Standard Architectural Float Glass Shard]\nChemical Spot Plate (Sodium Rhodizonate)\nPresumptive chemical spot test performed using Sodium Rhodizonate. Tested aliquot findings: [Sample A (Primary Residue): rapid color shift to scarlet-to-dark violet complex (lead positive) (Presumptive Positive with Sodium Rhodizonate); Positive Reference Standard: rapid color shift to scarlet-to-dark violet complex (lead positive) (Presumptive Positive with Sodium Rhodizonate); Sample B (Confirmatory Aliquot): rapid color shift to scarlet-to-dark violet complex (lead positive) (Presumptive Positive with Sodium Rhodizonate)] within 0.2s. Negative control blank: remained clear/colorless (QC verified intact, no reagent contamination). Confirmatory instrumental testing recommended prior to final attribution.\nReaction time: 0.2s | Result: Presumptive Positive with Sodium Rhodizonate | Negative control: Verified",
       "conclusion": "",
       "limitations": "",
       "analyst": "Lab analyst",
@@ -661,7 +661,7 @@ export const seed:LabRecord[] = [
       "title": "Crystalline residue vial",
       "type": "Powder / Chemical",
       "seal": "Intact",
-      "location": "Toxicology locker Â· T-02",
+      "location": "Toxicology locker · T-02",
       "custodian": "Lab analyst",
       "description": "Sealed glass vial containing approx. 15mg off-white crystalline residue recovered from scene.",
       "tags": [
@@ -675,7 +675,7 @@ export const seed:LabRecord[] = [
           "at": "2026-09-07T10:15:00Z",
           "from": "Teaching collection",
           "to": "Lab analyst",
-          "location": "Toxicology locker Â· T-02",
+          "location": "Toxicology locker · T-02",
           "reason": "Initial intake",
           "seal": "Intact"
         }
@@ -736,7 +736,7 @@ export const seed:LabRecord[] = [
       "title": "Questioned robbery demand note",
       "type": "Document",
       "seal": "Intact",
-      "location": "Document vault Â· D-01",
+      "location": "Document vault · D-01",
       "custodian": "Lab analyst",
       "description": "Single-page lined notepad paper with black ballpoint ink inscription, secured in transparent evidence sleeve.",
       "tags": [
@@ -749,7 +749,7 @@ export const seed:LabRecord[] = [
           "at": "2026-09-06T11:20:00Z",
           "from": "Teaching collection",
           "to": "Lab analyst",
-          "location": "Document vault Â· D-01",
+          "location": "Document vault · D-01",
           "reason": "Initial intake",
           "seal": "Intact"
         }

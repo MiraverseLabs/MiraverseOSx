@@ -285,6 +285,7 @@ export interface FreshCharacterOnboardingInput {
   affiliations?: string[];
   primaryColorHouse?: string;
   secondaryColorHouse?: string;
+  portrait?: string;
   bio?: string;
   residenceId: string;
   backgroundId: string;
@@ -435,7 +436,7 @@ export function buildFreshGameplayPatch(
     primaryColorHouse,
     secondaryColorHouse,
     appearance: (input.personalTraits || '').trim(),
-    portrait: '',
+    portrait: (input.portrait || '').trim(),
   });
 
   const freshSkills = {
@@ -496,8 +497,12 @@ export function buildFreshGameplayPatch(
     banking: {
       version: 1 as const,
       savings: 0,
-      entries: [],
-      recipientBalances: {},
+      entries: [] as {
+        id: string; at: string; kind: 'deposit' | 'withdraw' | 'transfer' | 'gameplay'; memo: string;
+        credits: number; savings: number; bits: number;
+        balanceAfter: { credits: number; savings: number; bits: number };
+      }[],
+      recipientBalances: {} as Record<string, number>,
       accountOpened: false,
       openingDepositRecorded: false,
       openingFundsAmount: background.credits,
@@ -505,7 +510,7 @@ export function buildFreshGameplayPatch(
     },
     stamina: 95,
     auraHealth: 100,
-    conditions: [],
+    conditions: [] as string[],
     dgaVerified: false,
     lineageDecrypted: false,
     hackedNodes: 0,
@@ -517,11 +522,11 @@ export function buildFreshGameplayPatch(
     residenceAddress: residence.formattedAddress,
     residenceLabel: residence.name,
     backgroundId: background.id,
-    dreamLogs: [],
-    forgedSpells: [],
-    rewardItems: [],
-    completedMissions: [],
-    discoveredShrines: [],
+    dreamLogs: [] as string[],
+    forgedSpells: [] as string[],
+    rewardItems: [] as string[],
+    completedMissions: [] as string[],
+    discoveredShrines: [] as string[],
     worknetOrders: {},
     reputation: {
       campus: 10,

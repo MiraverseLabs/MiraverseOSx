@@ -1,0 +1,77 @@
+{
+  "type": "authoring plan; not physics3.json",
+  "notes": [
+    "Tune in the actual Cubism physics preview; these are starting art-direction values, not exported settings.",
+    "Keep fixed roots and inspect max excursion against painted overlap."
+  ],
+  "groups": [
+    {
+      "name": "Front hair",
+      "input": [
+        "ParamAngleX",
+        "ParamBodyAngleX"
+      ],
+      "outputs": [
+        "ParamMAIHairFrontBlack",
+        "ParamMAIHairFrontWhite"
+      ],
+      "suggestedTipPixels": 4
+    },
+    {
+      "name": "Side hair",
+      "input": [
+        "ParamAngleX",
+        "ParamBodyAngleX"
+      ],
+      "outputs": [
+        "ParamMAIHairSideBlack",
+        "ParamMAIHairSideWhite"
+      ],
+      "suggestedTipPixels": 8
+    },
+    {
+      "name": "Back hair",
+      "input": [
+        "ParamAngleX",
+        "ParamBodyAngleX"
+      ],
+      "outputs": [
+        "ParamMAIHairBackBlack",
+        "ParamMAIHairBackWhite"
+      ],
+      "suggestedTipPixels": 10
+    },
+    {
+      "name": "Earrings",
+      "input": [
+        "ParamAngleZ"
+      ],
+      "outputs": [
+        "ParamMAIEarrings"
+      ],
+      "suggestedTipPixels": 3
+    },
+    {
+      "name": "Ribbons",
+      "input": [
+        "ParamBodyAngleX",
+        "ParamBreath"
+      ],
+      "outputs": [
+        "ParamMAIRibbonL",
+        "ParamMAIRibbonR"
+      ],
+      "suggestedTipPixels": 8
+    }
+  ],
+  "proceduralLoops": {
+    "ParamMAIHaloFloat": {
+      "periodSeconds": 7.5,
+      "verticalAmplitudePixels": 4
+    },
+    "ParamBreath": {
+      "periodSeconds": 5.5,
+      "chestRisePixels": 2
+    }
+  }
+}

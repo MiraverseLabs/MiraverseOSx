@@ -1,0 +1,17 @@
+{
+  "editorVersion": "5.3.05",
+  "edition": "FREE",
+  "date": "2026-11-29",
+  "nativeFile": "MAI-bust-corrected.cmo3",
+  "importPSD": "MAI-bust-Cubism-import.psd",
+  "importPSDSha256": "8ed65acfadaaeec91119967b8f775f71365b217ee159ad4316970850f52ec99a",
+  "observed": "Corrected clean PSD imported as a new model, artwork displayed in Cubism, Save As completed with the MAI-bust-corrected.cmo3 title.",
+  "nativeRiggingAuthored": false,
+  "browserChecks": {
+    "all50ImagesLoaded": true,
+    "neutralResetExercised": true,
+    "voicePlaybackControlExercised": true,
+    "closedEyeInspectionExercised": true,
+    "foreheadBoxRemovalVisuallyVerified": true
+  }
+}

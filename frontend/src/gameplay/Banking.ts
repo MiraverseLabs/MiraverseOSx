@@ -29,16 +29,17 @@ export function parseBankAmount(value: string): number | null {
 }
 export function restoreBanking(value: unknown): BankingState {
   const source = value as Partial<BankingState> | null;
-  return {
+  const base: BankingState = {
     version: 1,
     savings: money(source?.savings) ? source.savings : 0,
     entries: Array.isArray(source?.entries) ? source.entries.filter(entry => entry && typeof entry.id === 'string' && typeof entry.at === 'string' && typeof entry.memo === 'string' && ['deposit','withdraw','transfer','gameplay'].includes(entry.kind) && [entry.credits,entry.savings,entry.bits].every(Number.isSafeInteger) && entry.balanceAfter && [entry.balanceAfter.credits,entry.balanceAfter.savings,entry.balanceAfter.bits].every(money)) : [],
     recipientBalances: Object.fromEntries(BANK_PAYEES.map(payee => [payee.id, money(source?.recipientBalances?.[payee.id]) ? source!.recipientBalances![payee.id] : 0])),
-    accountOpened: typeof source?.accountOpened === 'boolean' ? source.accountOpened : true,
-    openingDepositRecorded: typeof source?.openingDepositRecorded === 'boolean' ? source.openingDepositRecorded : true,
-    openingFundsAmount: money(source?.openingFundsAmount) ? source.openingFundsAmount : 0,
-    accountMaid: typeof source?.accountMaid === 'string' ? source.accountMaid : undefined,
   };
+  if (typeof source?.accountOpened === 'boolean') base.accountOpened = source.accountOpened;
+  if (typeof source?.openingDepositRecorded === 'boolean') base.openingDepositRecorded = source.openingDepositRecorded;
+  if (money(source?.openingFundsAmount)) base.openingFundsAmount = source.openingFundsAmount;
+  if (typeof source?.accountMaid === 'string' && source.accountMaid) base.accountMaid = source.accountMaid;
+  return base;
 }
 
 /**

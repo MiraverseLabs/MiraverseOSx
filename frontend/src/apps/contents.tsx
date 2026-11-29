@@ -193,7 +193,7 @@ export const CONTENTS = {
   settings: SettingsApp,
   lore: withSuspense(LoreExplorerApp, 'Royal Archive & Library'),
   process: withSuspense(ProcessMonitorApp, 'Process Monitor'),
-  housing: withSuspense(HousingApp, 'My Home · Suite 4B'),
+  housing: withSuspense(HousingApp, 'My Home'),
   jobs: withSuspense(JobWorkstationApp, 'Career Workstation'),
   finance: withSuspense(FinanceTerminal, 'ORYN Vault'),
 };

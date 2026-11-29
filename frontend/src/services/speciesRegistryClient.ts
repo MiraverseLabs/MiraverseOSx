@@ -367,7 +367,7 @@ export async function fetchDisciplinesRegistry(): Promise<DisciplinesRegistryRes
   return {
     witchcraftRule: 'Witchcraft is exclusive to Witchkind. Other species may learn general magic and other magical crafts. Warlocks are male practitioners of the Dark Arts or Black Magic, not a separate biological species.',
     practitioners: SPECIES_RECORDS.filter(r => r.family === 'Practitioner').map(r => ({
-      speciesId: r.id, name: r.name, disciplineId: null, genderRestriction: r.name === 'Warlock' ? 'Male' : null, speciesRestriction: r.name === 'Witch' ? 'Witchkind' : null, description: r.description,
+      speciesId: r.id, name: r.name, disciplineId: null as string | null, genderRestriction: r.name === 'Warlock' ? 'Male' : null, speciesRestriction: r.name === 'Witch' ? 'Witchkind' : null, description: r.description,
     })),
     witchTraditions: SPECIES_RECORDS.filter(r => r.family === 'Witch tradition').map(r => ({
       speciesId: r.id, name: r.name, realm: r.realm, affinity: r.affinity, witchkindExclusive: true, description: r.description,

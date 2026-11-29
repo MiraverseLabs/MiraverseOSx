@@ -9,6 +9,7 @@ import {
   Globe, Flame, Folder, Layers, Phone, Radio, Eye, FileText, ExternalLink
 } from 'lucide-react';
 import Button from '../components/ui/button';
+import AuraCitizenCard from '../components/ui/AuraCitizenCard';
 import { subscribeCitizenUpdates } from '../integration/citizenEvents';
 import { resolvePersonalCitizen, personalIssuanceHistory } from '../integration/personalCitizen';
 import CitizenServices from './CitizenServices';
@@ -500,80 +501,18 @@ export default function CivicProfileApp() {
                 {hasCreatorAccess(player) && <button onClick={() => useOSStore.getState().openAppWorkspace('meridionRegistry')}>Open AURA administration <ExternalLink size={13}/></button>}
               </div>
 
-              {/* Interactive Front & Back Citizen ID Card */}
-              <div className="flex justify-center">
-                <div className="w-full max-w-md cursor-pointer" role="button" tabIndex={0} aria-label="Flip personal ID card" aria-pressed={isFlipped} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); setIsFlipped(value => !value); } }} onClick={() => setIsFlipped(!isFlipped)}>
-                  {!isFlipped ? (
-                    <div className="relative overflow-hidden rounded-3xl border border-white/90 bg-white/95 p-6 shadow-lg space-y-4">
-                      <div className="flex items-center justify-between border-b border-slate-200 pb-3">
-                        <div className="flex items-center gap-3">
-                          <div className="h-12 w-12 rounded-2xl bg-gradient-to-br from-[#8c97d6] to-[#5f6ab0] flex items-center justify-center font-bold text-white text-xl shadow-xs">
-                            {(selectedMaidPerson?.name || identity.profileDisplayName || player?.name || 'P').charAt(0)}
-                          </div>
-                          <div>
-                            <div className="font-bold text-sm text-[#1d2650]">{selectedMaidPerson?.name || personalName}</div>
-                            <div className="text-[10px] text-slate-500 font-mono">
-                              {selectedMaidPerson?.maid ? 'MAID' : 'Citizen ID'}: {selectedMaidPerson?.maid || selectedMaidPerson?.legacyRecord || identity?.citizenId || 'Not issued'}
-                            </div>
-                          </div>
-                        </div>
-                        <span className="rounded-full bg-emerald-100 px-2.5 py-1 font-mono text-[10px] font-bold text-emerald-800 flex items-center gap-1">
-                          <CheckCircle2 size={12} /> {selectedMaidPerson?.maid ? 'AURA LINKED' : 'PERSONAL PROFILE'}
-                        </span>
-                      </div>
-
-                      <div className="grid grid-cols-2 gap-3 text-xs">
-                        <div>
-                          <span className="text-slate-400">Declared Region:</span>{' '}
-                          <span className="font-bold text-[#1d2650]">{selectedMaidPerson?.home || identity?.declaredRegion || 'Aureline, Orynvell'}</span>
-                        </div>
-                        <div>
-                          <span className="text-slate-400">Signal Pattern:</span>{' '}
-                          <span className="font-bold text-indigo-700">{identity?.signalSignature || 'Aura-Code-Alpha'}</span>
-                        </div>
-                      </div>
-
-                      {/* Barcode Visualization */}
-                      <div className="rounded-xl bg-[#FAFAFC] p-3 border border-slate-200 text-center font-mono text-xs text-slate-700 tracking-widest">
-                        {selectedMaidPerson?.maid || identity?.barcode || 'Not issued'}
-                      </div>
-
-                      <div className="text-center text-[10px] text-slate-400 italic">
-                        Click ID card to flip to reverse clearance details 🔄
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="rounded-3xl border border-white/90 bg-[#17213f] p-6 shadow-lg space-y-4 text-white">
-                      <div className="flex items-center justify-between border-b border-white/10 pb-3">
-                        <div className="font-serif text-sm font-bold text-indigo-200">CITIZEN REVERSE CLEARANCE RECORD</div>
-                        <span className="text-[10px] font-mono text-indigo-300">{selectedMaidPerson?.maid || selectedMaidPerson?.legacyRecord || identity?.citizenId || 'Not issued'}</span>
-                      </div>
-
-                      <div className="space-y-2 text-xs">
-                        <div className="flex justify-between border-b border-white/10 pb-1.5">
-                          <span className="text-slate-400">Clearance Tier:</span>
-                          <span className="font-bold text-amber-300">{selectedMaidPerson?.clearance || 'No AURA clearance linked'}</span>
-                        </div>
-                        <div className="flex justify-between border-b border-white/10 pb-1.5">
-                          <span className="text-slate-400">Lineage Status:</span>
-                          <span className="font-bold text-purple-300">{selectedMaidPerson?.ancestry || player?.lineageClass || 'Not recorded'}</span>
-                        </div>
-                        <div className="flex justify-between border-b border-white/10 pb-1.5">
-                          <span className="text-slate-400">Primary Economy:</span>
-                          <span className="font-bold text-amber-400 font-mono">{player?.credits ?? 0} ₢ CREDITS</span>
-                        </div>
-                        <div className="flex justify-between border-b border-white/10 pb-1.5">
-                          <span className="text-slate-400">Secondary Rare:</span>
-                          <span className="font-bold text-cyan-400 font-mono">{player?.bits ?? 0} ◈ BITS</span>
-                        </div>
-                      </div>
-
-                      <div className="text-center text-[10px] text-slate-400 italic pt-2">
-                        Click ID card to flip back to front 🔄
-                      </div>
-                    </div>
-                  )}
-                </div>
+              {/* Interactive Front & Back AURA Citizen Identity Card */}
+              <div className="flex justify-center py-2">
+                <AuraCitizenCard
+                  name={selectedMaidPerson?.name || personalName}
+                  maid={selectedMaidPerson?.maid || identity?.maid || identity?.citizenId || 'MAID PENDING'}
+                  homeland={selectedMaidPerson?.home || identity?.homeland || identity?.declaredRegion}
+                  residenceName={identity?.residenceName || identity?.registeredAddress}
+                  speciesLabel={selectedMaidPerson?.ancestry || personalProfile?.speciesId || player?.lineageClass}
+                  primaryColorHouse={identity?.primaryColorHouse || personalProfile?.primaryColorHouse}
+                  secondaryColorHouse={identity?.secondaryColorHouse || personalProfile?.secondaryColorHouse}
+                  portrait={personalPortrait}
+                />
               </div>
             </div>
           )}

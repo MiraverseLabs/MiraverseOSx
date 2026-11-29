@@ -39,8 +39,9 @@ namespace MiraverseOSx
         private static int _activePort = 5000;
         private static WorldSaveApi? _worldApi;
         private static MediaAssetApi? _mediaApi;
-    private static LivingWorldApi? _livingWorldApi;
-    private static Process? _livingWorldProcess;
+        private static LivingWorldApi? _livingWorldApi;
+        private static MaiTtsProxyApi? _maiTtsApi;
+        private static Process? _livingWorldProcess;
         private static ObservatoryApi? _observatoryApi;
         private static CanonicalDataApi? _canonicalDataApi;
         private static SpeciesRegistryApi? _speciesRegistryApi;
@@ -77,6 +78,8 @@ namespace MiraverseOSx
             _mediaApi = new MediaAssetApi(dataDirectory);
             var livingWorldPort = int.TryParse(Environment.GetEnvironmentVariable("MIRAVERSE_LIVINGWORLD_PORT"), out var configuredPort) ? configuredPort : 5010;
             _livingWorldApi = new LivingWorldApi(livingWorldPort);
+            var maiTtsPort = int.TryParse(Environment.GetEnvironmentVariable("MIRAVERSE_MAI_TTS_PORT"), out var configuredTtsPort) ? configuredTtsPort : 5015;
+            _maiTtsApi = new MaiTtsProxyApi(Directory.GetCurrentDirectory(), maiTtsPort);
             _observatoryApi = new ObservatoryApi(dataDirectory);
             _canonicalDataApi = new CanonicalDataApi();
             _speciesRegistryApi = new SpeciesRegistryApi();
@@ -175,6 +178,7 @@ namespace MiraverseOSx
                 if (_worldApi != null && await _worldApi.Handle(context, relPath)) return;
                 if (_mediaApi != null && await _mediaApi.Handle(context, relPath)) return;
                 if (_livingWorldApi != null && await _livingWorldApi.Handle(context, relPath)) return;
+                if (_maiTtsApi != null && await _maiTtsApi.Handle(context, relPath)) return;
                 if (_observatoryApi != null && await _observatoryApi.Handle(context, relPath)) return;
                 if (_canonicalDataApi != null && await _canonicalDataApi.Handle(context, relPath)) return;
                 if (_speciesRegistryApi != null && (relPath.Equals("api/species", StringComparison.OrdinalIgnoreCase) || relPath.StartsWith("api/species/", StringComparison.OrdinalIgnoreCase)))
@@ -187,10 +191,24 @@ namespace MiraverseOSx
                 // --- SQLITE API ROUTE INTERCEPTOR ---
                 if (relPath.Equals("api/documents", StringComparison.OrdinalIgnoreCase))
                 {
+                    context.Response.Headers["X-Content-Type-Options"] = "nosniff";
+                    var docOrigin = context.Request.Headers["Origin"];
+                    var docPort = context.Request.Url?.Port ?? 5000;
+                    bool originAllowed = string.IsNullOrEmpty(docOrigin)
+                        || (Uri.TryCreate(docOrigin, UriKind.Absolute, out var docUri)
+                            && docUri.Scheme == "http"
+                            && (docUri.Host == "localhost" || docUri.Host == "127.0.0.1" || docUri.Host == "[::1]")
+                            && (docUri.Port == docPort || docUri.Port is >= 3000 and <= 3099));
+                    if (!context.Request.IsLocal || !originAllowed)
+                    {
+                        context.Response.StatusCode = 403;
+                        context.Response.Close();
+                        return;
+                    }
                     string dbPath = DatabasePaths.ResolveSourceDatabase();
 
                     using var connection = new SqliteConnection($"Data Source={dbPath};Mode=ReadOnly");
-                    var docs = connection.Query<Document>("SELECT * FROM Documents");
+                    var docs = connection.Query<Document>("SELECT Id, Title, Category, Content, CreatedAt FROM Documents");
 
                     byte[] jsonBytes = JsonSerializer.SerializeToUtf8Bytes(docs);
 

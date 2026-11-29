@@ -16,7 +16,7 @@ import DesktopSurface from './DesktopSurface';
 import { DesktopMusicProvider } from './DesktopMusic';
 import MAIDock from '../widgets/MAIDock';
 import MissionCasebookOverlay from '../phone/MissionCasebook';
-import { Smartphone, Volume2, VolumeX, BookOpen } from 'lucide-react';
+import { Smartphone, Volume2, VolumeX, BookOpen, LogOut } from 'lucide-react';
 import { useSystemStore } from '../../store/useSystemStore';
 
 import logoIcon from '../../assets/images/logo_icon.png';
@@ -57,6 +57,7 @@ export default function Desktop() {
   const themeId = useOSStore(state => state.desktopPreferences.themeId);
   const appWorkspaceRef = useRef(null);
   const [authMode, setAuthMode] = useState(null);
+  const [bootGatePassed, setBootGatePassed] = useState(false);
   const [isPhoneOpen, setIsPhoneOpen] = useState(false);
   const phoneRequest = useCommsStore(s => s.phoneRequest);
   useEffect(() => { if (phoneRequest) setIsPhoneOpen(true); }, [phoneRequest]);
@@ -91,9 +92,27 @@ export default function Desktop() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isLoggedIn, editing, isLauncherOpen]);
 
-  if (!isLoggedIn) {
-    if (authMode) return <LoginScreen initialMode={authMode} onLoginSuccess={(userData) => { useOSStore.getState().loginUser(userData); setAuthMode(null); }} onBackToLanding={() => setAuthMode(null)} />;
-    return <MeridionLandingPage onSignIn={() => setAuthMode('login')} onEnroll={() => setAuthMode('register')} onDirectLaunch={() => useOSStore.getState().loginUser({ name: 'Netrunner One', clearance: 1, credits: 1500, level: 1 })} />;
+  if (!isLoggedIn || !bootGatePassed) {
+    if (authMode) {
+      return (
+        <LoginScreen
+          initialMode={authMode}
+          onLoginSuccess={(userData) => {
+            useOSStore.getState().loginUser(userData);
+            setAuthMode(null);
+            setBootGatePassed(true);
+          }}
+          onBackToLanding={() => setAuthMode(null)}
+        />
+      );
+    }
+    return (
+      <MeridionLandingPage
+        onSignIn={() => setAuthMode('login')}
+        onEnroll={() => setAuthMode('register')}
+        onResume={() => setBootGatePassed(true)}
+      />
+    );
   }
 
   return (
@@ -114,7 +133,7 @@ export default function Desktop() {
             <span className="moon-icon opacity-80" title={`Echo: ${celestial.echo.phaseName}`}>{celestial.echo.phaseIcon}</span>
             <span className="celestial-cycle font-mono text-[11px] font-semibold opacity-90">C{celestial.cycle}</span>
           </button>
-          <div className="desktop-system-controls" role="group" aria-label="System tray"><MAIDock/><button className="shell-icon-button" aria-label="Open Casebook" title="Journal — The Casebook" aria-pressed={isCasebookOpen} onClick={()=>setIsCasebookOpen(v=>!v)}><BookOpen size={17}/>{activeMissionCount>0&&<span className="desktop-call-count">{activeMissionCount}</span>}</button><button className="shell-icon-button" aria-label="Toggle phone" title={incomingCalls?`${incomingCalls} incoming work call`:'Phone'} onClick={()=>setIsPhoneOpen(v=>!v)}><Smartphone size={17}/>{incomingCalls>0&&<span className="desktop-call-count">{incomingCalls}</span>}</button><button className="shell-icon-button" aria-label={soundEnabled?'Mute audio':'Unmute audio'} aria-pressed={soundEnabled} onClick={toggleSound}>{soundEnabled?<Volume2 size={17}/>:<VolumeX size={17}/>}</button></div>
+          <div className="desktop-system-controls" role="group" aria-label="System tray"><MAIDock/><button className="shell-icon-button" aria-label="Open Casebook" title="Journal — The Casebook" aria-pressed={isCasebookOpen} onClick={()=>setIsCasebookOpen(v=>!v)}><BookOpen size={17}/>{activeMissionCount>0&&<span className="desktop-call-count">{activeMissionCount}</span>}</button><button className="shell-icon-button" aria-label="Toggle phone" title={incomingCalls?`${incomingCalls} incoming work call`:'Phone'} onClick={()=>setIsPhoneOpen(v=>!v)}><Smartphone size={17}/>{incomingCalls>0&&<span className="desktop-call-count">{incomingCalls}</span>}</button><button className="shell-icon-button" aria-label={soundEnabled?'Mute audio':'Unmute audio'} aria-pressed={soundEnabled} onClick={toggleSound}>{soundEnabled?<Volume2 size={17}/>:<VolumeX size={17}/>}</button><button className="shell-icon-button" aria-label="Log out" title="Log out to boot screen" onClick={() => { useOSStore.getState().logoutUser(); setBootGatePassed(false); }}><LogOut size={17}/></button></div>
           <time dateTime={now.toISOString()}>{now.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}<span>{now.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}</span></time>
         </div>
       </header>

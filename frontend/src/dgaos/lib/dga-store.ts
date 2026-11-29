@@ -231,21 +231,62 @@ export class LocalStorageDGAAdapter implements DGAStorageAdapter {
     }
   }
 
-  async saveState(state: DGAState): Promise<void> {
-    if (typeof window === 'undefined') return;
+  private pendingSaveTimer: ReturnType<typeof setTimeout> | null = null;
+  private pendingState: DGAState | null = null;
+  private unloadBound = false;
+
+  private flushPendingSave(): void {
+    if (this.pendingSaveTimer !== null) {
+      clearTimeout(this.pendingSaveTimer);
+      this.pendingSaveTimer = null;
+    }
+    if (!this.pendingState || typeof window === 'undefined') return;
+    const toWrite = this.pendingState;
+    this.pendingState = null;
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(toWrite));
     } catch (err) {
       console.error('[DGA-STORE] Failed to save state to localStorage:', err);
     }
   }
 
+  async saveState(state: DGAState): Promise<void> {
+    if (typeof window === 'undefined') return;
+    // In Node/test environments without a real browser beforeunload, persist immediately for deterministic tests.
+    if (typeof window.addEventListener !== 'function') {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (err) {
+        console.error('[DGA-STORE] Failed to save state to localStorage:', err);
+      }
+      return;
+    }
+    if (!this.unloadBound) {
+      this.unloadBound = true;
+      window.addEventListener('beforeunload', () => this.flushPendingSave());
+    }
+    this.pendingState = state;
+    if (this.pendingSaveTimer !== null) clearTimeout(this.pendingSaveTimer);
+    this.pendingSaveTimer = setTimeout(() => this.flushPendingSave(), 300);
+  }
+
   async resetState(): Promise<DGAState> {
+    if (this.pendingSaveTimer !== null) {
+      clearTimeout(this.pendingSaveTimer);
+      this.pendingSaveTimer = null;
+    }
+    this.pendingState = null;
     if (typeof window !== 'undefined') {
       localStorage.removeItem(STORAGE_KEY);
     }
     const freshState = createDefaultDGAState();
-    await this.saveState(freshState);
+    try {
+      if (typeof window !== 'undefined') {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(freshState));
+      }
+    } catch (err) {
+      console.error('[DGA-STORE] Failed to save reset state to localStorage:', err);
+    }
     return freshState;
   }
 }
