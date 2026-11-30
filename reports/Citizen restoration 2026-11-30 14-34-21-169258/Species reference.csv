@@ -1,0 +1,387 @@
+﻿id,name,realm,classification_type,affinity,canon_status,is_provisional,is_sapient,is_biological_species,is_playable_lineage
+MR-001,Frossian,Fross,elemental_human,Winter / Ice,Established,0,1,1,1
+MR-002,Frost Elf,Fross,regional_subspecies,Winter / Ice,Established,0,1,1,1
+MR-003,Ice Elf,Fross,regional_subspecies,Winter / Ice,Established,0,1,1,1
+MR-004,Snow Fairy,Fross,regional_subspecies,Winter / Ice,Established,0,1,1,1
+MR-005,Winter Nymph,Fross,regional_subspecies,Winter / Ice,Proposal,1,1,1,1
+MR-006,Ice Elemental,Fross,biological_species,Winter / Ice,Proposal,1,1,1,1
+MR-007,Frost Giant,Fross,biological_species,Winter / Ice,Proposal,1,1,1,1
+MR-008,Glacial Spirit,Fross,spiritual_entity,Winter / Ice,Proposal,1,1,0,1
+MR-009,Snow Shapeshifter,Fross,biological_species,Winter / Ice,Proposal,1,1,1,1
+MR-010,Yeti,Fross,biological_species,Winter / Ice,Proposal,1,1,1,1
+MR-011,Snow Dwarf,Fross,regional_subspecies,Winter / Ice,Proposal,1,1,1,1
+MR-012,Glacial Troll,Fross,biological_species,Winter / Ice,Proposal,1,1,1,1
+MR-013,Frost Golem,Fross,biological_species,Winter / Ice,Proposal,1,1,1,1
+MR-014,Ice Sprite,Fross,regional_subspecies,Winter / Ice,Proposal,1,1,1,1
+MR-015,Frost Wolf,Fross,magical_animal,Winter / Ice,Proposal,1,0,1,0
+MR-016,Ice Dragon,Fross,magical_animal,Winter / Ice,Proposal,1,0,1,0
+MR-017,Glacial Bear,Fross,magical_animal,Winter / Ice,Proposal,1,0,1,0
+MR-018,Snow Griffin,Fross,magical_animal,Winter / Ice,Proposal,1,0,1,0
+MR-019,Arctic Fox,Fross,magical_animal,Winter / Ice,Proposal,1,0,1,0
+MR-020,Crystal Stag,Fross,magical_animal,Winter / Ice,Proposal,1,0,1,0
+MR-021,Winter Owl,Fross,magical_animal,Winter / Ice,Proposal,1,0,1,0
+MR-022,Frost Wyvern,Fross,magical_animal,Winter / Ice,Proposal,1,0,1,0
+MR-023,Snow Hare,Fross,magical_animal,Winter / Ice,Proposal,1,0,1,0
+MR-024,Ice Serpent,Fross,magical_animal,Winter / Ice,Proposal,1,0,1,0
+MR-025,Glacial Mammoth,Fross,magical_animal,Winter / Ice,Proposal,1,0,1,0
+MR-026,Snow Leopard,Fross,magical_animal,Winter / Ice,Proposal,1,0,1,0
+MR-027,Frost Moth,Fross,magical_animal,Winter / Ice,Proposal,1,0,1,0
+MR-028,Glacial Horse,Fross,magical_animal,Winter / Ice,Proposal,1,0,1,0
+MR-029,Lumian,Lumia,elemental_human,Summer / Light,Working profile,1,1,1,1
+MR-030,Solar Elf,Lumia,regional_subspecies,Summer / Light,Proposal,1,1,1,1
+MR-031,Light Elf,Lumia,regional_subspecies,Summer / Light,Proposal,1,1,1,1
+MR-032,Sun Fairy,Lumia,regional_subspecies,Summer / Light,Proposal,1,1,1,1
+MR-033,Solar Nymph,Lumia,regional_subspecies,Summer / Light,Proposal,1,1,1,1
+MR-034,Light Elemental,Lumia,biological_species,Summer / Light,Proposal,1,1,1,1
+MR-035,Heliad,Lumia,biological_species,Summer / Light,Proposal,1,1,1,1
+MR-036,Luminary,Lumia,biological_species,Summer / Light,Proposal,1,1,1,1
+MR-037,Dawn Spirit,Lumia,spiritual_entity,Summer / Light,Proposal,1,1,0,1
+MR-038,Light Sprite,Lumia,regional_subspecies,Summer / Light,Proposal,1,1,1,1
+MR-039,Summer Fae,Lumia,biological_species,Summer / Light,Proposal,1,1,1,1
+MR-040,Solar Pegasus,Lumia,magical_animal,Light,Established,0,0,1,0
+MR-041,Radiant Lion,Lumia,magical_animal,Summer / Light,Proposal,1,0,1,0
+MR-042,Sunbird,Lumia,magical_animal,Summer / Light,Proposal,1,0,1,0
+MR-043,Golden Griffin,Lumia,magical_animal,Summer / Light,Proposal,1,0,1,0
+MR-044,Solar Dragon,Lumia,magical_animal,Summer / Light,Proposal,1,0,1,0
+MR-045,Dawn Butterfly,Lumia,magical_animal,Summer / Light,Proposal,1,0,1,0
+MR-046,Luminous Gazelle,Lumia,magical_animal,Summer / Light,Proposal,1,0,1,0
+MR-047,Sun Fox,Lumia,magical_animal,Summer / Light,Proposal,1,0,1,0
+MR-048,Radiant Swan,Lumia,magical_animal,Summer / Light,Proposal,1,0,1,0
+MR-049,Golden Scarab,Lumia,magical_animal,Summer / Light,Proposal,1,0,1,0
+MR-050,Sun Moth,Lumia,magical_animal,Summer / Light,Proposal,1,0,1,0
+MR-051,Solar Falcon,Lumia,magical_animal,Summer / Light,Proposal,1,0,1,0
+MR-052,Marlovian,Marlowe,elemental_human,Spring / Water,Working profile,1,1,1,1
+MR-053,Merfolk,Marlowe,regional_subspecies,Spring / Water,Proposal,1,1,1,1
+MR-054,Siren,Marlowe,regional_subspecies,Spring / Water,Proposal,1,1,1,1
+MR-055,Naiad,Marlowe,regional_subspecies,Spring / Water,Proposal,1,1,1,1
+MR-056,Nereid,Marlowe,regional_subspecies,Spring / Water,Proposal,1,1,1,1
+MR-057,Oceanid,Marlowe,regional_subspecies,Spring / Water,Proposal,1,1,1,1
+MR-058,Undine,Marlowe,regional_subspecies,Spring / Water,Proposal,1,1,1,1
+MR-059,Selkie,Marlowe,regional_subspecies,Spring / Water,Proposal,1,1,1,1
+MR-060,Water Elf,Marlowe,regional_subspecies,Spring / Water,Proposal,1,1,1,1
+MR-061,Water Fairy,Marlowe,regional_subspecies,Spring / Water,Proposal,1,1,1,1
+MR-062,Abyssal,Marlowe,regional_subspecies,Spring / Water,Proposal,1,1,1,1
+MR-063,Water Elemental,Marlowe,biological_species,Spring / Water,Proposal,1,1,1,1
+MR-064,Spring Fairy,Marlowe,regional_subspecies,Spring / Water,Proposal,1,1,1,1
+MR-065,Spring Nymph,Marlowe,regional_subspecies,Spring / Water,Proposal,1,1,1,1
+MR-066,Aquatic Shapeshifter,Marlowe,biological_species,Spring / Water,Proposal,1,1,1,1
+MR-067,Naga,Marlowe,regional_subspecies,Spring / Water,Proposal,1,1,1,1
+MR-068,Triton,Marlowe,regional_subspecies,Spring / Water,Proposal,1,1,1,1
+MR-069,Kappa,Marlowe,regional_subspecies,Spring / Water,Proposal,1,1,1,1
+MR-070,Water Sprite,Marlowe,regional_subspecies,Spring / Water,Proposal,1,1,1,1
+MR-071,Coral Golem,Marlowe,biological_species,Spring / Water,Proposal,1,1,1,1
+MR-072,Hippocampus,Marlowe,magical_animal,Spring / Water,Proposal,1,0,1,0
+MR-073,Sea Dragon,Marlowe,magical_animal,Spring / Water,Proposal,1,0,1,0
+MR-074,Leviathan,Marlowe,magical_animal,Spring / Water,Proposal,1,0,1,0
+MR-075,Kraken,Marlowe,magical_animal,Spring / Water,Proposal,1,0,1,0
+MR-076,Coral Serpent,Marlowe,magical_animal,Spring / Water,Proposal,1,0,1,0
+MR-077,Moon Jellyfish,Marlowe,magical_animal,Spring / Water,Proposal,1,0,1,0
+MR-078,Luminous Seahorse,Marlowe,magical_animal,Spring / Water,Proposal,1,0,1,0
+MR-079,Giant Sea Turtle,Marlowe,magical_animal,Spring / Water,Proposal,1,0,1,0
+MR-080,Reef Griffin,Marlowe,magical_animal,Spring / Water,Proposal,1,0,1,0
+MR-081,Tide Dolphin,Marlowe,magical_animal,Spring / Water,Proposal,1,0,1,0
+MR-082,Kelp Fox,Marlowe,magical_animal,Spring / Water,Proposal,1,0,1,0
+MR-083,Freshwater Dragon,Marlowe,magical_animal,Spring / Water,Proposal,1,0,1,0
+MR-084,Spring Crane,Marlowe,magical_animal,Spring / Water,Proposal,1,0,1,0
+MR-085,Rainbow Koi,Marlowe,magical_animal,Spring / Water,Proposal,1,0,1,0
+MR-086,Pearl Oyster,Marlowe,magical_animal,Spring / Water,Proposal,1,0,1,0
+MR-087,Abyssal Anglerfish,Marlowe,magical_animal,Spring / Water,Proposal,1,0,1,0
+MR-088,Mist Whale,Marlowe,magical_animal,Spring / Water,Proposal,1,0,1,0
+MR-089,Bloom Frog,Marlowe,magical_animal,Spring / Water,Proposal,1,0,1,0
+MR-090,Kelpie,Marlowe,magical_animal,Spring / Water,Proposal,1,0,1,0
+MR-091,Brislandian,Brisland,elemental_human,Autumn / Air,Working profile,1,1,1,1
+MR-092,Sylph,Brisland,biological_species,Autumn / Air,Proposal,1,1,1,1
+MR-093,Wind Elf,Brisland,regional_subspecies,Autumn / Air,Proposal,1,1,1,1
+MR-094,Autumn Elf,Brisland,regional_subspecies,Autumn / Air,Proposal,1,1,1,1
+MR-095,Wind Fairy,Brisland,regional_subspecies,Autumn / Air,Proposal,1,1,1,1
+MR-096,Autumn Fairy,Brisland,regional_subspecies,Autumn / Air,Proposal,1,1,1,1
+MR-097,Harpy,Brisland,biological_species,Autumn / Air,Proposal,1,1,1,1
+MR-098,Wind Nymph,Brisland,regional_subspecies,Autumn / Air,Proposal,1,1,1,1
+MR-099,Air Elemental,Brisland,biological_species,Autumn / Air,Proposal,1,1,1,1
+MR-100,Storm Spirit,Brisland,spiritual_entity,Autumn / Air,Proposal,1,1,0,1
+MR-101,Harvest Spirit,Brisland,spiritual_entity,Autumn / Air,Proposal,1,1,0,1
+MR-102,Avian Shapeshifter,Brisland,biological_species,Autumn / Air,Proposal,1,1,1,1
+MR-103,Zephyri,Brisland,biological_species,Autumn / Air,Proposal,1,1,1,1
+MR-104,Autumn Sprite,Brisland,regional_subspecies,Autumn / Air,Proposal,1,1,1,1
+MR-105,Wind Golem,Brisland,biological_species,Autumn / Air,Proposal,1,1,1,1
+MR-106,Harvest Fae,Brisland,biological_species,Autumn / Air,Proposal,1,1,1,1
+MR-107,Pegasus,Brisland,magical_animal,Air,Established,0,0,1,0
+MR-108,Thunderbird,Brisland,magical_animal,Autumn / Air,Proposal,1,0,1,0
+MR-109,Griffin,Brisland,magical_animal,Autumn / Air,Proposal,1,0,1,0
+MR-110,Hippogriff,Brisland,magical_animal,Autumn / Air,Proposal,1,0,1,0
+MR-111,Sky Dragon,Brisland,magical_animal,Autumn / Air,Proposal,1,0,1,0
+MR-112,Cloud Serpent,Brisland,magical_animal,Autumn / Air,Proposal,1,0,1,0
+MR-113,Roc,Brisland,magical_animal,Autumn / Air,Proposal,1,0,1,0
+MR-114,Wind Fox,Brisland,magical_animal,Autumn / Air,Proposal,1,0,1,0
+MR-115,Autumn Stag,Brisland,magical_animal,Autumn / Air,Proposal,1,0,1,0
+MR-116,Gale Hawk,Brisland,magical_animal,Autumn / Air,Proposal,1,0,1,0
+MR-117,Floating Jellyfish,Brisland,magical_animal,Autumn / Air,Proposal,1,0,1,0
+MR-118,Cloud Whale,Brisland,magical_animal,Autumn / Air,Proposal,1,0,1,0
+MR-119,Migratory Sky Ray,Brisland,magical_animal,Autumn / Air,Proposal,1,0,1,0
+MR-120,Amber Butterfly,Brisland,magical_animal,Autumn / Air,Proposal,1,0,1,0
+MR-121,Storm Wyvern,Brisland,magical_animal,Autumn / Air,Proposal,1,0,1,0
+MR-122,Kajian,Kaji,elemental_human,Fire / Volcanic,Working profile,1,1,1,1
+MR-123,Ifrit,Kaji,biological_species,Fire / Volcanic,Proposal,1,1,1,1
+MR-124,Fire Elf,Kaji,regional_subspecies,Fire / Volcanic,Proposal,1,1,1,1
+MR-125,Fire Fairy,Kaji,regional_subspecies,Fire / Volcanic,Proposal,1,1,1,1
+MR-126,Salamanderfolk,Kaji,biological_species,Fire / Volcanic,Proposal,1,1,1,1
+MR-127,Draconian,Kaji,biological_species,Fire / Volcanic,Proposal,1,1,1,1
+MR-128,Phoenixkin,Kaji,biological_species,Fire / Volcanic,Proposal,1,1,1,1
+MR-129,Ashborn,Kaji,biological_species,Fire / Volcanic,Proposal,1,1,1,1
+MR-130,Fire Nymph,Kaji,regional_subspecies,Fire / Volcanic,Proposal,1,1,1,1
+MR-131,Fire Elemental,Kaji,biological_species,Fire / Volcanic,Proposal,1,1,1,1
+MR-132,Magma Elemental,Kaji,biological_species,Fire / Volcanic,Proposal,1,1,1,1
+MR-133,Magma Golem,Kaji,biological_species,Fire / Volcanic,Proposal,1,1,1,1
+MR-134,Fire Giant,Kaji,biological_species,Fire / Volcanic,Proposal,1,1,1,1
+MR-135,Volcanic Dwarf,Kaji,regional_subspecies,Fire / Volcanic,Proposal,1,1,1,1
+MR-136,Forge Sprite,Kaji,regional_subspecies,Fire / Volcanic,Proposal,1,1,1,1
+MR-137,Pyroclast,Kaji,biological_species,Fire / Volcanic,Proposal,1,1,1,1
+MR-138,Phoenix,Kaji,magical_animal,Fire / Volcanic,Proposal,1,0,1,0
+MR-139,Fire Dragon,Kaji,magical_animal,Fire / Volcanic,Proposal,1,0,1,0
+MR-140,Magma Drake,Kaji,magical_animal,Fire / Volcanic,Proposal,1,0,1,0
+MR-141,Ember Hound,Kaji,magical_animal,Fire / Volcanic,Proposal,1,0,1,0
+MR-142,Fire Salamander,Kaji,magical_animal,Fire / Volcanic,Proposal,1,0,1,0
+MR-143,Volcanic Scorpion,Kaji,magical_animal,Fire / Volcanic,Proposal,1,0,1,0
+MR-144,Ash Raven,Kaji,magical_animal,Fire / Volcanic,Proposal,1,0,1,0
+MR-145,Lava Serpent,Kaji,magical_animal,Fire / Volcanic,Proposal,1,0,1,0
+MR-146,Magma Tortoise,Kaji,magical_animal,Fire / Volcanic,Proposal,1,0,1,0
+MR-147,Fire Fox,Kaji,magical_animal,Fire / Volcanic,Proposal,1,0,1,0
+MR-148,Obsidian Lion,Kaji,magical_animal,Fire / Volcanic,Proposal,1,0,1,0
+MR-149,Flame Moth,Kaji,magical_animal,Fire / Volcanic,Proposal,1,0,1,0
+MR-150,Ember Horse,Kaji,magical_animal,Fire / Volcanic,Proposal,1,0,1,0
+MR-151,Volcanic Wyvern,Kaji,magical_animal,Fire / Volcanic,Proposal,1,0,1,0
+MR-152,Ash Beetle,Kaji,magical_animal,Fire / Volcanic,Proposal,1,0,1,0
+MR-153,Nephelian,Nephele,elemental_human,Darkness / Nether,Working profile,1,1,1,1
+MR-154,Dark Elf,Nephele,regional_subspecies,Darkness / Nether,Proposal,1,1,1,1
+MR-155,Shadow Elf,Nephele,regional_subspecies,Darkness / Nether,Proposal,1,1,1,1
+MR-156,Nether Elf,Nephele,regional_subspecies,Darkness / Nether,Proposal,1,1,1,1
+MR-157,Dark Fairy,Nephele,regional_subspecies,Darkness / Nether,Proposal,1,1,1,1
+MR-158,Shadow Fairy,Nephele,regional_subspecies,Darkness / Nether,Proposal,1,1,1,1
+MR-159,Twilight Fairy,Nephele,regional_subspecies,Darkness / Nether,Proposal,1,1,1,1
+MR-160,Netherborn,Nephele,biological_species,Darkness / Nether,Proposal,1,1,1,1
+MR-161,Vampire,Nephele,biological_species,Darkness / Nether,Proposal,1,1,1,1
+MR-162,Dhampir,Nephele,hybrid_ancestry,Darkness / Nether,Proposal,1,1,1,1
+MR-163,Wraith,Nephele,spiritual_entity,Darkness / Nether,Proposal,1,1,0,1
+MR-164,Revenant,Nephele,biological_species,Darkness / Nether,Proposal,1,1,1,1
+MR-165,Umbra,Nephele,biological_species,Darkness / Nether,Proposal,1,1,1,1
+MR-166,Nether Elemental,Nephele,biological_species,Darkness / Nether,Proposal,1,1,1,1
+MR-167,Demon,Nephele,biological_species,Darkness / Nether,Established,0,1,1,1
+MR-168,Demi-Demon,Nephele,hybrid_ancestry,Darkness / Nether,Proposal,1,1,1,1
+MR-169,Incubus,Nephele,biological_species,Darkness / Nether,Proposal,1,1,1,1
+MR-170,Succubus,Nephele,biological_species,Darkness / Nether,Proposal,1,1,1,1
+MR-171,Voidborn,Nephele,biological_species,Darkness / Nether,Proposal,1,1,1,1
+MR-172,Banshee,Nephele,spiritual_entity,Darkness / Nether,Proposal,1,1,0,1
+MR-173,Dullahan,Nephele,biological_species,Darkness / Nether,Proposal,1,1,1,1
+MR-174,Gargoyle,Nephele,biological_species,Darkness / Nether,Proposal,1,1,1,1
+MR-175,Witchkind,Nephele,biological_species,Darkness / Nether,Established,0,1,1,1
+MR-176,Werewolf,Nephele,biological_species,Darkness / Nether,Established,0,1,1,1
+MR-177,Werecat,Nephele,biological_species,Darkness / Nether,Proposal,1,1,1,1
+MR-178,Werebear,Nephele,biological_species,Darkness / Nether,Proposal,1,1,1,1
+MR-179,Kitsune,Nephele,biological_species,Darkness / Nether,Established,0,1,1,1
+MR-180,Doppelgänger,Nephele,biological_species,Darkness / Nether,Proposal,1,1,1,1
+MR-181,Changeling,Nephele,biological_species,Darkness / Nether,Proposal,1,1,1,1
+MR-182,Djinn,Nephele,biological_species,Darkness / Nether,Established,0,1,1,1
+MR-183,Shadow Djinn,Nephele,biological_species,Darkness / Nether,Proposal,1,1,1,1
+MR-184,Ghost,Nephele,spiritual_entity,Darkness / Nether,Established,0,1,0,1
+MR-185,Phantom,Nephele,spiritual_entity,Darkness / Nether,Proposal,1,1,0,1
+MR-186,Specter,Nephele,spiritual_entity,Darkness / Nether,Proposal,1,1,0,1
+MR-187,Lich,Nephele,biological_species,Darkness / Nether,Proposal,1,1,1,1
+MR-188,Sphinx,Nephele,biological_species,Darkness / Nether,Established,0,1,1,1
+MR-189,Shapeshifter,Nephele,biological_species,Darkness / Nether,Established,0,1,1,1
+MR-190,Nether Hound,Nephele,magical_animal,Darkness / Nether,Proposal,1,0,1,0
+MR-191,Shadow Dragon,Nephele,magical_animal,Darkness / Nether,Proposal,1,0,1,0
+MR-192,Cerberus,Nephele,magical_animal,Darkness / Nether,Proposal,1,0,1,0
+MR-193,Spectral Horse,Nephele,magical_animal,Darkness / Nether,Proposal,1,0,1,0
+MR-194,Night Raven,Nephele,magical_animal,Darkness / Nether,Proposal,1,0,1,0
+MR-195,Void Serpent,Nephele,magical_animal,Darkness / Nether,Proposal,1,0,1,0
+MR-196,Phantom Wolf,Nephele,magical_animal,Darkness / Nether,Proposal,1,0,1,0
+MR-197,Nether Bat,Nephele,magical_animal,Darkness / Nether,Proposal,1,0,1,0
+MR-198,Eclipse Moth,Nephele,magical_animal,Darkness / Nether,Proposal,1,0,1,0
+MR-199,Shadow Panther,Nephele,magical_animal,Darkness / Nether,Proposal,1,0,1,0
+MR-200,Basilisk,Nephele,magical_animal,Darkness / Nether,Proposal,1,0,1,0
+MR-201,Nightmare Horse,Nephele,magical_animal,Darkness / Nether,Proposal,1,0,1,0
+MR-202,Obsidian Spider,Nephele,magical_animal,Darkness / Nether,Proposal,1,0,1,0
+MR-203,Night Owl,Nephele,magical_animal,Darkness / Nether,Proposal,1,0,1,0
+MR-204,Nether Scorpion,Nephele,magical_animal,Darkness / Nether,Proposal,1,0,1,0
+MR-205,Twilight Fox,Nephele,magical_animal,Darkness / Nether,Proposal,1,0,1,0
+MR-206,Abyssal Wyvern,Nephele,magical_animal,Darkness / Nether,Proposal,1,0,1,0
+MR-207,Manticore,Nephele,magical_animal,Darkness / Nether,Proposal,1,0,1,0
+MR-208,Chimera,Nephele,magical_animal,Darkness / Nether,Proposal,1,0,1,0
+MR-209,Lunar Moth,Nephele,magical_animal,Darkness / Nether,Proposal,1,0,1,0
+MR-210,Nine-Tailed Fox,Nephele,magical_animal,Darkness / Nether,Proposal,1,0,1,0
+MR-211,Orynvellian,Orynvell,elemental_human,Aether / Celestial,Working profile,1,1,1,1
+MR-212,Angel,Orynvell,celestial_being,Aether / Celestial,Working profile,1,1,0,1
+MR-213,Demi-Angel,Orynvell,hybrid_ancestry,Aether / Celestial,Working profile,1,1,1,1
+MR-214,Nephilim,Orynvell,hybrid_ancestry,Aether / Celestial,Working profile,1,1,1,1
+MR-215,Lightborn,Orynvell,hybrid_ancestry,Aether / Celestial,Working profile,1,1,1,1
+MR-216,Demigod,Orynvell,hybrid_ancestry,Aether / Celestial,Proposal,1,1,1,1
+MR-217,Celestial Elf,Orynvell,regional_subspecies,Aether / Celestial,Proposal,1,1,1,1
+MR-218,Celestial Fairy,Orynvell,regional_subspecies,Aether / Celestial,Proposal,1,1,1,1
+MR-219,Astral Nymph,Orynvell,regional_subspecies,Aether / Celestial,Proposal,1,1,1,1
+MR-220,Starborn,Orynvell,celestial_being,Aether / Celestial,Proposal,1,1,0,1
+MR-221,Aether Elemental,Orynvell,biological_species,Aether / Celestial,Proposal,1,1,1,1
+MR-222,Astral Spirit,Orynvell,spiritual_entity,Aether / Celestial,Proposal,1,1,0,1
+MR-223,Aether Sprite,Orynvell,regional_subspecies,Aether / Celestial,Proposal,1,1,1,1
+MR-224,Celestial Golem,Orynvell,biological_species,Aether / Celestial,Proposal,1,1,1,1
+MR-225,Deity,Orynvell,celestial_being,Aether / Celestial,Proposal,1,1,0,0
+MR-226,Unicorn,Orynvell,magical_animal,Aether / Celestial,Established,0,0,1,0
+MR-227,Celestial Dragon,Orynvell,magical_animal,Aether / Celestial,Proposal,1,0,1,0
+MR-228,Qilin,Orynvell,magical_animal,Aether / Celestial,Proposal,1,0,1,0
+MR-229,Celestial Stag,Orynvell,magical_animal,Aether / Celestial,Proposal,1,0,1,0
+MR-230,Astral Fox,Orynvell,magical_animal,Aether / Celestial,Proposal,1,0,1,0
+MR-231,Star Serpent,Orynvell,magical_animal,Aether / Celestial,Proposal,1,0,1,0
+MR-232,Aether Whale,Orynvell,magical_animal,Aether / Celestial,Proposal,1,0,1,0
+MR-233,Celestial Dove,Orynvell,magical_animal,Aether / Celestial,Proposal,1,0,1,0
+MR-234,Nebula Butterfly,Orynvell,magical_animal,Aether / Celestial,Proposal,1,0,1,0
+MR-235,Astral Lion,Orynvell,magical_animal,Aether / Celestial,Proposal,1,0,1,0
+MR-236,Constellation Wolf,Orynvell,magical_animal,Aether / Celestial,Proposal,1,0,1,0
+MR-237,Sacred Crane,Orynvell,magical_animal,Aether / Celestial,Proposal,1,0,1,0
+MR-238,Starlight Moth,Orynvell,magical_animal,Aether / Celestial,Proposal,1,0,1,0
+MR-239,Cosmic Tortoise,Orynvell,magical_animal,Aether / Celestial,Proposal,1,0,1,0
+MR-240,Astral Owl,Orynvell,magical_animal,Aether / Celestial,Proposal,1,0,1,0
+MR-241,Alicorn,Orynvell,magical_animal,Aether / Celestial,Proposal,1,0,1,0
+MR-242,Sleipnir,Orynvell,magical_animal,Aether / Celestial,Proposal,1,0,1,0
+MR-243,Ve’Raylian,Ve’Raylia,elemental_human,Earth / Nature,Working profile,1,1,1,1
+MR-244,Woodland Elf,Ve’Raylia,regional_subspecies,Earth / Nature,Proposal,1,1,1,1
+MR-245,Earth Elf,Ve’Raylia,regional_subspecies,Earth / Nature,Proposal,1,1,1,1
+MR-246,Forest Fairy,Ve’Raylia,regional_subspecies,Earth / Nature,Proposal,1,1,1,1
+MR-247,Flower Fairy,Ve’Raylia,regional_subspecies,Earth / Nature,Proposal,1,1,1,1
+MR-248,Dryad,Ve’Raylia,biological_species,Earth / Nature,Proposal,1,1,1,1
+MR-249,Hamadryad,Ve’Raylia,biological_species,Earth / Nature,Proposal,1,1,1,1
+MR-250,Oread,Ve’Raylia,biological_species,Earth / Nature,Proposal,1,1,1,1
+MR-251,Satyr,Ve’Raylia,biological_species,Earth / Nature,Proposal,1,1,1,1
+MR-252,Faun,Ve’Raylia,biological_species,Earth / Nature,Proposal,1,1,1,1
+MR-253,Centaur,Ve’Raylia,biological_species,Earth / Nature,Proposal,1,1,1,1
+MR-254,Gnome,Ve’Raylia,biological_species,Earth / Nature,Proposal,1,1,1,1
+MR-255,Ent,Ve’Raylia,biological_species,Earth / Nature,Proposal,1,1,1,1
+MR-256,Fungal Kin,Ve’Raylia,biological_species,Earth / Nature,Proposal,1,1,1,1
+MR-257,Crystalborn,Ve’Raylia,biological_species,Earth / Nature,Proposal,1,1,1,1
+MR-258,Earth Elemental,Ve’Raylia,biological_species,Earth / Nature,Proposal,1,1,1,1
+MR-259,Nature Spirit,Ve’Raylia,spiritual_entity,Earth / Nature,Proposal,1,1,0,1
+MR-260,Forest Giant,Ve’Raylia,biological_species,Earth / Nature,Proposal,1,1,1,1
+MR-261,Mountain Dwarf,Ve’Raylia,regional_subspecies,Earth / Nature,Proposal,1,1,1,1
+MR-262,Troll,Ve’Raylia,biological_species,Earth / Nature,Proposal,1,1,1,1
+MR-263,Earth Golem,Ve’Raylia,biological_species,Earth / Nature,Proposal,1,1,1,1
+MR-264,Botanical Sprite,Ve’Raylia,regional_subspecies,Earth / Nature,Proposal,1,1,1,1
+MR-265,Forest Dragon,Ve’Raylia,magical_animal,Earth / Nature,Proposal,1,0,1,0
+MR-266,Moss Stag,Ve’Raylia,magical_animal,Earth / Nature,Proposal,1,0,1,0
+MR-267,Emerald Tortoise,Ve’Raylia,magical_animal,Earth / Nature,Proposal,1,0,1,0
+MR-268,Earth Wyvern,Ve’Raylia,magical_animal,Earth / Nature,Proposal,1,0,1,0
+MR-269,Moss Bear,Ve’Raylia,magical_animal,Earth / Nature,Proposal,1,0,1,0
+MR-270,Forest Fox,Ve’Raylia,magical_animal,Earth / Nature,Proposal,1,0,1,0
+MR-271,Crystal Lizard,Ve’Raylia,magical_animal,Earth / Nature,Proposal,1,0,1,0
+MR-272,Stone Serpent,Ve’Raylia,magical_animal,Earth / Nature,Proposal,1,0,1,0
+MR-273,Bloom Rabbit,Ve’Raylia,magical_animal,Earth / Nature,Proposal,1,0,1,0
+MR-274,Floral Butterfly,Ve’Raylia,magical_animal,Earth / Nature,Proposal,1,0,1,0
+MR-275,Golden Deer,Ve’Raylia,magical_animal,Earth / Nature,Proposal,1,0,1,0
+MR-276,Grove Owl,Ve’Raylia,magical_animal,Earth / Nature,Proposal,1,0,1,0
+MR-277,Giant Earthworm,Ve’Raylia,magical_animal,Earth / Nature,Proposal,1,0,1,0
+MR-278,Mushroom Beetle,Ve’Raylia,magical_animal,Earth / Nature,Proposal,1,0,1,0
+MR-279,Moss Snail,Ve’Raylia,magical_animal,Earth / Nature,Proposal,1,0,1,0
+MR-280,Mountain Ram,Ve’Raylia,magical_animal,Earth / Nature,Proposal,1,0,1,0
+MR-281,Emerald Boar,Ve’Raylia,magical_animal,Earth / Nature,Proposal,1,0,1,0
+MR-282,Botanical Mantis,Ve’Raylia,magical_animal,Earth / Nature,Proposal,1,0,1,0
+MR-283,Terran Drake,Ve’Raylia,magical_animal,Earth / Nature,Proposal,1,0,1,0
+MR-284,Crystal Badger,Ve’Raylia,magical_animal,Earth / Nature,Proposal,1,0,1,0
+MR-285,Grove Horse,Ve’Raylia,magical_animal,Earth / Nature,Proposal,1,0,1,0
+MR-286,Seraphim,Orynvell,angelic_choir,Celestial,Working profile,1,1,0,0
+MR-287,Cherubim,Orynvell,angelic_choir,Celestial,Working profile,1,1,0,0
+MR-288,Thrones,Orynvell,angelic_choir,Celestial,Working profile,1,1,0,0
+MR-289,Dominions,Orynvell,angelic_choir,Celestial,Working profile,1,1,0,0
+MR-290,Virtues,Orynvell,angelic_choir,Celestial,Working profile,1,1,0,0
+MR-291,Powers,Orynvell,angelic_choir,Celestial,Working profile,1,1,0,0
+MR-292,Principalities,Orynvell,angelic_choir,Celestial,Working profile,1,1,0,0
+MR-293,Archangels,Orynvell,angelic_choir,Celestial,Working profile,1,1,0,0
+MR-294,Angels (choir),Orynvell,angelic_choir,Celestial,Working profile,1,1,0,0
+MR-295,Dog,Multiple realms,ordinary_animal,None required,Proposal,1,0,1,0
+MR-296,Cat,Multiple realms,ordinary_animal,None required,Proposal,1,0,1,0
+MR-297,Rabbit,Multiple realms,ordinary_animal,None required,Proposal,1,0,1,0
+MR-298,Hamster,Multiple realms,ordinary_animal,None required,Proposal,1,0,1,0
+MR-299,Parrot,Multiple realms,ordinary_animal,None required,Proposal,1,0,1,0
+MR-300,Cattle,Multiple realms,ordinary_animal,None required,Proposal,1,0,1,0
+MR-301,Sheep,Multiple realms,ordinary_animal,None required,Proposal,1,0,1,0
+MR-302,Goat,Multiple realms,ordinary_animal,None required,Proposal,1,0,1,0
+MR-303,Pig,Multiple realms,ordinary_animal,None required,Proposal,1,0,1,0
+MR-304,Chicken,Multiple realms,ordinary_animal,None required,Proposal,1,0,1,0
+MR-305,Horse,Multiple realms,ordinary_animal,None required,Proposal,1,0,1,0
+MR-306,Deer,Multiple realms,ordinary_animal,None required,Proposal,1,0,1,0
+MR-307,Bear,Multiple realms,ordinary_animal,None required,Proposal,1,0,1,0
+MR-308,Fox,Multiple realms,ordinary_animal,None required,Proposal,1,0,1,0
+MR-309,Wolf,Multiple realms,ordinary_animal,None required,Proposal,1,0,1,0
+MR-310,Squirrel,Multiple realms,ordinary_animal,None required,Proposal,1,0,1,0
+MR-311,Whale,Multiple realms,ordinary_animal,None required,Proposal,1,0,1,0
+MR-312,Dolphin,Multiple realms,ordinary_animal,None required,Proposal,1,0,1,0
+MR-313,Shark,Multiple realms,ordinary_animal,None required,Proposal,1,0,1,0
+MR-314,Seal,Multiple realms,ordinary_animal,None required,Proposal,1,0,1,0
+MR-315,Fish,Multiple realms,ordinary_animal,None required,Proposal,1,0,1,0
+MR-316,Snake,Multiple realms,ordinary_animal,None required,Proposal,1,0,1,0
+MR-317,Turtle,Multiple realms,ordinary_animal,None required,Proposal,1,0,1,0
+MR-318,Lizard,Multiple realms,ordinary_animal,None required,Proposal,1,0,1,0
+MR-319,Crocodile,Multiple realms,ordinary_animal,None required,Proposal,1,0,1,0
+MR-320,Frog,Multiple realms,ordinary_animal,None required,Proposal,1,0,1,0
+MR-321,Toad,Multiple realms,ordinary_animal,None required,Proposal,1,0,1,0
+MR-322,Salamander,Multiple realms,ordinary_animal,None required,Proposal,1,0,1,0
+MR-323,Owl,Multiple realms,ordinary_animal,None required,Proposal,1,0,1,0
+MR-324,Eagle,Multiple realms,ordinary_animal,None required,Proposal,1,0,1,0
+MR-325,Swan,Multiple realms,ordinary_animal,None required,Proposal,1,0,1,0
+MR-326,Songbird,Multiple realms,ordinary_animal,None required,Proposal,1,0,1,0
+MR-327,Raven,Multiple realms,ordinary_animal,None required,Proposal,1,0,1,0
+MR-328,Bee,Multiple realms,ordinary_animal,None required,Proposal,1,0,1,0
+MR-329,Butterfly,Multiple realms,ordinary_animal,None required,Proposal,1,0,1,0
+MR-330,Ant,Multiple realms,ordinary_animal,None required,Proposal,1,0,1,0
+MR-331,Spider,Multiple realms,ordinary_animal,None required,Proposal,1,0,1,0
+MR-332,Coral,Multiple realms,ordinary_animal,None required,Proposal,1,0,1,0
+MR-333,Witch,Multiple realms,magical_practitioner,Varies,Established,0,0,0,0
+MR-334,Warlock,Multiple realms,magical_practitioner,Varies,Established,0,0,0,0
+MR-335,Enchantress,Multiple realms,magical_practitioner,Varies,Working profile,1,0,0,0
+MR-336,Enchanter,Multiple realms,magical_practitioner,Varies,Working profile,1,0,0,0
+MR-337,Sorcerer / Sorceress,Multiple realms,magical_practitioner,Varies,Working profile,1,0,0,0
+MR-338,Wizard,Multiple realms,magical_practitioner,Varies,Working profile,1,0,0,0
+MR-339,Mage,Multiple realms,magical_practitioner,Varies,Working profile,1,0,0,0
+MR-340,Druid,Multiple realms,magical_practitioner,Varies,Working profile,1,0,0,0
+MR-341,Alchemist,Multiple realms,magical_practitioner,Varies,Working profile,1,0,0,0
+MR-342,Necromancer,Multiple realms,magical_practitioner,Varies,Working profile,1,0,0,0
+MR-343,Diviner,Multiple realms,magical_practitioner,Varies,Working profile,1,0,0,0
+MR-344,Oracle,Multiple realms,magical_practitioner,Varies,Working profile,1,0,0,0
+MR-345,Conjurer,Multiple realms,magical_practitioner,Varies,Working profile,1,0,0,0
+MR-346,Illusionist,Multiple realms,magical_practitioner,Varies,Working profile,1,0,0,0
+MR-347,Artificer,Multiple realms,magical_practitioner,Varies,Working profile,1,0,0,0
+MR-348,Medium,Multiple realms,magical_practitioner,Varies,Working profile,1,0,0,0
+MR-349,Thaumaturge,Multiple realms,magical_practitioner,Varies,Working profile,1,0,0,0
+MR-350,Runesmith,Multiple realms,magical_practitioner,Varies,Working profile,1,0,0,0
+MR-351,Spellweaver,Multiple realms,magical_practitioner,Varies,Working profile,1,0,0,0
+MR-352,Green Witch,Nephele / diaspora,witchcraft_tradition,Varies,Working profile,1,0,0,0
+MR-353,Kitchen / Hearth Witch,Nephele / diaspora,witchcraft_tradition,Varies,Working profile,1,0,0,0
+MR-354,Sea Witch,Nephele / diaspora,witchcraft_tradition,Varies,Working profile,1,0,0,0
+MR-355,Cosmic / Lunar Witch,Nephele / diaspora,witchcraft_tradition,Varies,Working profile,1,0,0,0
+MR-356,Elemental Witch,Nephele / diaspora,witchcraft_tradition,Varies,Working profile,1,0,0,0
+MR-357,Weather Witch,Nephele / diaspora,witchcraft_tradition,Varies,Working profile,1,0,0,0
+MR-358,Crystal Witch,Nephele / diaspora,witchcraft_tradition,Varies,Working profile,1,0,0,0
+MR-359,Eclectic Witch,Nephele / diaspora,witchcraft_tradition,Varies,Working profile,1,0,0,0
+MR-360,Solitary Witch,Nephele / diaspora,witchcraft_tradition,Varies,Working profile,1,0,0,0
+MR-361,Coven Witch,Nephele / diaspora,witchcraft_tradition,Varies,Working profile,1,0,0,0
+MR-362,Hedge Witch,Nephele / diaspora,witchcraft_tradition,Varies,Working profile,1,0,0,0
+MR-363,Traditional / Folk Witch,Nephele / diaspora,witchcraft_tradition,Varies,Working profile,1,0,0,0
+MR-364,Chaos Witch,Nephele / diaspora,witchcraft_tradition,Varies,Working profile,1,0,0,0
+MR-365,Grey Witch,Nephele / diaspora,witchcraft_tradition,Varies,Working profile,1,0,0,0
+MR-366,Ancestral Witch,Nephele / diaspora,witchcraft_tradition,Varies,Working profile,1,0,0,0
+MR-367,Ceremonial Witch,Nephele / diaspora,witchcraft_tradition,Varies,Working profile,1,0,0,0
+MR-368,Hereditary Witch,Nephele / diaspora,witchcraft_tradition,Varies,Working profile,1,0,0,0
+MR-369,Shadow Witch,Nephele / diaspora,witchcraft_tradition,Varies,Working profile,1,0,0,0
+MR-370,Spirit Witch,Nephele / diaspora,witchcraft_tradition,Varies,Working profile,1,0,0,0
+MR-371,Dream Witch,Nephele / diaspora,witchcraft_tradition,Varies,Working profile,1,0,0,0
+MR-372,Fate Witch,Nephele / diaspora,witchcraft_tradition,Varies,Working profile,1,0,0,0
+MR-373,Blood Witch,Nephele / diaspora,witchcraft_tradition,Varies,Working profile,1,0,0,0
+MR-374,Healing Witch,Nephele / diaspora,witchcraft_tradition,Varies,Working profile,1,0,0,0
+MR-375,Mirror Witch,Nephele / diaspora,witchcraft_tradition,Varies,Working profile,1,0,0,0
+MR-376,Techno Witch,Nephele / diaspora,witchcraft_tradition,Varies,Working profile,1,0,0,0
+MR-377,Devotional Witch,Nephele / diaspora,witchcraft_tradition,Varies,Working profile,1,0,0,0
+MR-378,Celestial Witch,Nephele / diaspora,witchcraft_tradition,Varies,Working profile,1,0,0,0
+MR-379,Saint Devotional Witch,Nephele / diaspora,witchcraft_tradition,Varies,Working profile,1,0,0,0
+MR-380,Secular Witch,Nephele / diaspora,witchcraft_tradition,Varies,Working profile,1,0,0,0
+MR-381,Atheist Witch,Nephele / diaspora,witchcraft_tradition,Varies,Working profile,1,0,0,0
+MR-382,Agnostic Witch,Nephele / diaspora,witchcraft_tradition,Varies,Working profile,1,0,0,0
+MR-383,Saint,Multiple realms,supernatural_status,Varies,Working profile,1,0,0,0
+MR-384,Immortal,Multiple realms,supernatural_status,Varies,Working profile,1,0,0,0
+MR-385,Reincarnated,Multiple realms,supernatural_status,Varies,Working profile,1,0,0,0
+MR-386,Fallen Angel,Multiple realms,supernatural_status,Varies,Working profile,1,0,0,0

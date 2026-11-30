@@ -1,0 +1,115 @@
+﻿Occupation,Source,Status,Total
+,Original,existing,1
+Academic Dean,Original,existing,1
+Accountant,Generated,active,2
+Actor,Generated,active,2
+Agency Director,Original,existing,1
+Architect,Original,existing,1
+Archival Research Specialist,Original,existing,1
+Archivist,Original,existing,1
+Baker,Generated,active,1
+Barista,Generated,active,3
+Biomedical Engineer,Original,existing,1
+Bookkeeper,Generated,active,4
+Botanical Conservator,Generated,active,2
+Botanical Researcher,Original,existing,1
+Boutique Associate,Generated,active,3
+Broadcast Technician,Generated,active,1
+Carpenter,Generated,active,3
+Cashier,Generated,active,1
+Chancellor,Original,existing,1
+Chef,Generated,active,3
+Chief Toxicologist,Original,existing,1
+Childcare Worker,Generated,active,3
+Choreographer,Generated,active,1
+Clinical Nurse,Generated,active,2
+Coach,Original,existing,1
+Coastal Fisher,Generated,active,6
+Communications Specialist,Original,existing,1
+Community Care Aide,Generated,active,3
+Community Librarian,Generated,active,2
+Community Services Coordinator,Original,existing,1
+Computer Scientist,Original,existing,1
+Conservatory Student,Generated,active,3
+Corporate Executive,Original,existing,1
+Courier,Generated,active,3
+Cultural Historian,Original,existing,1
+DJ,Generated,active,2
+Digital Media Specialist,Original,existing,1
+Diplomat,Original,existing,1
+Director,Generated,active,2
+Editorial Assistant,Generated,active,3
+Electrician,Generated,active,1
+Event Coordinator,Generated,active,2
+Event Coordinator,Original,existing,1
+Farmer,Generated,active,1
+Fashion Designer,Generated,active,2
+Fashion Designer,Original,existing,1
+Fashion Photographer,Generated,active,1
+Financial Analyst,Original,existing,1
+Florist,Generated,active,3
+Grand Dispatcher,Original,existing,1
+Hairstylist,Generated,active,1
+Hardware Repair Technician,Generated,active,2
+High Forge-Master,Original,existing,1
+High Warden,Original,existing,1
+Homemaker,Generated,active,4
+Independent Consultant,Generated,active,4
+Independent Contractor,Original,existing,1
+Independent Investigator,Original,existing,1
+Instructor,Original,existing,1
+Instrumentalist,Generated,active,1
+Intelligence Analyst,Original,existing,1
+Intelligence Director,Original,existing,1
+Intelligence Operative,Original,existing,1
+Intelligence Specialist,Original,existing,1
+Journalist,Original,existing,1
+Law Enforcement Officer,Original,existing,3
+Legal Consultant,Original,existing,1
+Maintenance Technician,Generated,active,2
+Makeup Artist,Generated,active,2
+Mechanic,Generated,active,2
+Medical Researcher,Original,existing,1
+Model,Generated,active,1
+Monarch,Original,existing,1
+Municipal Inspector,Generated,active,1
+Music Producer,Original,existing,1
+Naval Fleet Driver,Original,existing,1
+Operations Clerk,Generated,active,3
+Orchard Keeper,Generated,active,1
+Performing Artist,Original,existing,1
+Pharmacist,Generated,active,2
+Photographer,Generated,active,3
+Policy Analyst,Original,existing,1
+Postal Clerk,Generated,active,2
+Primary School Teacher,Generated,active,1
+Professor,Original,existing,2
+Public Relations Specialist,Original,existing,1
+Publicist,Generated,active,2
+Radio Host,Generated,active,2
+Rapper,Generated,active,6
+Receptionist,Generated,active,4
+Recording Artist and Songwriter,Original,existing,1
+Records Clerk,Generated,active,1
+Research Scientist,Original,existing,2
+Retired Resident,Generated,active,2
+School Administrator,Original,existing,1
+Seer,Original,existing,1
+Senior Archivist,Original,existing,1
+Senior Diplomatic Affairs Officer,Original,existing,1
+Senior Systems Engineer,Original,existing,1
+Server,Generated,active,6
+Shop Owner,Generated,active,4
+Songwriter,Generated,active,3
+Staff Reporter,Generated,active,1
+Stage Technician,Generated,active,2
+Student,Original,existing,6
+Systems Integration Engineer,Original,existing,1
+Systems Support Analyst,Generated,active,2
+Tailor,Generated,active,1
+Teaching Assistant,Generated,active,2
+Transit Operator,Generated,active,3
+Transportation Engineer,Original,existing,1
+Undergraduate Student,Generated,active,2
+University Lecturer,Original,existing,1
+Wardrobe Stylist,Generated,active,1
