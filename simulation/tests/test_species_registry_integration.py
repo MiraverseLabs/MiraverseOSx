@@ -41,8 +41,21 @@ class SpeciesRegistryIntegrationTests(unittest.TestCase):
         fk_errors = self.conn.execute("PRAGMA foreign_key_check").fetchall()
         self.assertEqual(len(fk_errors), 0, f"Foreign key errors: {fk_errors}")
         self.assertGreaterEqual(self.conn.execute("SELECT COUNT(*) FROM Characters").fetchone()[0], 62)
-        self.assertGreaterEqual(self.conn.execute("SELECT COUNT(*) FROM MaidRegistry").fetchone()[0], 242)
-        self.assertGreaterEqual(self.conn.execute("SELECT COUNT(*) FROM GeneratedCitizens").fetchone()[0], 178)
+        # Restored baseline: 141 permanent generated citizens. The 37 visitor
+        # slots are capacity targets, not mandatory point-zero citizens.
+        self.assertGreaterEqual(self.conn.execute("SELECT COUNT(*) FROM GeneratedCitizens").fetchone()[0], 141)
+        self.assertGreaterEqual(self.conn.execute("SELECT COUNT(*) FROM MaidRegistry").fetchone()[0], 205)
+        roster = """SELECT CharacterId, Maid FROM Characters
+                    WHERE Kind='person' AND Status IN ('existing','document-only')
+                    UNION ALL SELECT CharacterId, Maid FROM GeneratedCitizens WHERE Status='active'"""
+        count, distinct_ids, distinct_maids, linked = self.conn.execute(f"""
+            WITH roster AS ({roster})
+            SELECT COUNT(*), COUNT(DISTINCT r.CharacterId), COUNT(DISTINCT r.Maid),
+                   SUM(CASE WHEN m.Status='active' THEN 1 ELSE 0 END)
+            FROM roster r LEFT JOIN MaidRegistry m ON r.Maid=m.Maid
+        """).fetchone()
+        self.assertGreaterEqual(count, 202)
+        self.assertEqual((distinct_ids, distinct_maids, linked), (count, count, count))
 
     def test_taxonomic_separation_not_all_biological_species(self) -> None:
         bio_count = self.conn.execute("SELECT COUNT(*) FROM Species WHERE is_biological_species = 1").fetchone()[0]

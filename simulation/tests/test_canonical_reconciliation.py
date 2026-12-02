@@ -3,6 +3,8 @@ from __future__ import annotations
 from contextlib import closing
 from pathlib import Path
 import sqlite3
+import tempfile
+import copy
 import sys
 import unittest
 
@@ -87,23 +89,39 @@ class CanonicalReconciliationSimulationTests(unittest.TestCase):
         self.assertEqual(former_doc_norm["origin_realm"], "")
 
     def test_historical_runs_remain_accessible_without_reinstating_deleted_citizens(self):
-        with closing(sqlite3.connect(f"file:{SOURCE_DATABASE.resolve().as_posix()}?mode=ro", uri=True)) as conn:
-            run_row = conn.execute(
-                "SELECT RunId FROM LivingWorldRuns ORDER BY UpdatedAt DESC LIMIT 1"
-            ).fetchone()
-            tx_count = conn.execute("SELECT COUNT(*) FROM LivingWorldTransactions").fetchone()[0]
-            self.assertGreaterEqual(tx_count, 241)
-            self.assertIsNotNone(run_row)
-            latest_run_id = run_row[0]
-
-        model = PopulationModel(database=SOURCE_DATABASE, run_id=latest_run_id, persist=False)
-        agent_ids = {a.character_id for a in model.agents}
-        canonical_ids = {c["CharacterId"] for c in load_characters()}
-        self.assertEqual(len(canonical_ids), 61)
-        self.assertTrue(canonical_ids.issubset(agent_ids))
-        self.assertNotIn("char-elara-vale", agent_ids)
-        self.assertNotIn("char-mara-thorne", agent_ids)
-        self.assertNotIn("char-vaelen", agent_ids)
+        # A restored world may legitimately have zero historical runs. Test the
+        # behavior with a historical snapshot in an isolated copy, not a live count.
+        with tempfile.TemporaryDirectory() as directory:
+            db = Path(directory) / "historical.db"
+            with closing(sqlite3.connect(SOURCE_DATABASE.resolve().as_uri() + "?mode=ro", uri=True)) as source, closing(sqlite3.connect(db)) as target:
+                source.backup(target)
+            with closing(sqlite3.connect(db)) as conn:
+                generated_ids = {r[0] for r in conn.execute("SELECT CharacterId FROM GeneratedCitizens WHERE Status='active'")}
+            canonical_ids = {c["CharacterId"] for c in load_characters()}
+            self.assertEqual(len(canonical_ids), 61)
+            self.assertTrue(canonical_ids.isdisjoint(generated_ids))
+            model = PopulationModel(database=db)
+            active_ids = {a.character_id for a in model.living_agents}
+            self.assertEqual(active_ids, canonical_ids | generated_ids)
+            self.assertNotIn("char-mai", active_ids)
+            state = model.store.load_run(model.run_id)["state"]
+            retired_id = "char-elara-vale"
+            state["citizens"][retired_id] = copy.deepcopy(next(iter(state["citizens"].values())))
+            historical_tx = {
+                "transaction_id": "test-historical-retired", "character_id": retired_id,
+                "step_index": 0, "world_date": "Historical test fixture", "kind": "income",
+                "amount": 10, "balance_after": 10, "savings_after": 0,
+                "description": "Fixture only: retired citizen history",
+            }
+            model.store.save_run(model.run_id, state, [historical_tx], expected_revision=model._revision)
+            restored = PopulationModel(database=db, run_id=model.run_id, persist=False)
+            agent_ids = {a.character_id for a in restored.agents}
+            self.assertTrue((canonical_ids | generated_ids).issubset(agent_ids))
+            for retired in (retired_id, "char-mara-thorne", "char-vaelen", "char-mai"):
+                self.assertNotIn(retired, agent_ids)
+            self.assertEqual(restored.store.transaction_by_id(model.run_id, historical_tx["transaction_id"])["character_id"], retired_id)
+            restored.save()
+            self.assertIn(retired_id, restored.store.load_run(model.run_id)["state"]["citizens"])
 
     def test_entertainment_orgs_and_canonical_careers_load_from_sqlite(self):
         entertainment._ORGS_CACHE = None

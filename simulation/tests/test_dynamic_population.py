@@ -199,7 +199,7 @@ class TestDynamicPopulationSystem(unittest.TestCase):
             self.assertEqual(gen["employer"], "Balisya Sound Hall")
 
     def test_visitors_migration_and_api_endpoints(self) -> None:
-        server = living_world_api.create_server(port=0, database=self.db_path)
+        server = living_world_api.create_server(port=0, database=self.db_path, start_realtime=False)
         port = server.server_port
         thread = threading.Thread(target=server.serve_forever, daemon=True)
         thread.start()

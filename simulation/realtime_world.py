@@ -208,7 +208,10 @@ def start_worker(server):
                 wait_seconds = 10.0
 
     server.realtime_stop = threading.Event()
-    threading.Thread(target=work, daemon=True, name='living-world-realtime').start()
+    server.realtime_thread = threading.Thread(
+        target=work, daemon=True, name='living-world-realtime'
+    )
+    server.realtime_thread.start()
 
 
 def load_live_or_experiment():

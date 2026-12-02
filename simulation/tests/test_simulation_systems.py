@@ -173,7 +173,7 @@ class SimulationSystemsIntegrationTests(unittest.TestCase):
         self.assertTrue(bool(reloaded.living_agents[0].personality))
 
     def test_living_world_api_new_routes_and_pydantic_validation(self) -> None:
-        server = create_server(port=0, database=self.db_path, characters=self.chars)
+        server = create_server(port=0, database=self.db_path, characters=self.chars, start_realtime=False)
         port = server.server_port
         thread = threading.Thread(target=server.serve_forever, daemon=True)
         thread.start()

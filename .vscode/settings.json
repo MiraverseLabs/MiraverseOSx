@@ -35,5 +35,12 @@
     "terminal.integrated.cursorStyle": "line",
     "terminal.integrated.cursorBlinking": true,
     "terminal.integrated.fontFamily": "Cascadia Code",
-    "terminal.integrated.fontSize": 14
+    "terminal.integrated.fontSize": 14,
+    "python-envs.pythonProjects": [
+        {
+            "path": ".",
+            "envManager": "ms-python.python:venv",
+            "packageManager": "ms-python.python:pip"
+        }
+    ]
 }

@@ -5,7 +5,12 @@
 			"label": "build:frontend",
 			"type": "shell",
 			"command": "npm",
-			"args": ["run", "build", "--prefix", "frontend"],
+			"args": [
+				"run",
+				"build",
+				"--prefix",
+				"frontend"
+			],
 			"options": {
 				"cwd": "${workspaceFolder}"
 			},
@@ -80,7 +85,11 @@
 				"start"
 			],
 			"options": {
-				"cwd": "${workspaceFolder}"
+				"cwd": "${workspaceFolder}",
+				"env": {
+					"Path": "${workspaceFolder}\\.venv\\Scripts;${env:Path}",
+					"VIRTUAL_ENV": "${workspaceFolder}\\.venv"
+				}
 			},
 			"isBackground": true
 		}

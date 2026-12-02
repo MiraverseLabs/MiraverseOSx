@@ -1,5 +1,10 @@
 from __future__ import annotations
 import realtime_world
+from observatory_state import live_pointer
+from paths import RUN_DATABASE
+import species_genetics
+import world_services
+import math
 
 import html
 import json
@@ -53,6 +58,9 @@ SPEED_PRESETS: tuple[tuple[str, int], ...] = (
 NAV_PAGES: tuple[tuple[str, str], ...] = (
     ("World Overview", "🌐"),
     ("Living World Engine", "🧭"),
+    ("Citizen Intelligence", "🧠"),
+    ("Activity Timeline", "🕒"),
+    ("Environment", "🌿"),
     ("Entertainment & Fame", "🎭"),
     ("Population Management", "🧬"),
     ("Systems Diagnostics", "🧠"),
@@ -376,7 +384,7 @@ html, body {
   flex: 1 1 auto;
   inline-size: 100%;
   display: grid;
-  grid-template-columns: 224px minmax(0, 1fr);
+  grid-template-columns: minmax(250px, 290px) minmax(0, 1fr);
   align-items: start;
 }
 
@@ -429,6 +437,14 @@ html, body {
   background: transparent !important;
   box-shadow: none !important;
 }
+
+.obs-nav-btn.v-btn .v-btn__content {
+  white-space: normal !important;
+  text-align: left;
+  line-height: 1.3;
+  justify-content: flex-start;
+}
+.obs-nav-btn.v-btn { height: auto !important; padding-block: 8px !important; }
 
 .obs-nav-btn.v-btn:hover {
   background: var(--obs-surface-alt) !important;
@@ -2305,6 +2321,7 @@ def LivingWorldEngine(
     )
 
     apply_action = on_action or (lambda action: action())
+    readonly = bool(model._extensions.get("realtime"))
     run_records = model.store.list_runs()
     run_ids = [record["RunId"] for record in run_records]
     active_selection = (
@@ -2405,7 +2422,7 @@ def LivingWorldEngine(
                 f'<div class="obs-surface-card obs-kpi-card"><div class="obs-kpi-label">Living Citizens</div><div class="obs-kpi-value">{len(living)}</div><div class="obs-kpi-foot">{len(model.agents) - len(living)} records excluded</div></div>'
                 f'<div class="obs-surface-card obs-kpi-card obs-kpi-blue"><div class="obs-kpi-label">Employment</div><div class="obs-kpi-value">{len(employed)}</div><div class="obs-kpi-foot">Citizens with active occupations</div></div>'
                 f'<div class="obs-surface-card obs-kpi-card"><div class="obs-kpi-label">Commuting</div><div class="obs-kpi-value">{len(commuting)}</div><div class="obs-kpi-foot">{html.escape(", ".join(sorted({c.transport_mode for c in commuting if c.transport_mode})) or "No active routes")}</div></div>'
-                f'<div class="obs-surface-card obs-kpi-card obs-kpi-blue"><div class="obs-kpi-label">Economy</div><div class="obs-kpi-value">{total_balances:,.0f} cr</div><div class="obs-kpi-foot">Savings {total_savings:,.0f} cr · experimental ledger</div></div>'
+                f'<div class="obs-surface-card obs-kpi-card obs-kpi-blue"><div class="obs-kpi-label">Economy</div><div class="obs-kpi-value">{total_balances:,.0f} cr</div><div class="obs-kpi-foot">Savings {total_savings:,.0f} cr · run ledger</div></div>'
                 f'<div class="obs-surface-card obs-kpi-card"><div class="obs-kpi-label">Daily Needs</div><div class="obs-kpi-value">{(average_hygiene + average_exercise + average_leisure) / 3:.0f}</div><div class="obs-kpi-foot">Hygiene {average_hygiene:.0f} · Exercise {average_exercise:.0f} · Leisure {average_leisure:.0f}</div></div>'
                 "</div>"
             ),
@@ -2444,7 +2461,7 @@ def LivingWorldEngine(
                 ),
             )
             solara.Select(
-                label="Saved experiment",
+                label="Saved run (experiments and history)",
                 value=active_selection,
                 values=run_ids,
                 on_value=on_select_run,
@@ -2454,6 +2471,7 @@ def LivingWorldEngine(
                     label="Save current run",
                     outlined=True,
                     on_click=lambda: apply_action(model.save),
+                    disabled=readonly,
                     classes=["obs-ctrl-btn"],
                 )
                 solara.Button(
@@ -2468,6 +2486,7 @@ def LivingWorldEngine(
                 value=model.step_minutes,
                 values=[15, 30, 60, 120],
                 on_value=lambda value: apply_action(lambda: model.set_step_minutes(value)),
+                disabled=readonly,
             )
             solara.InputTextArea(
                 label="Calendar configuration (JSON draft; saved to this run when applied)",
@@ -2482,6 +2501,7 @@ def LivingWorldEngine(
                 label="Apply calendar configuration",
                 outlined=True,
                 on_click=lambda: apply_action(lambda: model.configure_calendar(json.loads(calendar_text))),
+                disabled=readonly,
                 classes=["obs-ctrl-btn"],
             )
         with solara.Div(classes=["obs-surface-card"]):
@@ -2489,7 +2509,7 @@ def LivingWorldEngine(
                 tag="div",
                 unsafe_innerHTML=(
                     '<div class="obs-section-head"><h2 class="obs-section-title">Recent Economic Transactions</h2>'
-                    '<span class="obs-muted">Each entry belongs to this experimental run.</span></div>'
+                    '<span class="obs-muted">Each entry belongs to the selected run.</span></div>'
                     '<div class="obs-table-wrap"><table class="obs-table"><thead><tr>'
                     "<th>World time</th><th>Citizen</th><th>Type</th><th>Amount</th><th>Memo</th>"
                     f"</tr></thead><tbody>{transaction_rows}</tbody></table></div>"
@@ -2498,7 +2518,7 @@ def LivingWorldEngine(
 
 
 @solara.component
-def ToolbarClockStrip(model: PopulationModel, playing: bool):
+def ToolbarClockStrip(model: PopulationModel, playing: bool, mode: str):
     """Isolated live clock component so toolbar buttons never re-render on simulation ticks."""
     update_counter.get()
     steps = _elapsed_steps(model)
@@ -2515,7 +2535,11 @@ def ToolbarClockStrip(model: PopulationModel, playing: bool):
             f"    <span>Step {steps}</span>"
             "  </div>"
             + (
-                '<span class="obs-state-pill obs-state-running">● Running</span>'
+                '<span class="obs-state-pill obs-state-running">● Live snapshot</span>'
+                if mode == "live"
+                else '<span class="obs-state-pill obs-state-paused">Historical snapshot</span>'
+                if mode == "history"
+                else '<span class="obs-state-pill obs-state-running">● Running</span>'
                 if playing
                 else '<span class="obs-state-pill obs-state-paused">⏸ Paused</span>'
             )
@@ -2551,7 +2575,7 @@ def Layout(children=[]):
 
 
 @solara.component
-def PopulationManagement(model: PopulationModel):
+def PopulationManagement(model: PopulationModel, allow_shared_writes: bool = False):
     """Solara Observatory view for Dynamic Population preview, validation, commit, demand fulfillment, and diagnostics."""
     update_counter.get()
     realm_choice, set_realm_choice = solara.use_state("All Realms (Balanced)")
@@ -2615,6 +2639,9 @@ def PopulationManagement(model: PopulationModel):
             set_error_msg(str(exc))
 
     def handle_commit():
+        if not allow_shared_writes:
+            set_error_msg("Shared registry changes require explicit administration mode.")
+            return
         if not preview_data or not preview_data.get("records"):
             return
         set_error_msg("")
@@ -2635,6 +2662,9 @@ def PopulationManagement(model: PopulationModel):
             set_error_msg(str(exc))
 
     def handle_demand():
+        if not allow_shared_writes:
+            set_error_msg("Shared registry changes require explicit administration mode.")
+            return
         set_error_msg("")
         set_status_msg("")
         try:
@@ -2695,7 +2725,7 @@ def PopulationManagement(model: PopulationModel):
             solara.Button(
                 "Commit Batch to DB & Mesa",
                 color="success",
-                disabled=not (preview_data and preview_data.get("records")),
+                disabled=not allow_shared_writes or not (preview_data and preview_data.get("records")),
                 on_click=handle_commit,
             )
             solara.Button(
@@ -2722,7 +2752,7 @@ def PopulationManagement(model: PopulationModel):
         with solara.Row(gap="10px"):
             solara.Select(label="Demand Sector", value=demand_sector, values=list(dynamic_population.DEMAND_SECTORS), on_value=set_demand_sector)
             solara.InputInt(label="Needed Citizens", value=demand_count, on_value=set_demand_count)
-            solara.Button("Evaluate & Fulfill Demand", color="primary", outlined=True, on_click=handle_demand)
+            solara.Button("Evaluate & Fulfill Demand", color="primary", outlined=True, on_click=handle_demand, disabled=not allow_shared_writes)
         if demand_result:
             solara.Markdown(
                 f"- **Last Demand Check:** Sector `{demand_result['sector']}` in `{demand_result['realm']}` — "
@@ -2842,9 +2872,148 @@ def SystemsDiagnostics(model: PopulationModel):
             )
 
 
+
+@solara.component
+def CitizenIntelligence(model, on_inspect):
+    update_counter.get()
+    citizens = sorted(model.living_agents, key=lambda c: c.name.casefold())
+    labels = {f"{c.name} [{c.character_id}]": c for c in citizens}
+    choice, set_choice = solara.use_state("")
+    if not labels:
+        solara.Info("No eligible citizens in this run.")
+        return
+    selected = choice if choice in labels else next(iter(labels))
+    c = labels[selected]
+    solara.Markdown("# Citizen Intelligence")
+    solara.Select(label="Inspect a citizen", values=list(labels), value=selected, on_value=set_choice)
+    solara.Button("Open full citizen profile", on_click=lambda: on_inspect(c.character_id))
+    with solara.Row():
+        solara.Markdown(f"**Activity:** {c.activity}  |  **Realm:** {c.realm}  |  **Depth:** {c.simulation_depth}")
+    solara.Markdown(f"**Decision rationale:** {c.last_decision_reason or 'No decision recorded yet.'}")
+    with solara.Div(classes=["obs-surface-card"]):
+        solara.Markdown("### Current needs")
+        for label, value in [("Energy", c.energy), ("Hunger", c.hunger), ("Social need", c.social_need), ("Hygiene need", c.hygiene_need), ("Exercise need", c.exercise_need), ("Leisure need", c.leisure_need)]:
+            v = max(0, min(100, float(value)))
+            solara.HTML(tag="div", unsafe_innerHTML=f'<div style="display:flex;justify-content:space-between"><span>{label}</span><span>{v:.1f}/100</span></div><div style="height:8px;background:var(--obs-surface-alt);border-radius:4px;margin:5px 0 12px"><div style="height:100%;width:{v}%;background:var(--obs-lavender-light);border-radius:4px"></div></div>')
+    with solara.Div(classes=["obs-surface-card"]):
+        solara.Markdown("### Goals and recent selective memory")
+        solara.Markdown("**Goals**")
+        for goal in c.active_goals[:12]:
+            solara.HTML(tag="div", unsafe_innerHTML=html.escape(str(goal)))
+        if not c.active_goals: solara.Markdown("No active goals recorded.")
+        solara.Markdown("**Memory**")
+        for memory in c.selective_memory[-12:][::-1]:
+            solara.HTML(tag="div", unsafe_innerHTML=html.escape(str(memory)))
+        if not c.selective_memory: solara.Markdown("No memories recorded yet.")
+    graph = model.social_network.graph
+    summary = model.social_network.summary()
+    solara.Markdown(f"### Social network | {summary['nodes']} nodes · {summary['edges']} directed links")
+    if c.character_id not in graph:
+        solara.Info("No network data for this citizen.")
+        return
+    edges = list(graph.out_edges(c.character_id, data=True)) + list(graph.in_edges(c.character_id, data=True))
+    peers = sorted(set(graph.successors(c.character_id)) | set(graph.predecessors(c.character_id)))
+    shown = peers[:12]
+    if shown:
+        svg = ['<svg viewBox="0 0 680 420" role="img" aria-label="Selected citizen and direct social connections" style="width:100%;max-height:420px">']
+        for i, cid in enumerate(shown):
+            angle = 2*math.pi*i/len(shown)-math.pi/2
+            x, y = 340+245*math.cos(angle), 210+145*math.sin(angle)
+            svg.append(f'<line x1="340" y1="210" x2="{x:.1f}" y2="{y:.1f}" stroke="currentColor" opacity=".30"/>')
+            svg.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="7" fill="#7398d4"/>')
+            name=html.escape(str(graph.nodes[cid].get("name",cid))[:27])
+            svg.append(f'<text x="{x:.1f}" y="{y+20:.1f}" text-anchor="middle" font-size="11" fill="currentColor">{name}</text>')
+        svg.append(f'<circle cx="340" cy="210" r="14" fill="#9475cd"/><text x="340" y="235" font-size="13" text-anchor="middle" fill="currentColor">{html.escape(c.name)}</text></svg>')
+        solara.HTML(tag="div", unsafe_innerHTML="".join(svg))
+        solara.Markdown(f"Showing {len(shown)} of {len(peers)} direct connections; detailed links below preserve direction.")
+    else:
+        solara.Info("No direct relationships recorded yet.")
+    rows=[]
+    for u,v,d in edges[:60]:
+        vals=[graph.nodes[u].get("name",u),graph.nodes[v].get("name",v),d.get("kind",""),d.get("trust",""),d.get("affection",""),d.get("respect","")]
+        rows.append(vals)
+    telemetry_table(["From","To","Relationship","Trust","Affection","Respect"],rows)
+
+
+def telemetry_table(headers, rows):
+    head="".join(f"<th>{html.escape(str(x))}</th>" for x in headers)
+    body="".join("<tr>"+"".join(f"<td>{html.escape(str(x))}</td>" for x in row)+"</tr>" for row in rows)
+    if not rows:
+        body=f'<tr><td colspan="{len(headers)}">No records yet.</td></tr>'
+    solara.HTML(tag="div",unsafe_innerHTML=f'<div class="obs-table-wrap"><table class="obs-table"><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table></div>')
+
+
+@solara.component
+def ActivityTimeline(model):
+    update_counter.get()
+    solara.Markdown("# Activity Timeline")
+    solara.Markdown("Recorded run events and ledger activity. No fictional events are generated by this view.")
+    names={c.character_id:c.name for c in model.agents}
+    solara.Markdown("### World events (latest 100)")
+    events=world_services.list_events(model).get("events",[])
+    telemetry_table(["World date","Kind","Event","Description"], [[e.get("worldDate", ""),e.get("kind",""),e.get("title",""),e.get("description","")] for e in reversed(events)])
+    solara.Markdown("### Economic activity (latest 60)")
+    tx=model.store.recent_transactions(model.run_id,60) if model.run_id else []
+    telemetry_table(["World date","Citizen","Kind","Amount","Description"], [[t.get("world_date",""),names.get(t.get("character_id"),t.get("character_id")),t.get("kind",""),t.get("amount",0),t.get("description","")] for t in tx])
+    solara.Markdown("### Current realm activity")
+    counts=Counter((c.realm,c.activity) for c in model.living_agents)
+    telemetry_table(["Realm","Activity","Citizens"], [[realm,activity,count] for (realm,activity),count in sorted(counts.items())])
+
+
+@solara.component
+def EnvironmentOverview(model):
+    update_counter.get()
+    solara.Markdown("# Environment and wildlife")
+    solara.Markdown("Shared ecological registry, not an independent experimental wildlife simulation.")
+    realms=["All realms"]+sorted({str(c.realm) for c in model.living_agents})
+    realm, set_realm=solara.use_state("All realms")
+    transport, set_transport=solara.use_state(False)
+    solara.Select(label="Realm",values=realms,value=realm if realm in realms else "All realms",on_value=set_realm)
+    solara.Checkbox(label="Transport-capable fauna only",value=transport,on_value=set_transport)
+    try:
+        summary=species_genetics.list_wildlife_summary(model.database,realm=None if realm=="All realms" else realm,transport_only=transport)
+    except Exception as error:
+        solara.Warning(f"Wildlife registry unavailable: {error}")
+        return
+    solara.Markdown(f"**Population records:** {summary['count']} | **Ordinary:** {summary['ordinaryCount']} | **Magical:** {summary['magicalCount']}")
+    telemetry_table(["Species","Realm","Habitat","Estimated count","Conservation","Migration"],[[p.get("name"),p.get("realm"),p.get("habitat_zone"),p.get("estimated_population"),p.get("conservation_status"),p.get("migration_status")] for p in summary["populations"]])
+
+
 @solara.component
 def Page():
-    """Miraverse Population Observatory responsive Solara shell."""
+    """Wait for the authoritative live run instead of silently creating an experiment."""
+    solara.Title("Miraverse Population Observatory")
+    initial, set_initial = solara.use_state(None)
+    message, set_message = solara.use_state("Waiting for the Living World service to initialize its saved run.")
+
+    def attach(cancel: threading.Event):
+        if initial is not None:
+            return
+        while not cancel.is_set():
+            try:
+                pointer = live_pointer(RUN_DATABASE)
+                if pointer:
+                    loaded = PopulationModel(database=RUN_DATABASE, run_id=pointer[0])
+                    if loaded._extensions.get("realtime"):
+                        set_initial(loaded)
+                        return
+            except Exception as error:
+                set_message(f"Waiting for the live snapshot: {error}")
+            if cancel.wait(2):
+                return
+
+    solara.use_thread(attach, dependencies=[initial is None], intrusive_cancel=False)
+    if initial is None:
+        solara.Markdown("# Miraverse World Observatory")
+        solara.Info(message)
+        solara.Markdown("Start MiraverseOSx using the existing all-services launcher. No experimental run is created while waiting.")
+    else:
+        ObservatoryPage(initial)
+
+
+@solara.component
+def ObservatoryPage(initial_model: PopulationModel):
+    """Existing Observatory shell with explicit live and experiment modes."""
     solara.Title("Miraverse Population Observatory")
     solara.Style(OBSERVATORY_CSS)
 
@@ -2852,8 +3021,12 @@ def Page():
     dark_effective = solara.lab.use_dark_effective()
     is_dark = bool(dark_effective) if theme_pref is None else bool(theme_pref)
 
-    initial_model = solara.use_memo(realtime_world.load_live_or_experiment, [])
     model, set_model = solara.use_state(initial_model)
+    mode, set_mode = solara.use_state("live")
+    mode_ref = solara.use_ref(mode)
+    mode_ref.current = mode
+    admin_enabled, set_admin_enabled = solara.use_state(False)
+    live_notice, set_live_notice = solara.use_state("")
 
     nav_state, set_nav_state = solara.use_state(("World Overview", None))
     current_page, selected_citizen_id = nav_state
@@ -2876,6 +3049,9 @@ def Page():
     interval_ref.current = play_interval_ms
 
     def run_model_action(action):
+        if mode_ref.current != "experiment" or model_ref.current._extensions.get("realtime"):
+            set_persistence_notice("Live and historical snapshots cannot be changed from the Observatory.")
+            return
         try:
             action()
             set_persistence_notice("")
@@ -2899,10 +3075,10 @@ def Page():
             wait_seconds = max(0.02, interval_ref.current / 1000.0)
             if cancel.wait(timeout=wait_seconds):
                 break
-            if cancel.is_set() or not playing_ref.current:
+            if cancel.is_set() or not playing_ref.current or mode_ref.current != "experiment":
                 break
             with step_lock:
-                if cancel.is_set() or not playing_ref.current:
+                if cancel.is_set() or not playing_ref.current or mode_ref.current != "experiment":
                     break
                 active_model = model_ref.current
                 run_model_action(active_model.step)
@@ -2919,7 +3095,7 @@ def Page():
     )
 
     def handle_toggle_play():
-        if model_ref.current._extensions.get('realtime'):
+        if mode_ref.current != "experiment" or admin_enabled or model_ref.current._extensions.get('realtime'):
             return
         next_state = not playing_ref.current
         playing_ref.current = next_state
@@ -2927,7 +3103,7 @@ def Page():
         run_model_action(lambda: model_ref.current.set_playing(next_state))
 
     def handle_step():
-        if model_ref.current._extensions.get('realtime'):
+        if mode_ref.current != "experiment" or admin_enabled or model_ref.current._extensions.get('realtime'):
             return
         if playing_ref.current:
             return
@@ -2936,47 +3112,87 @@ def Page():
         force_update()
 
     def live_worker(cancel: threading.Event):
-        while not cancel.wait(10):
-            active = model_ref.current
-            if active._extensions.get('realtime'):
-                with step_lock:
-                    try:
-                        # Sole-writer architecture: Observatory only reloads the latest saved snapshot.
-                        loaded = PopulationModel(database=active.database, run_id=active.run_id)
+        while not cancel.wait(5):
+            if mode_ref.current != "live":
+                continue
+            with step_lock:
+                if cancel.is_set() or mode_ref.current != "live":
+                    continue
+                try:
+                    pointer = live_pointer(RUN_DATABASE)
+                    if not pointer:
+                        set_live_notice("Waiting for the current live run; displaying the last snapshot.")
+                        continue
+                    active = model_ref.current
+                    if pointer != (active.run_id, active._revision):
+                        loaded = PopulationModel(database=RUN_DATABASE, run_id=pointer[0])
+                        if not loaded._extensions.get("realtime"):
+                            raise ValueError("Live pointer does not identify a real-time run.")
                         model_ref.current = loaded
                         set_model(loaded)
+                        set_selected_run_id(loaded.run_id)
                         force_update()
-                    except RunConflictError:
-                        pass  # Reload on the next poll.
-    solara.use_thread(live_worker, dependencies=[reset_generation])
+                    set_live_notice("")
+                except Exception as error:
+                    set_live_notice(f"Snapshot refresh will retry: {error}")
+    solara.use_thread(live_worker, dependencies=[reset_generation], intrusive_cancel=False)
 
-    def handle_reset():
+    def stop_experiment():
         playing_ref.current = False
         set_playing(False)
-        run_model_action(lambda: model_ref.current.set_playing(False)) if not model_ref.current._extensions.get('realtime') else None
-        with step_lock:
-            fresh_model = PopulationModel(seed=DEFAULT_SEED)
-            model_ref.current = fresh_model
-            set_model(fresh_model)
-            set_selected_run_id(fresh_model.run_id)
+        if mode_ref.current == "experiment" and not model_ref.current._extensions.get("realtime"):
+            run_model_action(lambda: model_ref.current.set_playing(False))
+
+    def switch_model(loaded, target_mode):
+        mode_ref.current = target_mode
+        set_mode(target_mode)
+        set_admin_enabled(False)
+        set_live_notice("")
+        model_ref.current = loaded
+        set_model(loaded)
+        set_selected_run_id(loaded.run_id)
         set_reset_generation(lambda g: g + 1)
         force_update()
+
+    def handle_reset():
+        with step_lock:
+            stop_experiment()
+            try:
+                fresh_model = PopulationModel(seed=DEFAULT_SEED, database=RUN_DATABASE)
+                switch_model(fresh_model, "experiment")
+            except Exception as error:
+                set_persistence_notice(str(error))
+
+    def handle_live():
+        with step_lock:
+            try:
+                pointer = live_pointer(RUN_DATABASE)
+                if not pointer:
+                    set_persistence_notice("The Living World service has not initialized a live run.")
+                    return
+                loaded = PopulationModel(database=RUN_DATABASE, run_id=pointer[0])
+                if not loaded._extensions.get("realtime"):
+                    raise ValueError("Live pointer does not identify a real-time run.")
+                stop_experiment()
+                switch_model(loaded, "live")
+            except Exception as error:
+                set_persistence_notice(str(error))
 
     def handle_load_run(run_id: str):
         if not run_id:
             return
-        playing_ref.current = False
-        set_playing(False)
-        run_model_action(lambda: model_ref.current.set_playing(False)) if not model_ref.current._extensions.get('realtime') else None
         with step_lock:
-            loaded_model = PopulationModel(seed=DEFAULT_SEED, run_id=run_id)
-            model_ref.current = loaded_model
-            set_model(loaded_model)
-            set_selected_run_id(loaded_model.run_id)
-        set_reset_generation(lambda g: g + 1)
-        force_update()
+            try:
+                pointer = live_pointer(RUN_DATABASE)
+                loaded = PopulationModel(seed=DEFAULT_SEED, database=RUN_DATABASE, run_id=run_id)
+                stop_experiment()
+                target = ("live" if pointer and pointer[0] == run_id else "history") if loaded._extensions.get("realtime") else "experiment"
+                switch_model(loaded, target)
+            except Exception as error:
+                set_persistence_notice(str(error))
 
     def set_current_page(target_page: str):
+        set_admin_enabled(False)
         set_nav_state(lambda prev: (target_page, prev[1]))
 
     def set_selected_citizen_id(cid: str | None):
@@ -2986,6 +3202,7 @@ def Page():
         set_nav_state(("Citizen Registry", character_id))
 
     def handle_edit_citizen(character_id: str):
+        set_admin_enabled(False)
         set_nav_state(("Population Editor", character_id))
 
     audit_summary = solara.use_memo(
@@ -3023,9 +3240,10 @@ def Page():
                     ),
                 )
 
-            if model._extensions.get('realtime'):
-                solara.Markdown('**Live world · 1 real minute = 1 game minute.** Continues while closed. Play, pause and fast-forward apply only to experimental runs.')
-            ToolbarClockStrip(model, playing)
+            ToolbarClockStrip(model, playing, mode)
+            with solara.Div(classes=["obs-sim-btn-group"]):
+                solara.Button("Live World", color="primary", outlined=mode != "live", on_click=handle_live)
+                solara.Button("New Experiment", outlined=True, on_click=handle_reset)
 
             with solara.Div(classes=["obs-toolbar-controls"]):
                 with solara.Div(classes=["obs-sim-btn-group"]):
@@ -3033,20 +3251,14 @@ def Page():
                         label="❚❚ Pause" if playing else "▶ Play",
                         color="primary",
                         on_click=handle_toggle_play,
-                        disabled=bool(model._extensions.get("realtime")) or not getattr(model, "running", True),
+                        disabled=mode != "experiment" or admin_enabled or not getattr(model, "running", True),
                         classes=["obs-ctrl-btn"],
                     )
                     solara.Button(
                         label="⏭ Step",
                         outlined=True,
                         on_click=handle_step,
-                        disabled=bool(model._extensions.get("realtime")) or playing or not getattr(model, "running", True),
-                        classes=["obs-ctrl-btn"],
-                    )
-                    solara.Button(
-                        label="↺ New Run",
-                        outlined=True,
-                        on_click=handle_reset,
+                        disabled=mode != "experiment" or admin_enabled or playing or not getattr(model, "running", True),
                         classes=["obs-ctrl-btn"],
                     )
 
@@ -3064,6 +3276,7 @@ def Page():
                             label=label,
                             text=not is_speed,
                             on_click=lambda interval=ms: set_play_interval_ms(interval),
+                            disabled=mode != "experiment" or admin_enabled,
                             classes=btn_classes,
                         )
 
@@ -3093,13 +3306,25 @@ def Page():
                                 "Data Integrity": f"{audit_summary['actionable_citizens']}",
                                 "Population Editor": f"{staged_count}",
                             }
-                            for page_title, icon in NAV_PAGES:
+                            nav_badges.update({"Citizen Intelligence": str(living_count), "Activity Timeline": str(len(model._extensions.get("events", []))), "Environment": ""})
+                            groups = {
+                                "World Overview": "World monitoring", "Activity Timeline": "World monitoring", "Environment": "World monitoring",
+                                "Citizen Registry": "Citizen intelligence", "Citizen Intelligence": "Citizen intelligence",
+                                "Living World Engine": "Society and economy", "Entertainment & Fame": "Society and economy",
+                                "Population Management": "Administration and diagnostics", "Population Editor": "Administration and diagnostics", "Data Integrity": "Administration and diagnostics", "Systems Diagnostics": "Administration and diagnostics",
+                            }
+                            ordered = sorted(NAV_PAGES, key=lambda item: list(dict.fromkeys(groups.values())).index(groups[item[0]]))
+                            last_group = None
+                            for page_title, icon in ordered:
+                                if groups[page_title] != last_group:
+                                    last_group = groups[page_title]
+                                    solara.HTML(tag="div", unsafe_innerHTML=f'<div class="obs-nav-section-label">{html.escape(last_group)}</div>')
                                 active = current_page == page_title
                                 nav_cls = ["obs-nav-btn"]
                                 if active:
                                     nav_cls.append("obs-nav-btn-active")
                                 solara.Button(
-                                    label=f"{icon}  {page_title}  ({nav_badges[page_title]})",
+                                    label=f"{icon}  {page_title}" + (f" ({nav_badges[page_title]})" if nav_badges[page_title] else ""),
                                     text=True,
                                     on_click=lambda target=page_title: set_current_page(
                                         target
@@ -3110,9 +3335,21 @@ def Page():
                     SidebarTelemetryFooter(model, play_interval_ms)
 
             with solara.Div(classes=["obs-main"]):
+                if mode == "live":
+                    solara.Info(f"LIVE WORLD | Revision {model._revision} | API advances the clock; this view follows saved snapshots every 5 seconds.")
+                elif mode == "history":
+                    solara.Info("HISTORICAL LIVE RUN | Read-only snapshot. Select Live World to follow the current run.")
+                else:
+                    solara.Info(f"EXPERIMENT | {model.run_name} | Manual clock and run-scoped state. Shared registry writes are disabled unless explicitly enabled below.")
+                if live_notice:
+                    solara.Warning(live_notice)
                 if persistence_notice:
                     solara.Warning(persistence_notice)
-                with solara.Div().key(f"route-{current_page}"):
+                if current_page in ("Population Management", "Population Editor") and mode == "experiment" and not playing:
+                    solara.Checkbox(label="Enable shared registry administration (changes affect all runs)", value=admin_enabled, on_value=set_admin_enabled)
+                    if admin_enabled:
+                        solara.Warning("Administration is not isolated: commits change the authoritative database or shared staging file. Playback is disabled while enabled.")
+                with solara.Div().key(f"route-{mode}-{current_page}-{model.run_id}"):
                     if current_page == "World Overview":
                         WorldOverview(model, is_dark=is_dark)
                     elif current_page == "Living World Engine":
@@ -3128,8 +3365,14 @@ def Page():
                             model,
                             on_inspect_citizen=handle_inspect_from_integrity,
                         )
+                    elif current_page == "Citizen Intelligence":
+                        CitizenIntelligence(model, handle_inspect_from_integrity)
+                    elif current_page == "Activity Timeline":
+                        ActivityTimeline(model)
+                    elif current_page == "Environment":
+                        EnvironmentOverview(model)
                     elif current_page == "Population Management":
-                        PopulationManagement(model)
+                        PopulationManagement(model, allow_shared_writes=mode == "experiment" and admin_enabled and not playing)
                     elif current_page == "Systems Diagnostics":
                         SystemsDiagnostics(model)
                     elif current_page == "Citizen Registry":
@@ -3146,6 +3389,8 @@ def Page():
                             on_edit_citizen=handle_edit_citizen,
                             revision=override_revision,
                         )
+                    elif current_page == "Population Editor" and not (mode == "experiment" and admin_enabled and not playing):
+                        solara.Info("The editor stages and commits shared canonical data. Open a paused experiment and explicitly enable shared registry administration to use it.")
                     elif current_page == "Population Editor":
                         PopulationEditor(
                             model,

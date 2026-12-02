@@ -225,7 +225,7 @@ class EntertainmentEcosystemTests(unittest.TestCase):
         self.assertEqual(active_agencies[0]["orgId"], "ORG_SECOND_ACT")
 
     def test_living_world_api_exposes_fame_and_entertainment_lifecycle_routes(self) -> None:
-        server = create_server(0, self.db_path, self.characters)
+        server = create_server(0, self.db_path, self.characters, start_realtime=False)
         port = server.server_port
         thread = threading.Thread(target=server.serve_forever, daemon=True)
         thread.start()

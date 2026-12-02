@@ -69,6 +69,9 @@ class LivingWorldServer(ThreadingHTTPServer):
     def server_close(self):
         if hasattr(self, 'realtime_stop'):
             self.realtime_stop.set()
+        worker = getattr(self, 'realtime_thread', None)
+        if worker is not None and worker is not threading.current_thread():
+            worker.join()
         super().server_close()
 
 
@@ -278,10 +281,8 @@ class LivingWorldHandler(BaseHTTPRequestHandler):
                     if operation=='population/summary':
                         self._send(200,{'runId':run_id,**model.population_summary()});return
                     if operation=='social/feed':
-                        prev_len = len(model._extensions.get('social_feed') or [])
+                        # Preview missing feed slots in memory only; GET never commits a revision.
                         posts = social_feed.sync_autonomous_posts(model)
-                        if len(posts) != prev_len:
-                            model.save()
                         realm_filter = (query.get('realm') or [''])[0].strip().lower()
                         if realm_filter:
                             posts = [p for p in posts if str(p.get('realm','')).lower() == realm_filter]
@@ -310,8 +311,6 @@ class LivingWorldHandler(BaseHTTPRequestHandler):
                         if model._extensions.get('realtime'):
                             raise ValueError('The live world follows real time. Use an experimental run for manual stepping.')
                         model.advance_steps(body.get('steps',1))
-                        social_feed.sync_autonomous_posts(model)
-                        model.save()
                         self._send(200,{'runId':run_id,'revision':model._revision,'clock':model.world_clock.to_state(),'date':model.current_world_date()});return
                     if operation=='social/like':
                         post = social_feed.toggle_like(model, str(body.get('postId') or ''))
@@ -439,7 +438,7 @@ class LivingWorldHandler(BaseHTTPRequestHandler):
         except Exception as exc: self._send(500,{'error':str(exc)})
 
 
-def create_server(port=5010,database=DATABASE,characters=None):
+def create_server(port=5010,database=DATABASE,characters=None, *, start_realtime=True):
     from living_world import DEFAULT_CALENDAR_CONFIG
     from paths import SOURCE_DATABASE
     if characters is None and not SOURCE_DATABASE.is_file():
@@ -463,7 +462,8 @@ def create_server(port=5010,database=DATABASE,characters=None):
         with server._locks_guard: return server._locks.setdefault(run_id,threading.RLock())
     server.run_lock=lock
     server.clock_lock=threading.RLock()
-    realtime_world.start_worker(server)
+    if start_realtime:
+        realtime_world.start_worker(server)
     return server
 
 
@@ -475,6 +475,9 @@ def main():
     args=parser.parse_args()
     server=create_server(args.legacy_port if args.legacy_port is not None else args.port,args.database)
     print(f'[LivingWorld] listening on http://127.0.0.1:{server.server_port}',flush=True)
-    server.serve_forever()
+    try:
+        server.serve_forever()
+    finally:
+        server.server_close()
 
 if __name__=='__main__': main()

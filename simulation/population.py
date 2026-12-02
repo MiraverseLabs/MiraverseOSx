@@ -504,6 +504,7 @@ class Citizen(mesa.Agent):
 
     def runtime_state(self) -> dict:
         fields = (
+            "realm",  # Current realm is run-scoped; home realm remains canonical.
             "energy",
             "hunger",
             "social_need",
@@ -1353,6 +1354,9 @@ class PopulationModel(mesa.Model):
         try:
             for _ in range(steps):
                 self.step()
+            # Include autonomous feed updates in the same atomic snapshot as the batch.
+            import social_feed
+            social_feed.sync_autonomous_posts(self)
         finally:
             self._defer_persistence = False
         self.save()

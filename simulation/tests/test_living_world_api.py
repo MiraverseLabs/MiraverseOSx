@@ -36,7 +36,7 @@ class LivingWorldApiTests(unittest.TestCase):
         self.source_patch = patch('entertainment.SOURCE_DATABASE', source)
         self.source_patch.start()
         self.addCleanup(self.source_patch.stop)
-        self.server = create_server(0, self.database, _citizens())
+        self.server = create_server(0, self.database, _citizens(), start_realtime=False)
         self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
         self.thread.start()
         self.base = f'http://127.0.0.1:{self.server.server_port}'
@@ -83,6 +83,9 @@ class LivingWorldApiTests(unittest.TestCase):
         schedules=self.get('schedules')['schedules']
         self.assertEqual(len(schedules),len(_citizens()))
         self.assertTrue(all(s['minuteOfDay']==60 for s in schedules))
+        self.get('social/feed')
+        _, after_feed = self.request('/runs/'+self.run_id)
+        self.assertEqual(after_feed['run']['revision'], after['run']['revision'])
 
     def test_services_share_citizen_balances_ledger_and_graph_and_survive_simulator_saves(self):
         account=self.get('finances')['accounts']['TEST-ADA']
@@ -220,7 +223,7 @@ class LivingWorldApiTests(unittest.TestCase):
         state['tracks'] = [{'trackId': 'legacy-track', 'artistId': 'legacy-artist'}]
         run_id = store.create_run('Legacy run', state)
         before = store.load_run(run_id)
-        server = create_server(0, database, _citizens())
+        server = create_server(0, database, _citizens(), start_realtime=False)
         try:
             with closing(sqlite3.connect(database)) as conn:
                 self.assertEqual(conn.execute('SELECT COUNT(*) FROM EntertainmentRights WHERE RunId = ?', (run_id,)).fetchone()[0], 1)

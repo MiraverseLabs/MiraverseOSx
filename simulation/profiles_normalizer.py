@@ -764,7 +764,16 @@ def _classify_character(
         + institutional_roles
         + institutions
     ).lower()
-    status_texts = " | ".join(st.lower() for _, st in statuses)
+    # Case and medical records describe a specific narrative context,
+    # not the baseline eligibility of an existing canonical citizen.
+    status_texts = " | ".join(
+        st.lower() for collection, st in statuses
+        if not (
+            canonical_kind.lower() == "person"
+            and canonical_status.lower() == "existing"
+            and collection in INVESTIGATION_COLLECTIONS
+        )
+    )
 
     # 1. Player Character
     if "primarySeedAgent" in collections_present:

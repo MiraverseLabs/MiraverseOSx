@@ -1884,15 +1884,17 @@ class DynamicPopulationManager:
                     visitor.realm = new_realm
                     visitor.current_location = model.resolve_location(new_realm, new_realm)
                     migrated = 1
-                    with closing(sqlite3.connect(db_path)) as conn:
-                        if conn.execute(
-                            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='GeneratedCitizens'"
-                        ).fetchone():
-                            conn.execute(
-                                "UPDATE GeneratedCitizens SET CurrentRealm = ?, UpdatedAt = ? WHERE CharacterId = ?",
-                                (new_realm, _now_iso(), visitor.character_id),
-                            )
-                            conn.commit()
+                    # Experimental movement belongs to its run snapshot, not the shared roster.
+                    if getattr(model, "_extensions", {}).get("realtime"):
+                        with closing(sqlite3.connect(db_path)) as conn:
+                            if conn.execute(
+                                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='GeneratedCitizens'"
+                            ).fetchone():
+                                conn.execute(
+                                    "UPDATE GeneratedCitizens SET CurrentRealm = ?, UpdatedAt = ? WHERE CharacterId = ?",
+                                    (new_realm, _now_iso(), visitor.character_id),
+                                )
+                                conn.commit()
         return {"migrated": migrated, "abstractUpdated": True}
 
     @classmethod
