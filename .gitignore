@@ -65,6 +65,8 @@ MiraverseOSx/
 
 # Simulation runtime and test output
 /.venv/
+/.venv-tts/
+/assets/mai-voice/cache/
 /simulation/**/__pycache__/
 /simulation/output/
 /simulation/state/

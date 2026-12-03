@@ -13,7 +13,7 @@ namespace MiraverseOSx;
 /// Localhost-only reverse proxy for the MAI Local TTS Python service (127.0.0.1:5015).
 /// Keeps speech synthesis completely decoupled from the Mesa simulation tick.
 /// </summary>
-internal sealed class MaiTtsProxyApi
+internal sealed class MaiTtsProxyApi : IDisposable
 {
     private const int DefaultPort = 5015;
     private static readonly HttpClient ProxyClient = new() { Timeout = TimeSpan.FromMinutes(3) };
@@ -45,8 +45,12 @@ internal sealed class MaiTtsProxyApi
             string scriptPath = Path.Combine(_repoRoot, "mai_tts", "server.py");
             if (!File.Exists(scriptPath)) return;
 
+            string speechPython = Path.Combine(_repoRoot, ".venv-tts", "Scripts", "python.exe");
             string venvPython = Path.Combine(_repoRoot, ".venv", "Scripts", "python.exe");
-            string pythonExe = File.Exists(venvPython) ? venvPython : "python";
+            string? configuredPython = Environment.GetEnvironmentVariable("MIRAVERSE_MAI_TTS_PYTHON");
+            string pythonExe = !string.IsNullOrWhiteSpace(configuredPython) ? configuredPython
+                : File.Exists(speechPython) ? speechPython
+                : File.Exists(venvPython) ? venvPython : "python";
 
             try
             {
@@ -142,6 +146,26 @@ internal sealed class MaiTtsProxyApi
         {
             await WorldSaveApi.Reply(response, 500, new { ok = false, error = ex.Message });
             return true;
+        }
+    }
+
+    public void Dispose()
+    {
+        lock (_launchLock)
+        {
+            try
+            {
+                if (_serviceProcess != null && !_serviceProcess.HasExited)
+                {
+                    _serviceProcess.Kill(entireProcessTree: true);
+                    _serviceProcess.WaitForExit(5000);
+                }
+            }
+            finally
+            {
+                _serviceProcess?.Dispose();
+                _serviceProcess = null;
+            }
         }
     }
 }

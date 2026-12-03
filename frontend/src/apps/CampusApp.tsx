@@ -120,6 +120,20 @@ export default function CampusApp() {
                       const program = school.degrees.find(d => d.id === admission?.declaredProgramId);
                       return (
                         <article key={school.id}>
+                          <img
+                            src={school.campusMapImage}
+                            alt={`Aerial campus map of ${school.name}`}
+                            loading="lazy"
+                            decoding="async"
+                            style={{
+                              display: 'block',
+                              width: '100%',
+                              aspectRatio: '16 / 9',
+                              objectFit: 'cover',
+                              borderRadius: 6,
+                              marginBottom: 10,
+                            }}
+                          />
                           <span className="academic-eyebrow">{school.domain} · {school.established}</span>
                           <h3>{school.name}</h3>
                           {admitted && admission ? (

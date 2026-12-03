@@ -1,3 +1,5 @@
+import * as dgaStore from '../lib/dga-store';
+import { resolveDGAAuthority } from '../lib/dga-permissions';
 /**
  * TRACE & DGAOS Durable Persistence Store
  * Provides persistent IndexedDB & localStorage backing for:
@@ -379,8 +381,7 @@ class TraceDurableStore {
     }
 
     // Resolve from the submitted examination, never from a selected or guessed docket.
-    const { initDGAStore, getDGAState, attachTraceResultToDgaCase } = await import('../lib/dga-store');
-    const { resolveDGAAuthority } = await import('../lib/dga-permissions');
+    const { initDGAStore, getDGAState, attachTraceResultToDgaCase } = dgaStore;
     await initDGAStore();
     if (!resolveDGAAuthority({ profile: getDGAState().profile }).canTransmitTraceFindings) throw new Error('TRACE release authority is required.');
     const matches = getDGAState().cases.flatMap(c => c.forensicRequests

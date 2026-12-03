@@ -173,10 +173,14 @@
   align-self: center;
 }
 
-.vn-page .edu-campus-scene svg {
+.vn-page .edu-campus-scene svg,
+.vn-page .edu-campus-scene img {
   display: block;
   width: 100%;
   height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: 6px;
 }
 
 .vn-page .edu-campus-scene figcaption {

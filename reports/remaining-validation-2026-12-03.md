@@ -1,5 +1,9 @@
 # Remaining validation — 2026-12-03
 
+Latest follow-up: [MAI speech and runtime warnings](runtime-readiness-2026-12-03.md)
+records working local GPU speech, resolved import/budget and localhost cookie
+warnings, and the user's instruction to keep paid cloud calls disabled.
+
 This follow-up supersedes the untested items in the earlier stability report.
 
 ## Native Photino window

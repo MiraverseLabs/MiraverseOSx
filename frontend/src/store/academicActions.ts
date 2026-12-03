@@ -1,3 +1,4 @@
+import * as commsModule from './useCommsStore';
 import type { OSStoreState } from './useOSStore';
 import { resolveAuraActor } from '../integration/auraPermissions';
 import {
@@ -69,7 +70,7 @@ async function deliverAcademicMail(payload: {
   folder?: 'inbox';
 }) {
   try {
-    const { useCommsStore } = await import('./useCommsStore');
+    const { useCommsStore } = commsModule;
     const deliver = useCommsStore.getState()?.deliverInstitutionalEmail;
     if (typeof deliver !== 'function') return;
     deliver({

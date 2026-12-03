@@ -1,3 +1,4 @@
+import * as commsModule from './useCommsStore';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import {
@@ -34,7 +35,7 @@ interface MedicalStoreState {
 
 async function sendMedicalEmail(payload: { id: string; subject: string; body: string; sender?: string; senderAddress?: string }) {
   try {
-    const { useCommsStore } = await import('./useCommsStore');
+    const { useCommsStore } = commsModule;
     const deliver = useCommsStore.getState()?.deliverInstitutionalEmail;
     if (typeof deliver !== 'function') return;
     deliver({

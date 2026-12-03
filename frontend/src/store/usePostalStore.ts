@@ -1,3 +1,4 @@
+import * as commsModule from './useCommsStore';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { grantOSPlayerRewards } from '../integration/osHost';
@@ -49,7 +50,7 @@ interface PostalStoreState {
 
 async function notifyAureMailDelivery(shipment: PostalShipment, heading: string, body: string) {
   try {
-    const { useCommsStore } = await import('./useCommsStore');
+    const { useCommsStore } = commsModule;
     const deliver = useCommsStore.getState()?.deliverInstitutionalEmail;
     if (typeof deliver !== 'function') return;
     deliver({

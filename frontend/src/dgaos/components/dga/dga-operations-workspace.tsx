@@ -7,7 +7,7 @@ import {
   operationsOf,
   type OperationsCommand,
 } from "@/lib/operations";
-import { runOperationsCommand } from "@/lib/dga-store";
+import { runOperationsCommand, getDGAState } from "@/lib/dga-store";
 import { sendDgaCaseToTrace } from "@/lib/dga-trace-bridge";
 
 import {
@@ -156,7 +156,6 @@ export function DgaOperationsWorkspace({
     if (!call) return;
     await askEmergencyCaller(call.id, text, authority);
     setMessage("");
-    const { getDGAState } = await import("@/lib/dga-store");
     const last = operationsOf(getDGAState())
       .calls.find((x) => x.id === call.id)
       ?.transcript.at(-1);

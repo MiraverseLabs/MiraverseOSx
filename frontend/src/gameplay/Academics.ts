@@ -66,6 +66,7 @@ export interface AcademicInstitution {
   tagline: string;
   description: string;
   campus: string;
+  campusMapImage: string;
   admissionsNote: string;
   faculty: string[];
   facultyDirectory: FacultyMember[];
@@ -95,6 +96,7 @@ export const INSTITUTIONS: AcademicInstitution[] = [
       'Aureline’s premier technical academy of cybernetics, signal systems, and computational spellcraft. Formerly Cyacademy, Cyberium carries its laboratory traditions into a new academic era.',
     campus:
       'The Academic Quadrangle connects Compiler Lab 4, the Signal Observatory, the Diagnostics Foundry, and Vector residential halls.',
+    campusMapImage: '/media/maps/campus-cyberium.jpg',
     admissionsNote:
       'Open merit admission for all verified MAID citizens. Admitted scholars receive a Cyberium Student ID, Compiler Lab 4 access, and #cyacademy-core channel credentials.',
     faculty: [
@@ -287,6 +289,7 @@ export const INSTITUTIONS: AcademicInstitution[] = [
       'An open collegiate community in Dawnson, a college town within Aureline, studying Meridion’s civic life, living environments, and arcane traditions through careful inquiry, archival stewardship, and public service.',
     campus:
       'Set in Dawnson, a college town within Aureline, Dawn Court brings together the Concord Reading Hall, the Aether Conservatory, the Botanical Cloister, and the School of Arcane Humanities.',
+    campusMapImage: '/media/maps/campus-dawn.jpg',
     admissionsNote:
       'Dawn University in Dawnson welcomes lifelong learners and dual-enrolled scholars. Admitted students gain access to Dawn Court reading collections, advising, and #dawn-common-room.',
     faculty: [
@@ -465,6 +468,7 @@ export const INSTITUTIONS: AcademicInstitution[] = [
       'The preeminent royal educational institution uniting heirs, envoys, and distinguished scholars across all eight realms. Regent Hall offers rigorous instruction in sovereign leadership, eight-realm diplomacy, and the exclusive Empress Track.',
     campus:
       'Crown Terrace encompasses the Sovereign Hall, the Eight-Realms Rotunda, the Empress Study Cloister, and Royal Residential Courts.',
+    campusMapImage: '/media/maps/campus-regent.jpg',
     admissionsNote:
       'Regent Hall admits verified MAID scholars pursuing royal education across all eight realms, including candidates for the exclusive Empress Track. Admitted scholars receive a Regent Hall Crest ID and #regent-hall-commons access.',
     faculty: [

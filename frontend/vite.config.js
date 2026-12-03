@@ -12,6 +12,17 @@ const wallpaperAssets = wallpapers.filter(item => item.url.startsWith('/')).map(
 
 export default defineConfig({
   plugins: [react(), {
+    name: 'miraverse-js-budgets',
+    apply: 'build',
+    generateBundle(_options, bundle) {
+      for (const item of Object.values(bundle)) {
+        if (item.type !== 'chunk') continue;
+        const budgetKb = item.fileName.includes('/phaser-runtime-') ? 1800 : 1200;
+        const sizeKb = Buffer.byteLength(item.code, 'utf8') / 1000;
+        if (sizeKb > budgetKb) this.error(`${item.fileName}: ${sizeKb.toFixed(1)} kB exceeds its ${budgetKb} kB JavaScript budget.`);
+      }
+    },
+  }, {
     name: 'miraverse-offline-shell',
     apply: 'build',
     enforce: 'post',
@@ -43,17 +54,27 @@ export default defineConfig({
   build: {
     outDir: '../wwwroot',
     emptyOutDir: true,
-    chunkSizeWarningLimit: 1200,
+    // Phaser ships as a prebundled runtime (~1.7 MB); application chunks retain
+    // a tighter 1.2 MB budget in the size audit below.
+    chunkSizeWarningLimit: 1800,
     rollupOptions: {
       output: {
         manualChunks(id) {
+          if (id.includes('/src/game-content/species/') && id.endsWith('.json')) return 'species-data';
+          if (id.includes('/src/game-content/characters/people/') && id.endsWith('.json')) {
+            return `character-${id.split('/people/')[1].split('/')[0]}`;
+          }
           if (id.includes('node_modules')) {
+            if (id.includes('/phaser/')) return 'phaser-runtime';
             if (id.includes('framer-motion')) {
               return 'framer-motion';
             }
             if (id.includes('lucide-react')) {
               return 'lucide-icons';
             }
+            if (/\/(?:@tiptap|prosemirror-[^/]+)\//.test(id)) return 'editor-runtime';
+            if (/\/(?:recharts|d3-[^/]+)\//.test(id)) return 'charts-runtime';
+            return 'vendor-runtime';
           }
         },
       },

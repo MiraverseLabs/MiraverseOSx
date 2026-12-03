@@ -336,6 +336,7 @@ namespace MiraverseOSx
 
         private static void StopLocalWebServer()
         {
+            try { _maiTtsApi?.Dispose(); } catch { }
             try
             {
                 if (_livingWorldProcess != null && !_livingWorldProcess.HasExited) _livingWorldProcess.Kill(entireProcessTree: true);

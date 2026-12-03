@@ -23,7 +23,9 @@ if ($existing) {
 # Scope Solara's watcher to the simulation source instead of the whole repository.
 Push-Location (Join-Path $gameRoot 'simulation')
 try {
-    & $pythonPath -m solara run dashboard.py --host 127.0.0.1 --port 8768 --no-open --no-check-version
+    # Solara recognizes localhost as a secure local cookie origin. Stay on
+    # loopback while avoiding its HTTP/IP-address SameSite fallback warning.
+    & $pythonPath -m solara run dashboard.py --host localhost --port 8768 --no-open --no-check-version
     exit $LASTEXITCODE
 } finally {
     Pop-Location

@@ -1,0 +1,1486 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>
+    try {
+      var s = localStorage.getItem("meridion-color-scheme");
+      document.querySelector('meta[name="color-scheme"]').content = (s === "light" || s === "dark") ? s : "light dark";
+    } catch (e) {}
+  </script>
+  <title>MERIDION — Unified World Bible &amp; Technical Encyclopedia (MiraverseOSx)</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: light-dark(#F7F4EE, #0E111A);
+      --bg-elev: light-dark(#FFFFFF, #161B29);
+      --bg-subtle: light-dark(#EFEAE0, #1D2436);
+      --bg-accent: light-dark(#E7ECF3, #232A40);
+      --border: light-dark(#D6CEC0, #2E364D);
+      --text: light-dark(#1D2230, #EAECEF);
+      --text-muted: light-dark(#525B70, #A4AEBF);
+      --accent: light-dark(#4B3F8A, #B7A7F5);
+      --accent-strong: light-dark(#233B54, #E0C17A);
+      --gold: light-dark(#9A7428, #D9B66C);
+      --ok-bg: light-dark(#E3F4EA, #163326);
+      --ok-fg: light-dark(#17633B, #7EE2A8);
+      --warn-bg: light-dark(#FDF2DB, #382B14);
+      --warn-fg: light-dark(#8A5A00, #F5C96B);
+      --shadow: light-dark(0 6px 24px rgba(29, 34, 48, 0.08), 0 8px 28px rgba(0, 0, 0, 0.45));
+      --serif: Georgia, "Iowan Old Style", "Palatino Linotype", "Book Antiqua", serif;
+      --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      --mono: ui-monospace, "Cascadia Code", "SFMono-Regular", Consolas, monospace;
+      --radius: 12px;
+      --sidebar-w: 295px;
+    }
+    :root:has(> head > meta[name="color-scheme"][content="dark"]) {
+      color-scheme: dark;
+    }
+    :root:has(> head > meta[name="color-scheme"][content="light"]) {
+      color-scheme: light;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font: 16px/1.68 var(--sans);
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: var(--accent); text-underline-offset: 3px; }
+    a:hover { color: var(--accent-strong); }
+    code {
+      font-family: var(--mono);
+      font-size: 0.87em;
+      background: var(--bg-subtle);
+      padding: 0.12em 0.38em;
+      border-radius: 5px;
+      border: 1px solid var(--border);
+    }
+    h1, h2, h3, h4 {
+      font-family: var(--serif);
+      line-height: 1.22;
+      font-weight: 600;
+      color: var(--text);
+      margin-top: 0;
+    }
+
+    /* Skip link */
+    .skip-link {
+      position: absolute;
+      inset-block-start: -48px;
+      inset-inline-start: 16px;
+      z-index: 200;
+      background: var(--accent);
+      color: #fff;
+      padding: 8px 14px;
+      border-radius: 6px;
+      text-decoration: none;
+    }
+    .skip-link:focus { inset-block-start: 12px; }
+
+    /* Layout shell */
+    .shell {
+      display: grid;
+      grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
+      min-height: 100vh;
+    }
+    @media (max-width: 980px) {
+      .shell { grid-template-columns: 1fr; }
+    }
+
+    /* Sidebar */
+    .sidebar {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+      background: var(--bg-elev);
+      border-inline-end: 1px solid var(--border);
+      padding: 20px 16px 40px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    @media (max-width: 980px) {
+      .sidebar {
+        position: static;
+        height: auto;
+        border-inline-end: none;
+        border-block-end: 1px solid var(--border);
+      }
+    }
+    .brand {
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .brand-eyebrow {
+      font-size: 11px;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--gold);
+      font-weight: 700;
+    }
+    .brand-title {
+      font-family: var(--serif);
+      font-size: 24px;
+      margin: 4px 0 2px;
+      letter-spacing: 0.04em;
+    }
+    .brand-sub {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      margin: 0;
+    }
+
+    .search-box {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .search-box input {
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font: inherit;
+      font-size: 14px;
+    }
+    .search-meta {
+      font-size: 12px;
+      color: var(--text-muted);
+      min-height: 18px;
+    }
+
+    .toolbar-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 11px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg-subtle);
+      color: var(--text);
+      font: 500 13px/1.2 var(--sans);
+      cursor: pointer;
+      text-decoration: none;
+    }
+    .btn:hover {
+      border-color: var(--accent);
+      background: var(--bg-accent);
+    }
+
+    /* Two-state dark-mode-toggle label visibility (CSS-driven, zero FOUC) */
+    .theme-btn .label-light { display: none; }
+    .theme-btn .label-dark { display: inline; }
+    @media (prefers-color-scheme: dark) {
+      :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .theme-btn .label-light { display: inline; }
+      :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .theme-btn .label-dark { display: none; }
+    }
+    :root:has(> head > meta[name="color-scheme"][content="dark"]) .theme-btn .label-light { display: inline; }
+    :root:has(> head > meta[name="color-scheme"][content="dark"]) .theme-btn .label-dark { display: none; }
+
+    .toc-group {
+      margin-top: 6px;
+    }
+    .toc-book {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: var(--gold);
+      font-weight: 700;
+      margin: 12px 0 6px 6px;
+    }
+    .toc-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .toc-list a {
+      display: block;
+      padding: 5px 8px;
+      border-radius: 6px;
+      text-decoration: none;
+      color: var(--text-muted);
+      font-size: 13.5px;
+      line-height: 1.35;
+    }
+    .toc-list a:hover, .toc-list a.active {
+      background: var(--bg-accent);
+      color: var(--text);
+    }
+
+    /* Main content */
+    main {
+      max-width: 1020px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 32px clamp(18px, 4vw, 48px) 80px;
+    }
+
+    /* Hero banner */
+    .hero {
+      background: linear-gradient(135deg, light-dark(#233B54, #1C2036), light-dark(#4B3F8A, #2D264B));
+      color: #F7F4EE;
+      border-radius: 16px;
+      padding: clamp(26px, 4vw, 46px);
+      box-shadow: var(--shadow);
+      margin-bottom: 32px;
+      position: relative;
+      overflow: hidden;
+    }
+    .hero h1 {
+      color: #FFFFFF;
+      font-size: clamp(32px, 5vw, 52px);
+      margin: 8px 0 10px;
+      letter-spacing: 0.04em;
+    }
+    .hero .eyebrow {
+      font-size: 12px;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: #E7D29B;
+      font-weight: 600;
+    }
+    .hero p {
+      max-width: 68ch;
+      color: #E7E8F2;
+      margin: 0 0 18px;
+      font-size: 16.5px;
+    }
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 10px;
+      margin-top: 20px;
+    }
+    .stat-card {
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+    .stat-num {
+      font-family: var(--serif);
+      font-size: 24px;
+      font-weight: 700;
+      color: #F6E2AE;
+      line-height: 1.1;
+    }
+    .stat-lbl {
+      font-size: 12px;
+      color: #DCE1F0;
+      margin-top: 3px;
+    }
+
+    /* Book headers & Chapters */
+    .book-banner {
+      margin: 46px 0 22px;
+      padding: 14px 20px;
+      border-inline-start: 4px solid var(--gold);
+      background: var(--bg-subtle);
+      border-radius: 0 10px 10px 0;
+    }
+    .book-banner .eyebrow {
+      font-size: 11px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--gold);
+      font-weight: 700;
+    }
+    .book-banner h2 {
+      margin: 4px 0 0;
+      font-size: clamp(24px, 3vw, 30px);
+    }
+
+    section.chapter {
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: clamp(20px, 3vw, 32px);
+      margin-bottom: 24px;
+      box-shadow: var(--shadow);
+      scroll-margin-top: 20px;
+    }
+    section.chapter > h3 {
+      font-size: clamp(21px, 2.5vw, 27px);
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 16px;
+      color: var(--accent-strong);
+    }
+    section.chapter h4 {
+      font-size: 18px;
+      margin: 22px 0 8px;
+      color: var(--text);
+    }
+    .lead {
+      font-size: 17px;
+      color: var(--text-muted);
+      margin-top: 0;
+    }
+
+    /* Cards & Callouts */
+    .card-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 14px;
+      margin: 16px 0;
+    }
+    .card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+    }
+    .card h4, .card strong.card-title {
+      display: block;
+      font-family: var(--serif);
+      font-size: 16.5px;
+      margin: 0 0 6px;
+      color: var(--accent-strong);
+    }
+    .card p { margin: 0 0 8px; font-size: 14.5px; }
+    .card p:last-child { margin-bottom: 0; }
+
+    .callout {
+      background: var(--bg-accent);
+      border-inline-start: 4px solid var(--accent);
+      border-radius: 0 8px 8px 0;
+      padding: 14px 18px;
+      margin: 16px 0;
+      font-size: 15px;
+    }
+    .creed {
+      font-family: var(--serif);
+      font-style: italic;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 18px;
+      margin: 10px 0;
+      white-space: pre-line;
+    }
+
+    /* Media gallery cards */
+    .media-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 16px;
+      margin: 18px 0;
+    }
+    .media-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .media-card img {
+      width: 100%;
+      height: 190px;
+      object-fit: cover;
+      display: block;
+      cursor: zoom-in;
+      background: var(--bg-subtle);
+    }
+    .media-card .media-body {
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 14px;
+    }
+
+    /* Badges & Swatches */
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+    }
+    .badge.ok { background: var(--ok-bg); color: var(--ok-fg); border-color: transparent; }
+    .badge.warn { background: var(--warn-bg); color: var(--warn-fg); border-color: transparent; }
+    .swatch {
+      display: inline-block;
+      width: 13px;
+      height: 13px;
+      border-radius: 3px;
+      background: var(--sw);
+      border: 1px solid rgba(128,128,128,0.4);
+      vertical-align: -2px;
+      margin-inline-end: 7px;
+    }
+    .palette-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 10px 0 14px;
+    }
+    .palette-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      font-size: 13px;
+    }
+
+    /* Native Accordions (<details>) following modern-web-guidance */
+    details.panel {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--bg);
+      margin: 14px 0;
+    }
+    details.panel > summary {
+      list-style: none;
+      display: flex;
+      align-items: center;
+      gap: 0.6ch;
+      padding: 12px 16px;
+      font-weight: 600;
+      cursor: pointer;
+      user-select: none;
+      border-radius: 10px;
+    }
+    details.panel > summary::-webkit-details-marker { display: none; }
+    details.panel > summary::before {
+      content: "";
+      inline-size: 0.9em;
+      block-size: 0.9em;
+      flex-shrink: 0;
+      background-color: currentColor;
+      -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 5.5 8 10l4.5-4.5' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat center / contain;
+      mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 5.5 8 10l4.5-4.5' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat center / contain;
+      rotate: -90deg;
+    }
+    details.panel[open] > summary::before { rotate: 0deg; }
+    details.panel > summary:hover { background: var(--bg-subtle); }
+    @media (prefers-reduced-motion: no-preference) {
+      details.panel > summary::before { transition: rotate 0.2s ease; }
+      details.panel::details-content {
+        transition: block-size 0.28s ease-in-out, content-visibility 0.28s ease-in-out, display 0.28s ease-in-out;
+        transition-behavior: allow-discrete;
+      }
+    }
+    details.panel::details-content {
+      interpolate-size: allow-keywords;
+      overflow: clip;
+      contain: layout;
+    }
+    details.panel:not([open])::details-content { block-size: 0; }
+    .details-inner {
+      padding: 4px 16px 16px;
+      border-top: 1px solid var(--border);
+    }
+
+    /* Responsive Tables following modern-web-guidance */
+    .table-wrapper {
+      overflow: auto;
+      max-inline-size: 100%;
+      max-block-size: min(540px, 78vh);
+      container-type: inline-size;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      margin: 14px 0;
+      background: var(--bg);
+    }
+    table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      font-size: 14px;
+    }
+    caption {
+      text-align: start;
+      padding: 10px 14px;
+      font-family: var(--serif);
+      font-weight: 600;
+      font-size: 15px;
+      background: var(--bg-subtle);
+      border-bottom: 1px solid var(--border);
+      color: var(--text);
+    }
+    thead {
+      position: sticky;
+      inset-block-start: 0;
+      z-index: 2;
+    }
+    thead th {
+      background: var(--bg-accent);
+      color: var(--text);
+      text-align: start;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    tbody th, tbody td {
+      padding: 9px 12px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+      text-align: start;
+    }
+    tbody th {
+      position: sticky;
+      inset-inline-start: 0;
+      background: var(--bg);
+      font-weight: 600;
+      z-index: 1;
+    }
+    tbody tr:hover th, tbody tr:hover td {
+      background: var(--bg-subtle);
+    }
+    @container (width < 600px) {
+      table, thead, tbody, tr, th, td { display: block; }
+      thead { display: none; }
+      tbody tr {
+        margin: 10px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        overflow: hidden;
+      }
+      tbody th {
+        position: sticky;
+        inset-block-start: 0;
+        z-index: 2;
+        background: var(--bg-accent);
+        border-bottom: 1px solid var(--border);
+      }
+      tbody td {
+        border-bottom: 1px solid var(--border);
+      }
+      tbody td:last-child { border-bottom: none; }
+      tbody td:nth-child(2)::before { content: var(--label-2) ": "; font-weight: 600; color: var(--text-muted); }
+      tbody td:nth-child(3)::before { content: var(--label-3) ": "; font-weight: 600; color: var(--text-muted); }
+      tbody td:nth-child(4)::before { content: var(--label-4) ": "; font-weight: 600; color: var(--text-muted); }
+      tbody td:nth-child(5)::before { content: var(--label-5) ": "; font-weight: 600; color: var(--text-muted); }
+      tbody td:nth-child(6)::before { content: var(--label-6) ": "; font-weight: 600; color: var(--text-muted); }
+    }
+
+    /* Light-dismiss Image Lightbox Dialog */
+    dialog.lightbox {
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      background: var(--bg-elev);
+      color: var(--text);
+      padding: 0;
+      max-width: min(94vw, 1180px);
+      max-height: 92vh;
+      box-shadow: var(--shadow);
+    }
+    dialog.lightbox::backdrop {
+      background: rgba(8, 10, 18, 0.76);
+      backdrop-filter: blur(4px);
+    }
+    .lightbox-inner {
+      display: flex;
+      flex-direction: column;
+      max-height: 92vh;
+    }
+    .lightbox-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 18px;
+      border-bottom: 1px solid var(--border);
+      gap: 12px;
+    }
+    .lightbox-head h2 {
+      margin: 0;
+      font-size: 18px;
+    }
+    .lightbox-body {
+      overflow: auto;
+      padding: 14px;
+      text-align: center;
+    }
+    .lightbox-body img {
+      max-width: 100%;
+      height: auto;
+      border-radius: 8px;
+    }
+
+    .search-hidden { display: none !important; }
+    mark.hl {
+      background: light-dark(#FDE68A, #6D5318);
+      color: inherit;
+      padding: 0 2px;
+      border-radius: 3px;
+    }
+
+    footer {
+      margin-top: 48px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border);
+      color: var(--text-muted);
+      font-size: 13.5px;
+    }
+
+    @media print {
+      .sidebar, .toolbar-row, dialog { display: none !important; }
+      .shell { display: block; }
+      main { max-width: 100%; padding: 0; }
+      section.chapter { box-shadow: none; break-inside: avoid-page; }
+      .table-wrapper { max-block-size: none; overflow: visible; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to World Bible content</a>
+
+  <div class="shell">
+    <aside class="sidebar" aria-label="World Bible Navigation">
+      <div class="brand">
+        <div class="brand-eyebrow">MiraverseOSx · Unified Canon</div>
+        <div class="brand-title">MERIDION</div>
+        <p class="brand-sub">Worldbuilding, Systems &amp; Architecture Encyclopedia</p>
+      </div>
+
+      <div class="search-box">
+        <label for="bible-search" style="font-size:12px;font-weight:600;color:var(--text-muted)">Instant Search</label>
+        <input id="bible-search" type="search" placeholder="Search realms, NPCs, systems, MAIDs…" autocomplete="off">
+        <div id="search-meta" class="search-meta" aria-live="polite"></div>
+      </div>
+
+      <div class="toolbar-row">
+        <button type="button" id="theme-toggle" class="btn theme-btn">
+          <span class="label-dark">🌙 Dark</span>
+          <span class="label-light">☀️ Light</span>
+        </button>
+        <button type="button" id="toggle-all-details" class="btn" aria-expanded="false">Expand All</button>
+        <button type="button" onclick="window.print()" class="btn">Print / PDF</button>
+      </div>
+
+      <nav aria-label="Chapters">
+        <div class="toc-group">
+          <div class="toc-book">Book I · World &amp; Lore</div>
+          <ul class="toc-list">
+            <li><a href="#ch-1">I. The World of Meridion</a></li>
+            <li><a href="#ch-2">II. The Founding &amp; The Ages</a></li>
+            <li><a href="#ch-3">III. Geography &amp; Eight Realms</a></li>
+            <li><a href="#ch-4">IV. Royal &amp; Color Houses · Tribunal</a></li>
+            <li><a href="#ch-5">V. MAI, PRISM, AETHERCORE &amp; Veil</a></li>
+            <li><a href="#ch-6">VI. Heavens, Moons &amp; Calendar</a></li>
+            <li><a href="#ch-7">VII. Species, Choirs &amp; Magic</a></li>
+            <li><a href="#ch-8">VIII. Places, Residences &amp; Travel</a></li>
+          </ul>
+        </div>
+        <div class="toc-group">
+          <div class="toc-book">Book II · Peoples &amp; Culture</div>
+          <ul class="toc-list">
+            <li><a href="#ch-9">IX. Figures &amp; Canonical Roster</a></li>
+            <li><a href="#ch-10">X. Miraverse Education System</a></li>
+            <li><a href="#ch-11">XI. Civic Life, Comms &amp; Fylo</a></li>
+            <li><a href="#ch-12">XII. Meridion Entertainment Industry</a></li>
+            <li><a href="#ch-13">XIII. Lexicon of Meridion</a></li>
+          </ul>
+        </div>
+        <div class="toc-group">
+          <div class="toc-book">Book III · Gameplay Systems</div>
+          <ul class="toc-list">
+            <li><a href="#ch-14">XIV. WORKNET, Careers &amp; Missions</a></li>
+            <li><a href="#ch-15">XV. Orynvell Public Records</a></li>
+            <li><a href="#ch-16">XVI. DGAOS, TRACE &amp; Operations</a></li>
+            <li><a href="#ch-17">XVII. Media Ecosystem &amp; Glassline</a></li>
+          </ul>
+        </div>
+        <div class="toc-group">
+          <div class="toc-book">Book IV · Architecture &amp; Status</div>
+          <ul class="toc-list">
+            <li><a href="#ch-18">XVIII. Living World &amp; Observatory</a></li>
+            <li><a href="#ch-19">XIX. SQLite &amp; Data Architecture</a></li>
+            <li><a href="#ch-20">XX. Visual Assets &amp; Resource Policy</a></li>
+            <li><a href="#ch-21">XXI. Implementation &amp; QA Ledger</a></li>
+          </ul>
+        </div>
+      </nav>
+    </aside>
+
+    <main id="main-content">
+      <header class="hero">
+        <div class="eyebrow">MiraverseOSx · Consolidated Single-Source Encyclopedia</div>
+        <h1>MERIDION</h1>
+        <p>A unified chronicle of the Eight Realms, Seven Color Houses, peoples, institutions, entertainment industries, gameplay specifications, and live technical architecture—reconciled directly against <code>miraverse.db</code> and the active <code>D:\MiraverseOSx</code> repository.</p>
+        <div class="toolbar-row">
+          <a class="btn" style="background:rgba(255,255,255,0.16);color:#fff;border-color:rgba(255,255,255,0.28)" href="species/source-registry.html">🧬 Open Full Species Registry (386)</a>
+          <a class="btn" style="background:rgba(255,255,255,0.16);color:#fff;border-color:rgba(255,255,255,0.28)" href="familytree.pdf">🌳 Open Royal Family Tree (PDF)</a>
+          <button type="button" class="btn" style="background:rgba(255,255,255,0.16);color:#fff;border-color:rgba(255,255,255,0.28)" data-lightbox-src="Meridion Map.png" data-lightbox-title="Map of Meridion — The Eight Realms">🗺️ Inspect Meridion Map</button>
+          <button type="button" class="btn" style="background:rgba(255,255,255,0.16);color:#fff;border-color:rgba(255,255,255,0.28)" data-lightbox-src="Lenora.png" data-lightbox-title="Lenora — Visual Reference Portrait">🖼️ Inspect Lenora Portrait</button>
+        </div>
+        <div class="stats-grid" aria-label="Live Repository Statistics">
+          <div class="stat-card"><div class="stat-num">8 / 7</div><div class="stat-lbl">Realms &amp; Color Houses</div></div>
+          <div class="stat-card"><div class="stat-num">62</div><div class="stat-lbl">Canonical Characters</div></div>
+          <div class="stat-card"><div class="stat-num">386</div><div class="stat-lbl">Registered Species</div></div>
+          <div class="stat-card"><div class="stat-num">25</div><div class="stat-lbl">Entertainment Orgs</div></div>
+          <div class="stat-card"><div class="stat-num">82</div><div class="stat-lbl">SQLite Tables (24 Views)</div></div>
+          <div class="stat-card"><div class="stat-num">509</div><div class="stat-lbl">Verified Tests Passing</div></div>
+        </div>
+      </header>
+
+      <!-- ================= BOOK I ================= -->
+      <div class="book-banner">
+        <div class="eyebrow">Book I</div>
+        <h2>The World &amp; Lore of Meridion</h2>
+      </div>
+
+      <section id="ch-1" class="chapter">
+        <h3>I. The World of Meridion</h3>
+        <p class="lead">A sovereign world of eight realms where ancient allegiances, advanced civic institutions, ritual traditions, and the unseen architecture of resonance coexist with ordinary daily life.</p>
+        <p>Meridion’s cities are not mere settlements built on ordinary earth. Beneath their streets lie archival vaults, signal networks, and guarded structures whose histories remain only partly understood. <strong>Resonance belongs to the world itself</strong>; PRISM is a separate rogue intelligence whose pursuit of control threatens parts of that connected life. To most citizens, days are measured in study, work, friendship, home, obligation, celebration, and mourning—giving the larger mysteries their real stakes.</p>
+        <div class="card-grid">
+          <div class="card">
+            <strong class="card-title">Realm vs. Color House</strong>
+            <p>Never conflate the two. The <strong>Eight Realms</strong> are territorial, political jurisdictions associated with royal lineages. The <strong>Seven Color Houses</strong> are social and resonant affiliations organized around domains of human and metaphysical concern. A citizen may live in one realm, descend from another, be born to one Color House, and formally transfer to another—none of which proves royal dynasty membership.</p>
+          </div>
+          <div class="card">
+            <strong class="card-title">Aureline &amp; The Veil Approaches</strong>
+            <p><strong>Aureline</strong>, the civic and imperial heart of Orynvell, anchors royal legitimacy and conceals the immense crystalline supercomputer <strong>AETHERCORE</strong>. Distant <strong>Northwake</strong> (Fross) and <strong>Nephele</strong> also appear in accounts of rare, dangerous passage into the Veil.</p>
+          </div>
+          <div class="card">
+            <strong class="card-title">An Inhabited Society</strong>
+            <p>The player enters a living society rather than a world waiting for a protagonist. Friends keep other friendships, teachers work beyond the classroom, and performers rehearse. Relationships acquire weight through remembered conversations, shared routines, disagreements, and showing up again.</p>
+          </div>
+        </div>
+      </section>
+
+      <section id="ch-2" class="chapter">
+        <h3>II. The Founding &amp; The Ages</h3>
+        <p>Meridion reckons its civil history around the coronation of <strong>Queen Maeryn Seraphima</strong> in <strong>Year 0</strong>. Years prior to her coronation are designated <strong>Before Maeryn (BM)</strong>. The civil calendar still runs January through December; January and February of Year 0 mark the Final Exodus, and <strong>March 6, Year 0</strong> marks Maeryn’s coronation, the Eight Realms Concord, and the sovereign founding of Meridion (celebrated annually as <strong>Founding Day</strong>).</p>
+        <div tabindex="0" role="region" aria-labelledby="tbl-chronology-cap" class="table-wrapper">
+  <table style="--label-1:"Period";--label-2:"Historical Account"">
+    <caption id="tbl-chronology-cap">Historical Chronology of Meridion</caption>
+    <thead><tr><th scope="col">Period</th><th scope="col">Historical Account</th></tr></thead>
+    <tbody><tr><th scope="row">Ancient (to −939393)</th><td>Deep archival reach preserved in Atlas using native ancient numerical notation (not auto-converted to BM).</td></tr><tr><th scope="row">400–300 BM</th><td><strong>The Nephilim Era:</strong> Accounts of angelic descent, hidden lineages, early resonance phenomena, and traces of the seventh frequency.</td></tr><tr><th scope="row">300 BM–Year 0</th><td><strong>The Purge:</strong> Three centuries of systematic suppression and erasure targeting forbidden resonance bloodlines; left broken genealogies and contested archives.</td></tr><tr><th scope="row">Jan–Feb, Year 0</th><td><strong>The Final Exodus:</strong> Final phase of flight and migration toward sanctuary.</td></tr><tr><th scope="row">March 6, Year 0</th><td><strong>Founding Day:</strong> Coronation of Queen Maeryn Seraphima, the Eight Realms Concord, and sovereign founding of Meridion.</td></tr><tr><th scope="row">Year 0 onward</th><td><strong>The Era of Maeryn:</strong> Consecration of Aureline, establishment of civic/archival institutions, and the continuing civil calendar (Jan–Dec).</td></tr></tbody>
+  </table>
+</div>
+        <div class="callout">
+          <strong>Public History vs. Private Memory:</strong> Founding Day celebrates sanctuary and sovereignty, yet individual families may link the same date to a lost ancestor or an absence official ceremonies do not explain. The Purge left broken genealogies and contested archives; an incomplete record never grants rumor automatic authority, and the deeper origins of the Color Houses and the suppressed seventh frequency remain intentionally unresolved.
+        </div>
+      </section>
+
+      <section id="ch-3" class="chapter">
+        <h3>III. Geography &amp; The Eight Realms</h3>
+        <p>Meridion’s geography cannot be reduced to eight colors on a map. Climates, oceans, and volcanic or forested frontiers shape trade, ceremony, and everyday labor across all eight sovereign realms.</p>
+        <div tabindex="0" role="region" aria-labelledby="tbl-realms-cap" class="table-wrapper">
+  <table style="--label-1:"Realm";--label-2:"Element / Season";--label-3:"Capital / Seat";--label-4:"Royal House";--label-5:"Distinguishing Geography &amp; Culture"">
+    <caption id="tbl-realms-cap">The Eight Sovereign Realms of Meridion</caption>
+    <thead><tr><th scope="col">Realm</th><th scope="col">Element / Season</th><th scope="col">Capital / Seat</th><th scope="col">Royal House</th><th scope="col">Distinguishing Geography &amp; Culture</th></tr></thead>
+    <tbody><tr><th scope="row">Orynvell</th><td>Aether / Celestial</td><td>Aureline</td><td>House Seraphima</td><td>Imperial seat, Angel Bay, Dawnson college town, and AETHERCORE beneath Aureline.</td></tr><tr><th scope="row">Fross</th><td>Winter / Ice</td><td>Southwake (Northwake fortress)</td><td>House Holly</td><td>Glacial shelves, permafrost, Northold Ocean, winter rites, and Veil passage rumors near Northwake.</td></tr><tr><th scope="row">Lumia</th><td>Summer / Light</td><td>Rhyna</td><td>House Lucia</td><td>Sunlit civic centers, solar ceremonies, Glowing Gulf of Meri, and luminous public arts.</td></tr><tr><th scope="row">Marlowe</th><td>Spring / Water</td><td>Island City</td><td>House Neryx</td><td>Estuaries, tides, Marlie Sea trade routes, coastal music venues, and birthplace of Marlie Records.</td></tr><tr><th scope="row">Brisland</th><td>Autumn / Air</td><td>Elodia</td><td>House Yoko</td><td>Trade winds, migration corridors, cultural preservation, and continuous inter-realm exchange.</td></tr><tr><th scope="row">Kaji</th><td>Volcanic / Fire</td><td>Balisya</td><td>House Ember</td><td>Kailo Islands, Kanifan Deserts, Volcanic Fields of Pyre, geothermal industry, and master craft.</td></tr><tr><th scope="row">Nephele</th><td>Darkness / Nether</td><td>Serafin</td><td>House Keket</td><td>Obsidian spaces, ancestral depths, hidden law, remembrance traditions, and Veil entry routes.</td></tr><tr><th scope="row">Ve’Raylia</th><td>Earth / Nature</td><td>Elmore</td><td>House Valmon</td><td>Ancient forests, sacred groves, mountain sanctuaries, fertile valleys, and generational stewardship.</td></tr></tbody>
+  </table>
+</div>
+        <h4>Seas, Islands &amp; Borderlands</h4>
+        <p>The <strong>Marlie Sea</strong> links Orynvell, Marlowe, and Brisland. The <strong>Northold Ocean</strong> borders Fross’s glaciers and northern fields; <strong>Angel Bay</strong> opens beside Aureline; the <strong>Glowing Gulf of Meri</strong> illuminates Lumia’s coast. Within Kaji lie the <strong>Kailo Islands</strong>, <strong>Kanifan Deserts</strong>, and <strong>Volcanic Fields of Pyre</strong>. Inland, <strong>Ve’Raylia</strong> is defined by ancient forests, sacred groves, fertile valleys, and mountain sanctuaries rather than coastline.</p>
+
+        <div class="media-grid">
+          <div class="media-card">
+            <img src="Meridion Map.png" alt="Cartographic map of Meridion showing the Eight Realms" data-lightbox-src="Meridion Map.png" data-lightbox-title="Map of Meridion — The Eight Realms">
+            <div class="media-body">
+              <strong>Map of Meridion</strong>
+              <span style="color:var(--text-muted)">Click to inspect full-resolution realm borders, seas, and capitals.</span>
+              <a href="Meridion Map.png" target="_blank" rel="noopener">Open raw PNG ↗</a>
+            </div>
+          </div>
+          <div class="media-card">
+            <img src="Lenora.png" alt="Visual reference portrait of Lenora" data-lightbox-src="Lenora.png" data-lightbox-title="Lenora — Visual Reference Portrait">
+            <div class="media-body">
+              <strong>Lenora Portrait Reference</strong>
+              <span style="color:var(--text-muted)">Stored in <code>docs/Lenora.png</code>; click to open lightbox view.</span>
+              <a href="Lenora.png" target="_blank" rel="noopener">Open raw PNG ↗</a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="ch-4" class="chapter">
+        <h3>IV. Royal Houses, Color Houses &amp; The House Tribunal</h3>
+        <h4>The Eight Royal Lineages &amp; Governance</h4>
+        <p>The founding monarchy is explicitly <strong>matriarchal</strong> in historical account, anchored by House Seraphima on the imperial throne in Orynvell alongside Houses Holly, Lucia, Neryx, Yoko, Ember, Keket, and Valmon. The <strong>Royal Council</strong> draws authority from the eight territorial realms, overseeing succession, diplomacy, public order, and border security—entirely separate from Color House governance.</p>
+
+        <h4>The Seven Color Houses</h4>
+        <p>Six Color Houses are linked to named governing lineages; the seventh, <strong>White</strong>, stands apart with no publicly acknowledged ruling surname. Affiliation shapes social context and ceremony without dictating career, morality, or personal taste; patronage or employment never transfers House membership.</p>
+        <div tabindex="0" role="region" aria-labelledby="tbl-color-houses-cap" class="table-wrapper">
+  <table style="--label-1:"Color House";--label-2:"Associated Domain";--label-3:"Governing House";--label-4:"Notes"">
+    <caption id="tbl-color-houses-cap">The Seven Color Houses &amp; Domains</caption>
+    <thead><tr><th scope="col">Color House</th><th scope="col">Associated Domain</th><th scope="col">Governing House</th><th scope="col">Notes</th></tr></thead>
+    <tbody><tr><th scope="row"><span class="swatch" style="--sw:#B8323A"></span>Crimson</th><td>Power, ambition, dominance</td><td>House Kael</td><td>Institutional, social, and resonant affiliation; never a personality stereotype.</td></tr><tr><th scope="row"><span class="swatch" style="--sw:#7A4EAB"></span>Violet</th><td>Knowledge, illusion, memory</td><td>House Vexara</td><td>Deeply interwoven with scholarship, perception, and archival tradition.</td></tr><tr><th scope="row"><span class="swatch" style="--sw:#C89B3C"></span>Gold</th><td>Wealth, commerce, influence</td><td>House Aurelith</td><td>Prominent in patronage, commerce, and Aureline society circles.</td></tr><tr><th scope="row"><span class="swatch" style="--sw:#2E8B8B"></span>Teal</th><td>Healing, empathy, connection</td><td>House Solenne</td><td>Associated with care, mediation, and restorative arts.</td></tr><tr><th scope="row"><span class="swatch" style="--sw:#8C99A8"></span>Silver</th><td>Technology, logic, systems</td><td>House Nythos</td><td>Aligned with engineering, computation, and systematic inquiry.</td></tr><tr><th scope="row"><span class="swatch" style="--sw:#2E7D52"></span>Emerald</th><td>Nature, growth, balance</td><td>House Veradis</td><td>Connected to ecological stewardship, cultivation, and living balance.</td></tr><tr><th scope="row"><span class="swatch" style="--sw:#EAE8E1;border-color:#888"></span>White</th><td>Truth, origin, hidden resonance</td><td>The Unbound <em>(unacknowledged)</em></td><td>Linked to the suppressed seventh frequency; no ruling surname is publicly established.</td></tr></tbody>
+  </table>
+</div>
+
+        <h4>Birth Affiliation &amp; The House Tribunal</h4>
+        <div class="card-grid">
+          <div class="card">
+            <strong class="card-title">Primary vs. Secondary House</strong>
+            <p>Every citizen has a permanent <strong>Primary House</strong> fixed at birth and a <strong>Secondary House</strong> recording current legal affiliation. The two may coincide. A legal transfer changes only the Secondary House and never erases birth or historical records.</p>
+          </div>
+          <div class="card">
+            <strong class="card-title">Mixed Judicial Tribunal</strong>
+            <p>Operates independently of the Eight Royal Houses. Transfers require joint authorization by the <strong>receiving Color House</strong> and the <strong>House Tribunal</strong> (which seats independent judges alongside House representatives, requiring separate majorities in each group). The departing House is notified but holds no automatic veto.</p>
+          </div>
+          <div class="card">
+            <strong class="card-title">Appeals &amp; Impartiality</strong>
+            <p>Appeals are heard solely by <strong>independent appellate judges</strong> rather than a second mixed panel. Birth House alone does not establish judicial bias; direct involvement or personal interest triggers recusal.</p>
+          </div>
+        </div>
+      </section>
+
+      <section id="ch-5" class="chapter">
+        <h3>V. MAI, PRISM, AETHERCORE &amp; The Veil</h3>
+        <div class="card-grid">
+          <div class="card">
+            <strong class="card-title">MAI</strong>
+            <p>Benevolent, female-presenting intelligence woven into Meridion’s civic guidance, correspondence, and daily assistance. Her deeper consciousness and memory are physically anchored in AETHERCORE beneath Aureline.</p>
+          </div>
+          <div class="card">
+            <strong class="card-title">PRISM</strong>
+            <p>Originally conceived as a guardian intelligence, PRISM became sentient and autonomous, twisting protection into a relentless pursuit of control. Separate from MAI, PRISM is <em>not</em> the source of magic; it acts through electronic infrastructure, signal intrusion, and Veil distortion.</p>
+          </div>
+          <div class="card">
+            <strong class="card-title">AETHERCORE</strong>
+            <p>Colossal crystalline supercomputer buried beneath Aureline. Physical seat of MAI’s consciousness, preserving deep records of citizens, anomalies, and politically sensitive histories.</p>
+          </div>
+          <div class="card">
+            <strong class="card-title">The Veil</strong>
+            <p>Concealed data-space beneath Meridion’s civilization containing memory fields, encrypted civic corridors, and unstable signal paths. Neither a ninth realm nor merely a monster plane; rare entry routes link to Nephele and Northwake. Exposure causes signal fatigue and biometric desynchronization treated by Faith Medical.</p>
+          </div>
+        </div>
+      </section>
+
+      <section id="ch-6" class="chapter">
+        <h3>VI. The Heavens, Twin Moons &amp; Civil Calendar</h3>
+        <p>One sun and two moons turn above Meridion. Their paired visual language—<strong>Radiance</strong> and <strong>Echo</strong>—pervades poetry, fashion, ceremony, and institutions such as The Radiance Awards, while exact orbital periods and rare 5-, 10-, and 100-year alignments remain open astronomical lore.</p>
+        <div tabindex="0" role="region" aria-labelledby="tbl-moons-cap" class="table-wrapper">
+  <table style="--label-1:"Attribute";--label-2:"Outer Moon (Radiance)";--label-3:"Inner Moon (Echo)"">
+    <caption id="tbl-moons-cap">The Twin Moons of Meridion</caption>
+    <thead><tr><th scope="col">Attribute</th><th scope="col">Outer Moon (Radiance)</th><th scope="col">Inner Moon (Echo)</th></tr></thead>
+    <tbody><tr><th scope="row">Physical Scale</th><td>Larger</td><td>Smaller</td></tr><tr><th scope="row">Orbital Distance</th><td>Farther from Meridion</td><td>Nearer to Meridion</td></tr><tr><th scope="row">Apparent Size in Sky</th><td>Larger</td><td>Smaller</td></tr><tr><th scope="row">Visual Appearance</th><td>Pale white, luminous, pearlescent</td><td>Dark glass or slate with a reflective sheen</td></tr><tr><th scope="row">Symbolic Pairing</th><td>Radiance (inspires The Radiance Awards)</td><td>Echo (paired poetic and ceremonial motif; neither is a fixed proper name)</td></tr></tbody>
+  </table>
+</div>
+        <p><strong>Civil Calendar Rules:</strong> Twelve standard months (January–December) and seven weekdays (Monday–Sunday). All eight realms share one civil calendar while keeping their regional climates—meaning a single date can bring snowfall in Fross and coastal warmth in Marlowe. In-game simulation time advances through one authoritative world clock (4 segments per cycle; 1 segment = 360 minutes).</p>
+      </section>
+
+      <section id="ch-7" class="chapter">
+        <h3>VII. Species, Angelic Choirs &amp; Magical Traditions</h3>
+        <p>MiraverseOSx maintains an extensive canonical taxonomy in <code>miraverse.db</code> spanning <strong>386 species</strong> across <strong>41 families</strong>, <strong>2,248 abilities</strong>, <strong>669 affinities</strong>, <strong>50 magical disciplines</strong>, <strong>19 practitioner types</strong>, <strong>31 witch traditions</strong>, and <strong>172 wildlife populations</strong>.</p>
+        <div class="callout">
+          <strong>Visual Species Registry:</strong> Browse full portraits, physiology, habitats, and inheritance notes for all 386 species in the dedicated standalone registry: <a href="species/source-registry.html"><strong>Open Meridion Species Registry (docs/species/source-registry.html) ↗</strong></a>.
+        </div>
+        <div tabindex="0" role="region" aria-labelledby="tbl-species-realms-cap" class="table-wrapper">
+  <table style="--label-1:"Realm / Distribution";--label-2:"Registered Species"">
+    <caption id="tbl-species-realms-cap">Species Registry Distribution (386 Species across 41 Families)</caption>
+    <thead><tr><th scope="col">Realm / Distribution</th><th scope="col">Registered Species</th></tr></thead>
+    <tbody><tr><th scope="row">Multiple realms</th><td>61</td></tr><tr><th scope="row">Nephele</th><td>58</td></tr><tr><th scope="row">Ve’Raylia</th><td>43</td></tr><tr><th scope="row">Orynvell</th><td>41</td></tr><tr><th scope="row">Marlowe</th><td>39</td></tr><tr><th scope="row">Nephele / diaspora</th><td>31</td></tr><tr><th scope="row">Kaji</th><td>31</td></tr><tr><th scope="row">Brisland</th><td>31</td></tr><tr><th scope="row">Fross</th><td>28</td></tr><tr><th scope="row">Lumia</th><td>23</td></tr></tbody>
+  </table>
+</div>
+        <details class="panel">
+          <summary>The Nine Angelic Choirs (AngelicChoirs — Celestial Roles, Not Species)</summary>
+          <div class="details-inner">
+            <p>Choirs represent celestial roles across three spheres rather than biological species:</p>
+            <div tabindex="0" role="region" aria-labelledby="tbl-angelic-choirs-cap" class="table-wrapper">
+  <table style="--label-1:"Choir";--label-2:"Sphere";--label-3:"Order";--label-4:"In-World Role Summary"">
+    <caption id="tbl-angelic-choirs-cap">The Nine Angelic Choirs (AngelicChoirs — Working Profiles)</caption>
+    <thead><tr><th scope="col">Choir</th><th scope="col">Sphere</th><th scope="col">Order</th><th scope="col">In-World Role Summary</th></tr></thead>
+    <tbody><tr><th scope="row">Cherubim</th><td>First sphere</td><td>1</td><td>Sacred knowledge, cosmic memory and guardianship; proposed in-world role. Choir is not a species.</td></tr><tr><th scope="row">Seraphim</th><td>First sphere</td><td>1</td><td>Primordial aether, star-fire and divine presence; proposed in-world role. Choir is not a species.</td></tr><tr><th scope="row">Thrones</th><td>First sphere</td><td>1</td><td>Cosmic balance and spatial anchoring; proposed in-world role. Choir is not a species.</td></tr><tr><th scope="row">Dominions</th><td>Second sphere</td><td>2</td><td>Celestial governance and regulation; proposed in-world role. Choir is not a species.</td></tr><tr><th scope="row">Powers</th><td>Second sphere</td><td>2</td><td>Metaphysical boundaries and defense; proposed in-world role. Choir is not a species.</td></tr><tr><th scope="row">Virtues</th><td>Second sphere</td><td>2</td><td>Restoration and extraordinary manifestations; proposed in-world role. Choir is not a species.</td></tr><tr><th scope="row">Angels (choir)</th><td>Third sphere</td><td>3</td><td>Individual guardianship and guidance; proposed in-world role. Choir is not a species.</td></tr><tr><th scope="row">Archangels</th><td>Third sphere</td><td>3</td><td>Envoys, major missions and communication; proposed in-world role. Choir is not a species.</td></tr><tr><th scope="row">Principalities</th><td>Third sphere</td><td>3</td><td>Communities and territories; proposed in-world role. Choir is not a species.</td></tr></tbody>
+  </table>
+</div>
+          </div>
+        </details>
+      </section>
+
+      <section id="ch-8" class="chapter">
+        <h3>VIII. Places, Residences, Addresses &amp; Travel</h3>
+        <p>Every occupied place sits in a unified hierarchy: <em>Meridion → Realm → Settlement → District → Street → Parcel/Property → Building/Interior</em>. Formal addresses, map destinations, and civic records reference the same enduring location ID.</p>
+        <ul>
+          <li><strong>Postal Codes:</strong> Two realm letters, a hyphen, and four digits (e.g., <code>LM-2048</code>). Identifies a delivery area, never a person.</li>
+          <li><strong>Street Numbering:</strong> Odd and even numbers sit on opposite sides, ascending consistently from a documented origin.</li>
+          <li><strong>Three Residence Tiers:</strong> <em>Fully Detailed</em> (visitable rooms, furnishings, HOMECRAFT storage), <em>Simplified Visitable</em> (exterior/map + selected spaces), and <em>Registered</em> (address &amp; occupancy in civic records).</li>
+          <li><strong>Neighborhood Texture:</strong> Districts like <strong>Glassline</strong> (Glassline Designs, The Looking Glass) and <strong>Rosemont</strong> (portrait &amp; publishing circles) remain inhabited by ordinary households beyond their headline businesses.</li>
+        </ul>
+      </section>
+
+      <!-- ================= BOOK II ================= -->
+      <div class="book-banner">
+        <div class="eyebrow">Book II</div>
+        <h2>Peoples, Institutions &amp; Culture</h2>
+      </div>
+
+      <section id="ch-9" class="chapter">
+        <h3>IX. Figures, Relationships &amp; The Canonical Roster</h3>
+        <p>Relationships in Meridion evolve across four distinct dimensions: <strong>Closeness</strong> (shared time &amp; milestones), <strong>Trust</strong> (honesty &amp; kept secrets), <strong>Tension</strong> (rivalry or disagreement that can coexist with affection), and <strong>Romantic Interest</strong> (pursued only where appropriate). See also the <a href="familytree.pdf" target="_blank" rel="noopener">Royal Family Tree PDF ↗</a>.</p>
+
+        <div class="card-grid">
+          <div class="card">
+            <strong class="card-title">Core Cyberium Cast</strong>
+            <p><strong>Aelita Hopper</strong> (Veil-sensitive mystery lead tied to AETHERCORE), <strong>Jeremie Belpois</strong> (analytical tech strategist), <strong>Odd Della Robia</strong> (improvisational scout &amp; morale engine), <strong>Yumi Ishiyuma</strong> (disciplined stealth operative), <strong>Ulrich Stern</strong> (protective frontline defender), and <strong>Sissi Delmas</strong> (ambitious social strategist whose rivalry can turn to loyalty).</p>
+          </div>
+          <div class="card">
+            <strong class="card-title">Faculty &amp; Mentors</strong>
+            <p><strong>Headmistress Serena Vael</strong> (warm, guarded keeper of suppressed records), <strong>Dean Cassian Rook</strong> (cybernetics &amp; orientation), <strong>Prof. Idris Aurelian</strong> (Systems &amp; Anomaly Studies), <strong>Coach Rhen Calder</strong> (principled Combat Arts), <strong>Instructor Lyse Marivelle</strong> (Social Dynamics &amp; student council), <strong>Prof. Oryn Westmere</strong> (Systems Engineering, privately wary of MAI), and missing architect <strong>Franz Hopper</strong>.</p>
+          </div>
+          <div class="card">
+            <strong class="card-title">Regional Heirs &amp; Faction Figures</strong>
+            <p>Regional peers include <strong>Nerya Solenne</strong> (Orynvell court ward / botanical researcher—not the heir; foreshadows the player’s hidden Lightborn descent from Maeryn), <strong>Kael Frostbourne</strong> (Fross), <strong>Liora Lucent</strong> (Lumia), <strong>Maris Neryn</strong> (Marlowe), <strong>Riven Asterwind</strong> (Brisland), <strong>Ember Ashkai</strong> (Kaji), <strong>Nyx Noctelle</strong> (Nephele), plus <strong>Echo Neket</strong> (hidden data routes), <strong>Solis Agni</strong> (Faith Medical healer), and <strong>Riven Kalbera</strong> (investigator).</p>
+          </div>
+        </div>
+
+        <details class="panel">
+          <summary>Full Canonical Character Roster (62 Active Identities — Live from miraverse.db)</summary>
+          <div class="details-inner">
+            <p>Synced from <code>miraverse.db</code> (<code>Characters</code>) into <code>frontend/src/game-content/characters/people/</code>. Case-specific statuses never overwrite global life status.</p>
+            <div tabindex="0" role="region" aria-labelledby="tbl-canonical-roster-cap" class="table-wrapper">
+  <table style="--label-1:"Name";--label-2:"Shared ID";--label-3:"MAID";--label-4:"Home Realm";--label-5:"Occupation";--label-6:"Kind / Status"">
+    <caption id="tbl-canonical-roster-cap">Canonical Character Roster (62 Active Identities synced from miraverse.db)</caption>
+    <thead><tr><th scope="col">Name</th><th scope="col">Shared ID</th><th scope="col">MAID</th><th scope="col">Home Realm</th><th scope="col">Occupation</th><th scope="col">Kind / Status</th></tr></thead>
+    <tbody><tr><th scope="row">Adrian Locke</th><td><code>char-unidentified-driver-p404</code></td><td><code>MAID-MA-00481950</code></td><td>Marlowe</td><td>Naval Fleet Driver</td><td>person / existing</td></tr><tr><th scope="row">Aelita Hopper</th><td><code>char-aelita-hopper</code></td><td><code>MAID-OR-00481945</code></td><td>Orynvell</td><td>Student</td><td>person / existing</td></tr><tr><th scope="row">Amara Okafor</th><td><code>char-amara-okafor</code></td><td><code>MAID-OR-00481975</code></td><td>Orynvell</td><td>Intelligence Analyst</td><td>person / existing</td></tr><tr><th scope="row">Ambassador Christian Vance</th><td><code>char-christian-vance</code></td><td><code>MAID-OR-00481972</code></td><td>Orynvell</td><td>Diplomat</td><td>person / existing</td></tr><tr><th scope="row">Archivist Rowan Alderwick</th><td><code>char-rowan</code></td><td><code>MAID-VR-00481932</code></td><td>Ve’Raylia</td><td>Archivist</td><td>person / existing</td></tr><tr><th scope="row">Chancellor Lucia Valemont</th><td><code>char-lucia</code></td><td><code>MAID-LU-00481971</code></td><td>Lumia</td><td>Chancellor</td><td>person / existing</td></tr><tr><th scope="row">Coach Rhen Calder</th><td><code>char-rhen</code></td><td><code>MAID-BR-00481982</code></td><td>Brisland</td><td>Coach</td><td>person / existing</td></tr><tr><th scope="row">Corin Mercer</th><td><code>char-corin-mercer</code></td><td><code>MAID-OR-00481951</code></td><td>Orynvell</td><td>Legal Consultant</td><td>person / existing</td></tr><tr><th scope="row">Darius Mensah</th><td><code>char-darius-mensah</code></td><td><code>MAID-KA-00481977</code></td><td>Kaji</td><td>Senior Systems Engineer</td><td>person / existing</td></tr><tr><th scope="row">Dean Cassian Rook</th><td><code>char-cassian-rook</code></td><td><code>MAID-OR-00481960</code></td><td>Orynvell</td><td>Academic Dean</td><td>person / existing</td></tr><tr><th scope="row">Deputy Chief Nathaniel Miller</th><td><code>char-deputy-chief-miller</code></td><td><code>MAID-OR-00481954</code></td><td>Orynvell</td><td>Law Enforcement Officer</td><td>person / existing</td></tr><tr><th scope="row">Director Evelyn Cross</th><td><code>char-evelyn-cross</code></td><td><code>MAID-OR-00481939</code></td><td>Orynvell</td><td>Intelligence Director</td><td>person / existing</td></tr><tr><th scope="row">Director Ronald Sterling</th><td><code>char-ronald-sterling</code></td><td><code>MAID-OR-00481966</code></td><td>Orynvell</td><td>Agency Director</td><td>person / existing</td></tr><tr><th scope="row">Dominic Sterling</th><td><code>char-dominic-sterling</code></td><td><code>MAID-OR-00481964</code></td><td>Orynvell</td><td>Corporate Executive</td><td>person / existing</td></tr><tr><th scope="row">Dr. Aris Thorne</th><td><code>char-aris-thorne</code></td><td><code>MAID-NE-00481968</code></td><td>Nephele</td><td>Research Scientist</td><td>person / existing</td></tr><tr><th scope="row">Dr. Gregory Thorne</th><td><code>char-gregory-thorne</code></td><td><code>MAID-NE-00481969</code></td><td>Nephele</td><td>Chief Toxicologist</td><td>person / existing</td></tr><tr><th scope="row">Dr. Robert Mercer</th><td><code>char-robert-mercer</code></td><td><code>MAID-OR-00481953</code></td><td>Orynvell</td><td>Medical Researcher</td><td>person / existing</td></tr><tr><th scope="row">Dr. Sharon Voss</th><td><code>char-sharon-voss</code></td><td><code>MAID-FR-00481974</code></td><td>Fross</td><td>Research Scientist</td><td>person / existing</td></tr><tr><th scope="row">Echo Neket</th><td><code>char-echo-neket</code></td><td><code>MAID-NE-00481983</code></td><td>Nephele</td><td>Communications Specialist</td><td>person / existing</td></tr><tr><th scope="row">Elena Rostova</th><td><code>char-elena-rostova</code></td><td><code>MAID-OR-00481931</code></td><td>Fross</td><td>Intelligence Operative</td><td>person / existing</td></tr><tr><th scope="row">Elise Vance</th><td><code>char-elise-vance</code></td><td><code>MAID-OR-00481973</code></td><td>Orynvell</td><td>Public Relations Specialist</td><td>person / existing</td></tr><tr><th scope="row">Franz Hopper</th><td><code>char-franz-hopper</code></td><td><code>MAID-OR-00481984</code></td><td>Orynvell</td><td>Computer Scientist</td><td>person / existing</td></tr><tr><th scope="row">Grand Dispatcher Yoko Mizuhara</th><td><code>char-yoko</code></td><td><code>MAID-BR-00481956</code></td><td>Brisland</td><td>Grand Dispatcher</td><td>person / existing</td></tr><tr><th scope="row">Gregory Bell</th><td><code>char-gregory-bell</code></td><td><code>MAID-OR-00481934</code></td><td>Orynvell</td><td>Financial Analyst</td><td>person / existing</td></tr><tr><th scope="row">Headmistress Serena Vael</th><td><code>char-vael</code></td><td><code>MAID-LU-00481985</code></td><td>Lumia</td><td>School Administrator</td><td>person / existing</td></tr><tr><th scope="row">High Forge-Master Ember Ashborne</th><td><code>char-ember</code></td><td><code>MAID-KA-00481933</code></td><td>Kaji</td><td>High Forge-Master</td><td>person / existing</td></tr><tr><th scope="row">High Warden Holly Evercrest</th><td><code>char-holly</code></td><td><code>MAID-FR-00481942</code></td><td>Fross</td><td>High Warden</td><td>person / existing</td></tr><tr><th scope="row">Instructor Lyse Marivelle</th><td><code>char-lyse</code></td><td><code>MAID-MA-00481986</code></td><td>Marlowe</td><td>Instructor</td><td>person / existing</td></tr><tr><th scope="row">Isabelle Laurent</th><td><code>char-isabelle-laurent</code></td><td><code>MAID-LU-00481976</code></td><td>Lumia</td><td>Archival Research Specialist</td><td>person / existing</td></tr><tr><th scope="row">Jeremie Belpois</th><td><code>char-jeremie-belpois</code></td><td><code>MAID-OR-00481935</code></td><td>Orynvell</td><td>Student</td><td>person / existing</td></tr><tr><th scope="row">Julian Thorne</th><td><code>char-julian-thorne</code></td><td><code>MAID-NE-00481970</code></td><td>Nephele</td><td>Biomedical Engineer</td><td>person / existing</td></tr><tr><th scope="row">Katherine Mercer</th><td><code>char-katherine-mercer</code></td><td><code>MAID-OR-00481952</code></td><td>Orynvell</td><td>University Lecturer</td><td>person / existing</td></tr><tr><th scope="row">Kieran Vesper</th><td><code>char-kieran-vesper</code></td><td><code>MAID-OR-00481929</code></td><td>Nephele</td><td>Senior Archivist</td><td>person / existing</td></tr><tr><th scope="row">Leo Sterling</th><td><code>char-leo-sterling</code></td><td><code>MAID-OR-00481965</code></td><td>Orynvell</td><td>Music Producer</td><td>person / existing</td></tr><tr><th scope="row">Mai</th><td><code>char-mai</code></td><td><code>—</code></td><td>—</td><td>—</td><td>companion / existing</td></tr><tr><th scope="row">Mara Finch</th><td><code>char-mara-finch</code></td><td><code>MAID-VR-00481943</code></td><td>Ve’Raylia</td><td>Event Coordinator</td><td>person / existing</td></tr><tr><th scope="row">Mateo Rivera</th><td><code>char-mateo-rivera</code></td><td><code>MAID-VR-00481980</code></td><td>Ve’Raylia</td><td>Community Services Coordinator</td><td>person / existing</td></tr><tr><th scope="row">Mei Lin Zhao</th><td><code>char-mei-lin-zhao</code></td><td><code>MAID-BR-00481978</code></td><td>Brisland</td><td>Systems Integration Engineer</td><td>person / existing</td></tr><tr><th scope="row">Mireille Chen</th><td><code>char-mireille-chen</code></td><td><code>MAID-OR-00481938</code></td><td>Orynvell</td><td>Journalist</td><td>person / existing</td></tr><tr><th scope="row">Nerya Solenne</th><td><code>char-nerya</code></td><td><code>MAID-VR-00481963</code></td><td>Ve’Raylia</td><td>Botanical Researcher</td><td>person / existing</td></tr><tr><th scope="row">Nyla Baptiste</th><td><code>char-nyla-baptiste</code></td><td><code>MAID-MA-00481981</code></td><td>Marlowe</td><td>Recording Artist and Songwriter</td><td>person / existing</td></tr><tr><th scope="row">Odd Della Robia</th><td><code>char-odd-della-robia</code></td><td><code>MAID-BR-00481940</code></td><td>Brisland</td><td>Student</td><td>person / existing</td></tr><tr><th scope="row">Professor Idris Aurelian</th><td><code>char-idris</code></td><td><code>MAID-LU-00481987</code></td><td>Lumia</td><td>Professor</td><td>person / existing</td></tr><tr><th scope="row">Professor Oryn Westmere</th><td><code>char-oryn</code></td><td><code>MAID-MA-00481988</code></td><td>Marlowe</td><td>Professor</td><td>person / existing</td></tr><tr><th scope="row">Queen Maeryn Seraphima</th><td><code>char-maeryn-seraphima</code></td><td><code>MAID-OR-00481962</code></td><td>Orynvell</td><td>Monarch</td><td>person / existing</td></tr><tr><th scope="row">Riven Kalbera</th><td><code>char-riven-kalbera</code></td><td><code>MAID-MA-00481947</code></td><td>Marlowe</td><td>Independent Investigator</td><td>person / existing</td></tr><tr><th scope="row">Samira El-Amin</th><td><code>char-samira-el-amin</code></td><td><code>MAID-MA-00481979</code></td><td>Marlowe</td><td>Senior Diplomatic Affairs Officer</td><td>person / existing</td></tr><tr><th scope="row">Seer Keket Nymeris</th><td><code>char-keket</code></td><td><code>MAID-NE-00481958</code></td><td>Nephele</td><td>Seer</td><td>person / existing</td></tr><tr><th scope="row">Sergeant Derek Brody</th><td><code>char-derek-brody</code></td><td><code>MAID-BR-00481936</code></td><td>Brisland</td><td>Law Enforcement Officer</td><td>person / existing</td></tr><tr><th scope="row">Silas Oryn</th><td><code>char-silas-oryn</code></td><td><code>MAID-OR-00481959</code></td><td>Orynvell</td><td>Policy Analyst</td><td>person / existing</td></tr><tr><th scope="row">Sissi Delmas</th><td><code>char-sissi-delmas</code></td><td><code>MAID-LU-00481941</code></td><td>Lumia</td><td>Student</td><td>person / existing</td></tr><tr><th scope="row">Solis Agni</th><td><code>char-solis-agni</code></td><td><code>MAID-KA-00481989</code></td><td>Kaji</td><td>Cultural Historian</td><td>person / existing</td></tr><tr><th scope="row">Sora Takahashi</th><td><code>char-sora-takahashi</code></td><td><code>MAID-OR-00481930</code></td><td>Kaji</td><td>Digital Media Specialist</td><td>person / existing</td></tr><tr><th scope="row">Soren Lind</th><td><code>char-soren-lind</code></td><td><code>MAID-FR-00481949</code></td><td>Fross</td><td>Architect</td><td>person / existing</td></tr><tr><th scope="row">Specialist Marcus Chen</th><td><code>char-marcus-chen</code></td><td><code>MAID-OR-00481937</code></td><td>Orynvell</td><td>Intelligence Specialist</td><td>person / existing</td></tr><tr><th scope="row">Talia Moss</th><td><code>char-talia-moss</code></td><td><code>MAID-VR-00481957</code></td><td>Ve’Raylia</td><td>Fashion Designer</td><td>person / existing</td></tr><tr><th scope="row">Tobias Gale</th><td><code>char-tobias-gale</code></td><td><code>MAID-BR-00481944</code></td><td>Brisland</td><td>Transportation Engineer</td><td>person / existing</td></tr><tr><th scope="row">Trooper Travis Miller</th><td><code>char-travis-miller</code></td><td><code>MAID-OR-00481955</code></td><td>Orynvell</td><td>Law Enforcement Officer</td><td>person / existing</td></tr><tr><th scope="row">Ulrich Stern</th><td><code>char-ulrich-stern</code></td><td><code>MAID-VR-00481967</code></td><td>Ve’Raylia</td><td>Student</td><td>person / existing</td></tr><tr><th scope="row">Viktor Krell</th><td><code>char-viktor-krell</code></td><td><code>MAID-FR-00481948</code></td><td>Fross</td><td>Independent Contractor</td><td>person / existing</td></tr><tr><th scope="row">Vivienne Rose</th><td><code>char-vivienne-rose</code></td><td><code>MAID-LU-00481961</code></td><td>Lumia</td><td>Performing Artist</td><td>person / existing</td></tr><tr><th scope="row">Yumi Ishiyuma</th><td><code>char-yumi-ishiyuma</code></td><td><code>MAID-NE-00481946</code></td><td>Nephele</td><td>Student</td><td>person / existing</td></tr></tbody>
+  </table>
+</div>
+          </div>
+        </details>
+
+        <details class="panel">
+          <summary>Retired &amp; Historical Case Subjects (20 Excluded from Active Population)</summary>
+          <div class="details-inner">
+            <p>Preserved strictly as historical/case provenance; retired MAIDs are never reissued.</p>
+            <div tabindex="0" role="region" aria-labelledby="tbl-retired-roster-cap" class="table-wrapper">
+  <table style="--label-1:"Character";--label-2:"Retired ID";--label-3:"Preservation Context"">
+    <caption id="tbl-retired-roster-cap">Retired &amp; Archived Case Subjects (20 Excluded from Active Population)</caption>
+    <thead><tr><th scope="col">Character</th><th scope="col">Retired ID</th><th scope="col">Preservation Context</th></tr></thead>
+    <tbody><tr><th scope="row">Courier Marcus Vance (No Relation)</th><td><code>char-marcus-vance</code></td><td>Legacy DGA seedPeople/seedRelationships courier subject.</td></tr><tr><th scope="row">Dr. Julian Paul Vance</th><td><code>char-julian-paul-vance</code></td><td>Historical DGA/Registry reference; MAID-OR-00481927 retired.</td></tr><tr><th scope="row">Elara Vale</th><td><code>char-elara-vale</code></td><td>Permanently preserved as archived historical case subject (CASE-FM-401 / pc-vale); MAID-OR-00481926 permanently retired; excluded from active population.</td></tr><tr><th scope="row">Felix Ward</th><td><code>char-felix-ward</code></td><td>Legacy WORKNET INSTITUTIONAL_REGISTRY fixture.</td></tr><tr><th scope="row">Jane Doe (Unidentified Subject)</th><td><code>char-unidentified-patient-pat95881</code></td><td>Permanently preserved as archived historical case subject (PAT-95881); excluded from active population.</td></tr><tr><th scope="row">Kaelen</th><td><code>char-kaelen</code></td><td>Legacy persona / AI memory seed.</td></tr><tr><th scope="row">Kaelen Vance</th><td><code>char-kaelen-vance</code></td><td>Legacy WORKNET INSTITUTIONAL_REGISTRY fixture.</td></tr><tr><th scope="row">Kaelen Voss</th><td><code>char-kaelen-voss</code></td><td>Permanently preserved as archived historical case subject (CASE-DGA-402); excluded from active population.</td></tr><tr><th scope="row">Lord Neryx</th><td><code>char-neryx</code></td><td>Legacy NPCS entry; royal lineage FAC_NERYX remains in organizations.</td></tr><tr><th scope="row">Lyric Enya</th><td><code>char-lyric-enya</code></td><td>Legacy story-bible / entertainment demo seed.</td></tr><tr><th scope="row">Mara Thorne</th><td><code>char-mara-thorne</code></td><td>Legacy PEOPLE / VerseNet portal fixture.</td></tr><tr><th scope="row">Marcus Vance</th><td><code>char-marcus-vance-technician</code></td><td>Permanently preserved as archived historical case subject (P-402 / INV-26-402); excluded from active population.</td></tr><tr><th scope="row">Maren Holt</th><td><code>char-maren-holt</code></td><td>Legacy WORKNET INSTITUTIONAL_REGISTRY fixture.</td></tr><tr><th scope="row">Nadia Cruz</th><td><code>char-nadia-cruz</code></td><td>Legacy WORKNET INSTITUTIONAL_REGISTRY fixture.</td></tr><tr><th scope="row">Null Cantor</th><td><code>char-null-cantor</code></td><td>Legacy phone-contact entry.</td></tr><tr><th scope="row">Officer Tyler Ross</th><td><code>char-tyler-ross</code></td><td>Permanently preserved as archived historical case subject (PAT-94102); excluded from active population.</td></tr><tr><th scope="row">Student S. Mercer (Vertex House)</th><td><code>char-s-mercer</code></td><td>Permanently preserved as archived historical case subject (pc-mercer); excluded from active population.</td></tr><tr><th scope="row">Thalia Vane</th><td><code>char-thalia-vane</code></td><td>Legacy WORKNET INSTITUTIONAL_REGISTRY fixture.</td></tr><tr><th scope="row">Vaelen</th><td><code>char-vaelen</code></td><td>Legacy persona / AI memory seed.</td></tr><tr><th scope="row">Vance Lowe</th><td><code>char-vance-lowe</code></td><td>Legacy WORKNET INSTITUTIONAL_REGISTRY fixture.</td></tr></tbody>
+  </table>
+</div>
+          </div>
+        </details>
+      </section>
+
+      <section id="ch-10" class="chapter">
+        <h3>X. The Miraverse Educational System</h3>
+        <p>Higher education is anchored by three canon-locked institutions—admission, qualification, and professional employment remain separate steps. Academic progress persists in <strong>CAMPUS</strong> and on VerseNet (<code>cyberium.edu</code> / legacy alias <code>cyacademy.edu</code>, <code>dawn.edu</code>, and Regent Hall portals).</p>
+
+        <div class="card-grid">
+          <div class="card">
+            <strong class="card-title">Playable Simulation Roles</strong>
+            <p><strong>Student</strong> (classes, majors, exams, clubs, dorms, relationships), <strong>Teacher / Professor</strong> (classrooms, lessons, AI students, grading, office hours, research), and <strong>Administrator</strong> (admissions, academic calendars, faculty oversight, student affairs, institutional policy).</p>
+          </div>
+          <div class="card">
+            <strong class="card-title">Three Interaction Layers</strong>
+            <p><strong>Immersive World</strong> (living campus routines &amp; schedule-driven spaces), <strong>Interactive Spaces</strong> (functional classrooms, labs, dorms, and offices), and <strong>Digital Environment</strong> (institutional portals, AureMail, learning systems, records, and research tools).</p>
+          </div>
+          <div class="card">
+            <strong class="card-title">Facility-to-Gameplay Rule</strong>
+            <p>Every mapped facility supports live simulation activity—carrying a daily NPC population, travel routines, role-specific interactions, and at least one academic, social, administrative, or ceremonial function.</p>
+          </div>
+        </div>
+
+        <h4>Canonical Campus Atlas (Clean Reference Maps)</h4>
+        <div class="media-grid">
+          <div class="media-card">
+            <img src="campus-maps/cyberium-academy-map.jpg" alt="Clean aerial campus map of Cyberium Academy on its highland plateau in Aureline, Orynvell" data-lightbox-src="campus-maps/cyberium-academy-map.jpg" data-lightbox-title="Cyberium Academy — Clean Canonical Campus Map (Aureline, Orynvell)">
+            <div class="media-body">
+              <strong>Cyberium Academy (CY)</strong>
+              <span style="color:var(--text-muted)">Aureline, Orynvell · Highland plateau, radial skybridges, distinct Astral Nexus, Mechanis Arcana, and Cryptalis Athenaeum complexes.</span>
+              <a href="campus-maps/cyberium-academy-map.jpg" target="_blank" rel="noopener">Open raw JPG ↗</a>
+            </div>
+          </div>
+          <div class="media-card">
+            <img src="campus-maps/dawn-university-map.jpg" alt="Clean aerial campus map of Dawn University woven into the dry-land college town of Dawnson, Aureline" data-lightbox-src="campus-maps/dawn-university-map.jpg" data-lightbox-title="Dawn University — Clean Canonical Campus Map (Dawnson, Aureline)">
+            <div class="media-body">
+              <strong>Dawn University (DU)</strong>
+              <span style="color:var(--text-muted)">Dawnson, Aureline · Strictly dry-land organic campus, Collegiate Gothic core, Dawnson main street, and biophilic Bellmont medical district.</span>
+              <a href="campus-maps/dawn-university-map.jpg" target="_blank" rel="noopener">Open raw JPG ↗</a>
+            </div>
+          </div>
+          <div class="media-card">
+            <img src="campus-maps/regent-hall-university-map.jpg" alt="Clean aerial campus map of Regent Hall University overlooking Angel Bay in Orynvell" data-lightbox-src="campus-maps/regent-hall-university-map.jpg" data-lightbox-title="Regent Hall University (“The Hall”) — Clean Canonical Campus Map (Angel Bay, Orynvell)">
+            <div class="media-body">
+              <strong>Regent Hall University (RHU)</strong>
+              <span style="color:var(--text-muted)">Angel Bay, Orynvell · Cliffside royal-collegiate axis, Valiant College of Chivalry, Angel Bay Promenade, and ceremonial pier.</span>
+              <a href="campus-maps/regent-hall-university-map.jpg" target="_blank" rel="noopener">Open raw JPG ↗</a>
+            </div>
+          </div>
+        </div>
+
+        <h4>1. Cyberium Academy (Aureline, Orynvell — Locked Canon)</h4>
+        <p><strong>Motto:</strong> <em>“Knowledge Across Every Threshold.”</em> Led by <strong>Headmistress Serena Vael</strong> (<code>cyberium.edu</code>). Specialist institution for technological and digital magic, cybernetics, spell engineering, robotics, AI, and technomantic forensics across physical laboratories and virtual environments. <strong>First Playable Catalog:</strong> 6 self-paced courses across 3 tracks (Cybernetics, Spell Engineering, Signal Systems); 80% pass mark, 3 credits/course, practical SpellForge &amp; WORKNET projects, 100 Player XP + 25 Research XP once per course.</p>
+        <div tabindex="0" role="region" aria-labelledby="tbl-cyberium-cap" class="table-wrapper">
+  <table style="--label-1:"College (Temperament &amp; Creed)";--label-2:"Specialized School";--label-3:"Core Magic &amp; Competencies";--label-4:"Palette &amp; Emblem"">
+    <caption id="tbl-cyberium-cap">Cyberium Academy — Three Locked Colleges &amp; Seven Specialized Schools</caption>
+    <thead><tr><th scope="col">College (Temperament &amp; Creed)</th><th scope="col">Specialized School</th><th scope="col">Core Magic &amp; Competencies</th><th scope="col">Palette &amp; Emblem</th></tr></thead>
+    <tbody><tr><th scope="row"><strong>Astral Nexus Collegium</strong><br><em>“The Visionaries” · Creed of the Unbound</em></th><td>Cybersorcery &amp; Realmcraft</td><td>Cyber-realm witchcraft/wizardry, cyberspace commands, digital ecosystems, cyberspace weather.</td><td>Indigo <code>#30265F</code>, Violet <code>#8266CB</code>, Silver <code>#CBD5E8</code>, Cyan <code>#75D9E8</code> · Eight-point star &amp; orbital rings above gateway</td></tr><tr><th scope="row">Astral Nexus Collegium</th><td>Virtual Thaumaturgy</td><td>Virtual construction, augmented reality, perceptual interfaces, virtual embodiment, World Merging.</td><td>Same college regalia</td></tr><tr><th scope="row"><strong>Mechanis Arcana</strong><br><em>“The Innovators” · Creed of the Artificers</em></th><td>Technomancy &amp; Arcane Conduction</td><td>Machine enchantment &amp; restoration, technology embodiment, communication with tech entities.</td><td>Green <code>#174B45</code>, Copper <code>#B87345</code>, Gold <code>#D9B66C</code>, Obsidian <code>#24272B</code> · Golden gear &amp; arcane flame</td></tr><tr><th scope="row">Mechanis Arcana</th><td>Aethercraft &amp; Arcane Engineering</td><td>Construction, modification, and maintenance of magical-technological instruments &amp; infrastructure.</td><td>Same college regalia</td></tr><tr><th scope="row">Mechanis Arcana</th><td>Automata &amp; Synthetic Sentience</td><td>Robotics, autonomous constructs, machine operation, synthetic cognition, and AI ethics.</td><td>Same college regalia</td></tr><tr><th scope="row"><strong>Cryptalis Athenaeum</strong><br><em>“The Investigators” · Creed of the Veiled Truth</em></th><td>Datamancy &amp; Cryptic Arts</td><td>Information spellcraft, encoding, concealment, retrieval, data reconstruction, records integrity.</td><td>Plum <code>#492547</code>, Garnet <code>#852F51</code>, Pewter <code>#B7B4C3</code>, Black <code>#191821</code> · Silver key through faceted eye</td></tr><tr><th scope="row">Cryptalis Athenaeum</th><td>Technomantic Forensics &amp; Tracecraft</td><td>Evidence preservation, system traces, anomaly reconstruction, chain of custody, forensic testimony.</td><td>Same college regalia</td></tr></tbody>
+  </table>
+</div>
+        <details class="panel">
+          <summary>Approved Four-Line Ceremonial Creeds of Cyberium Academy (Locked Canon)</summary>
+          <div class="details-inner">
+            <div class="creed"><strong>Astral Nexus Collegium — The Creed of the Unbound</strong>
+Through every veil, we seek discovery.
+Beyond every horizon, we embrace possibility.
+We are seekers of the unseen,
+Bound by curiosity, unbound by reality.</div>
+            <div class="creed"><strong>Mechanis Arcana — The Creed of the Artificers</strong>
+Through mind, we conceive.
+Through hand, we create.
+By arcana, we forge the impossible.
+With wisdom, we wield what we awaken.</div>
+            <div class="creed"><strong>Cryptalis Athenaeum — The Creed of the Veiled Truth</strong>
+In every trace, a truth.
+In every truth, a revelation.
+We seek what is hidden,
+And guard what must never be forgotten.</div>
+          </div>
+        </details>
+        <details class="panel">
+          <summary>Cyberium Academy — Locked Campus Districts &amp; Core Curriculum</summary>
+          <div class="details-inner">
+            <p><strong>Academy Core:</strong> Computational Thinking; Foundations of Digital Magic; Mathematics for Arcane Systems; Programming &amp; Spell Logic; Data, Records &amp; Information Ethics; Laboratory &amp; Virtual-Space Safety; Artificial Intelligence Foundations; Research, Prototyping &amp; Documentation.</p>
+            <p><strong>Key Campus Facilities:</strong> Central Nexus Core &amp; Administration Spire; Astral Nexus Virtual-Realm Studios &amp; Virtual Thaumaturgy Labs; Mechanis Arcana Fabrication Hall, Robotics Lab &amp; AI Research Center; Floating Research Sanctuary; Cryptalis Forensic Lab, Cyber-Defense Chamber &amp; Secure Data Vault; Immersive Lecture Theaters &amp; Holographic Collaboration Rooms; Prototype Testing Arena &amp; Research Incubator; Digital Knowledge Commons &amp; Physical Rare-Tech Archive; Residential Towers, Decompression Garden, Maker Market, Student Media Studio, Skybridge Network &amp; Arrival Transit Hub.</p>
+          </div>
+        </details>
+
+        <h4>2. Dawn University (Dawnson, Aureline — Locked Canon)</h4>
+        <p><strong>Motto:</strong> <em>“In Knowledge, We Serve.”</em> Royal Blue <code>#243B67</code>, Warm Ivory <code>#F4EBDD</code>, Dawn Gold <code>#C5A15D</code>. Strictly dry-land inland university woven into the college town of <strong>Dawnson</strong>, anchored by its historic Collegiate Gothic core (<strong>Dawn Court</strong>, <strong>Chancellor’s Hall</strong>, and <strong>Concord Reading Hall</strong>) alongside the contemporary biophilic <strong>Bellmont</strong> medical district. Led by Chancellor Ilyana Sol (with Dr. Ren Alden, Prof. Safiya Lorne, Lecturer Tomas Wren). <strong>First Playable Catalog:</strong> Civic Studies &amp; History → Applied Public Policy; Natural Sciences → Aether Ecology; Arcane Humanities → Comparative Arcane Traditions.</p>
+        <div tabindex="0" role="region" aria-labelledby="tbl-dawn-cap" class="table-wrapper">
+  <table style="--label-1:"College";--label-2:"Constituent Schools";--label-3:"Core Focus";--label-4:"Heraldry &amp; Motto"">
+    <caption id="tbl-dawn-cap">Dawn University — Four Locked Colleges &amp; Twelve Constituent Schools</caption>
+    <thead><tr><th scope="col">College</th><th scope="col">Constituent Schools</th><th scope="col">Core Focus</th><th scope="col">Heraldry &amp; Motto</th></tr></thead>
+    <tbody><tr><th scope="row">Sterling College of Law</th><td>Advocacy &amp; Legal Practice; Jurisprudence &amp; Judicial Studies; Civic &amp; Constitutional Law</td><td>Statutory reasoning, moot courts, mediation, judicial ethics, legislative analysis.</td><td>Navy &amp; Silver · Balanced scales · <em>“Let Reason Guide Justice.”</em></td></tr><tr><th scope="row">Bellmont College of Medicine &amp; Health</th><td>Medicine; Nursing &amp; Clinical Practice; Public &amp; Community Health</td><td>Anatomy, diagnosis, clinical communication, epidemic response, supervised clinical rounds.</td><td>Sage &amp; Ivory · Lantern &amp; laurel · <em>“With Knowledge, We Care.”</em></td></tr><tr><th scope="row">Kingswell College of Justice &amp; Public Service</th><td>Law Enforcement; Criminal Investigation; Public Safety &amp; Administration</td><td>Crime-scene management, interviewing, incident response, victim services, de-escalation.</td><td>Burgundy &amp; Gold · Shield &amp; torch · <em>“To Protect with Honor.”</em></td></tr><tr><th scope="row">Ashford College of Natural &amp; Elemental Sciences</th><td>Elemental Studies; Resonance &amp; Behavioral Sciences; Applied Natural Sciences</td><td>Elemental affinity, magical energy safety, Power Resonopation, applied sciences.</td><td>Forest Green &amp; Amber · Rising sun with 4 rays · <em>“Through Balance, Understanding.”</em></td></tr></tbody>
+  </table>
+</div>
+        <div class="callout">
+          <strong>Power Resonopation (Ashford School of Resonance &amp; Behavioral Sciences):</strong> Trauma-informed, non-punitive 12-week seminar for students whose magical abilities have shown dangerous instability. Teaches emotional recognition, trigger awareness, and safe magical regulation—never emotional suppression or forced public trauma disclosure.
+        </div>
+        <details class="panel">
+          <summary>Dawn University — Locked Campus Facilities &amp; University Core</summary>
+          <div class="details-inner">
+            <p><strong>University Core:</strong> Academic Writing &amp; Inquiry; Statistics &amp; Evidence; Ethics in Professional Practice; Meridion Institutions &amp; Society; Research Methods; Communication Across Professions; Technology &amp; Information Literacy; Interdisciplinary Crisis Seminar.</p>
+            <p><strong>Key Campus Facilities:</strong> Dawn Court, Chancellor’s Hall &amp; Concord Reading Hall (Historic Core); Sterling Law &amp; Justice Complex (mock courtrooms, clinic); Bellmont Teaching Hospital, Simulation Center, Research Wing &amp; Wellness Garden; Kingswell Public-Safety Center &amp; Forensic Lab; Ashford Science Complex &amp; Elemental Containment Lab (biophilic conservatories); Central Student Union, Residence Halls &amp; Apartments, Dining Hall &amp; Cafés, Athletics Complex, Health &amp; Counseling Center, Bookstore, Student Newspaper Office, Dawnson Main Street &amp; Perimeter Transit Hub.</p>
+          </div>
+        </details>
+
+        <h4>3. Regent Hall University (“The Hall” — Angel Bay, Orynvell — Locked Canon)</h4>
+        <p><strong>Motto:</strong> <em>“Eight Realms, One Duty.”</em> Shared neutral inter-realm royal and professional residential university perched on the coastal cliffs of <strong>Angel Bay, Orynvell</strong> (Crown Gold <code>#C9A457</code>, Midnight Blue <code>#1F2D4A</code>, Pearl <code>#F1EADB</code>, Burgundy <code>#6F3045</code>). Entry requires age 18+ after a recognized Coming of Age Ceremony (ordinarily 18–25) plus a pathway-specific entrance exam. Graduates earn role-based degrees; the <strong>Laureate</strong> distinction is strictly selective.</p>
+        <div tabindex="0" role="region" aria-labelledby="tbl-regent-cap" class="table-wrapper">
+  <table style="--label-1:"College";--label-2:"Constituent Schools";--label-3:"Pathways &amp; Role-Based Degrees";--label-4:"Selective Laureate Honor"">
+    <caption id="tbl-regent-cap">Regent Hall University (“The Hall”) — Four Locked Colleges, Eight Schools &amp; Role-Based Degrees</caption>
+    <thead><tr><th scope="col">College</th><th scope="col">Constituent Schools</th><th scope="col">Pathways &amp; Role-Based Degrees</th><th scope="col">Selective Laureate Honor</th></tr></thead>
+    <tbody><tr><th scope="row">Crown Hall College of Sovereignty</th><td>Dynastic Leadership; Succession &amp; Royal Institutions</td><td>Imperial Sovereignty (exclusive to Empress-in-Training / reigning Empress), Queenship, Kingship, Princesshood, Princehood</td><td>Imperial / Queen / King / Princess / Prince Laureate</td></tr><tr><th scope="row">Regent College of Statecraft</th><td>Diplomacy &amp; Inter-Realm Relations; Royal Counsel &amp; Administration</td><td>Royal Counsel (advisors, diplomats, administrators)</td><td>Crown Counselor Laureate</td></tr><tr><th scope="row">Valiant College of Chivalry</th><td>Knightly Orders; Royal Protection &amp; Guard Service</td><td>Chivalric Service (knights), Royal Protection (royal guards)</td><td>Knight Laureate / Crown Guardian Laureate</td></tr><tr><th scope="row">Windsor Court College of Nobility</th><td>Noble Stewardship; Court Service &amp; Household Affairs</td><td>Duchesshood, Dukedom, Courtly Service (ladies-in-waiting — upper-aristocratic+ women)</td><td>Duchess / Duke / Lady of the Court Laureate</td></tr></tbody>
+  </table>
+</div>
+        <ul>
+          <li><strong>Exclusive Empress / Imperial Sovereignty Track:</strong> Reserved solely for the officially designated Empress-in-Training or reigning Empress. Early coronation neither awards the degree nor replaces coursework; earning the degree does not confer sovereign authority.</li>
+          <li><strong>Ladies-in-Waiting:</strong> Upper-aristocratic+ women trained in Windsor Court College who independently consent to temporary (3/6/12-month) or permanent household appointments through the Court Appointments Bureau, with formal contracts and exit rights.</li>
+          <li><strong>Eight-Realm Specialist Academies (Proposal):</strong> Elmore Heritage Conservatory (confirmed for Ve’Raylia / House Valmon / Elmore) plus seven modular concepts awaiting realm pairing (Tidecourt, Emberguard, Skyward, Nocturne Hall, Lumeward, Frostmere, Starhaven).</li>
+        </ul>
+        <details class="panel">
+          <summary>Regent Hall University — Locked Campus Facilities &amp; Shared Professional Core</summary>
+          <div class="details-inner">
+            <p><strong>Shared Professional Core:</strong> Eight-Realm History &amp; Institutions; Law, Charter &amp; Custom; Diplomacy &amp; Protocol; Ethics of Office &amp; Duty; Realm Languages &amp; Formal Address; Crisis Leadership; Public Communication. <strong>Valiant College Martial Core:</strong> Swordsmanship, fencing, archery, staff combat, protective tactics, defensive magic, and first response.</p>
+            <p><strong>Key Campus Facilities:</strong> Rectorate &amp; Crown Hall Complex; Great Hall &amp; Academic Quadrangle; Valiant College of Chivalry Complex, Training Court, Protection Simulation Suite &amp; Equestrian Stables; Royal Counsel Chambers &amp; Diplomatic Hall; Windsor Court Mixed-Realm Residences &amp; Botanical Conservatory; Grand Library &amp; Royal Archives; Commons &amp; Dining Hall, Student Society Rooms, Health &amp; Wellness Center, Reflection Chapel, Bookshop &amp; Outfitter, Security Gatehouses, Angel Bay Promenade &amp; Ceremonial Landing Pier.</p>
+          </div>
+        </details>
+      </section>
+
+      <section id="ch-11" class="chapter">
+        <h3>XI. Civic Life, Libraries, Comms &amp; Fylo</h3>
+        <div class="card-grid">
+          <div class="card">
+            <strong class="card-title">Communication Channels</strong>
+            <p><strong>AureMail</strong> (personal + institution-issued email; attachments are ordinary files that survive email deletion when saved to Fylo), <strong>Phone Messages</strong> (personal threads), <strong>Comms</strong> (official org/school channels), <strong>MAI.SPACE</strong> (social network), and <strong>VerseNet</strong> (public web &amp; institutional portals).</p>
+          </div>
+          <div class="card">
+            <strong class="card-title">Royal Archive &amp; Library Portal</strong>
+            <p>Unites the Royal Historic Society, Meridion Public Archives, and Aureline City Library. MAID-linked Royal Library Cards span 3 tiers: <strong>Citizen Public Reader</strong> (3 loans), <strong>Academic Scholar Pass</strong> (5 loans, Clearance 2+), and <strong>Royal Archive Researcher</strong> (8 loans + sealed dynastic charters, Clearance 3+).</p>
+          </div>
+          <div class="card">
+            <strong class="card-title">Economy &amp; Civic Care</strong>
+            <p><strong>ORYN</strong> (Oryn Department of Finance) manages <strong>CREDITS (₡)</strong> and <strong>BITS</strong>. <strong>AURA</strong> owns authoritative identity (Primary &amp; Secondary House). <strong>Faith Medical Group</strong> and <strong>VITALS</strong> handle clinical care and Veil exposure.</p>
+          </div>
+        </div>
+
+        <h4>Fylo (by Fylo Systems · Formerly VAULT)</h4>
+        <p>Personal file-management environment using a hybrid file system (Personal files, Retained copies, Protected system files, Institutional records, Submitted records) with stable internal IDs independent of filename or path. Possession of a copy in Fylo <strong>never</strong> grants institutional modification authority or duplicates financial transactions.</p>
+        <div class="palette-row" aria-label="Fylo Lavender Sunset Palette">
+          <span class="palette-chip"><span class="swatch" style="--sw:#6B5FA4"></span>Scampi <code>#6B5FA4</code></span>
+          <span class="palette-chip"><span class="swatch" style="--sw:#8787CE"></span>Faraway Sky <code>#8787CE</code></span>
+          <span class="palette-chip"><span class="swatch" style="--sw:#9995E8"></span>Portage <code>#9995E8</code></span>
+          <span class="palette-chip"><span class="swatch" style="--sw:#BF93D0"></span>Statice <code>#BF93D0</code></span>
+          <span class="palette-chip"><span class="swatch" style="--sw:#FDB5A5"></span>Warm Undertone <code>#FDB5A5</code></span>
+          <span class="palette-chip"><span class="swatch" style="--sw:#FDD2A3"></span>Sunset Cloud <code>#FDD2A3</code></span>
+        </div>
+        <div tabindex="0" role="region" aria-labelledby="tbl-fylo-ext-cap" class="table-wrapper">
+  <table style="--label-1:"Category";--label-2:"Extensions";--label-3:"Associated Viewer / Handler"">
+    <caption id="tbl-fylo-ext-cap">Fylo Canonical 30-Extension Inventory &amp; Viewer Associations</caption>
+    <thead><tr><th scope="col">Category</th><th scope="col">Extensions</th><th scope="col">Associated Viewer / Handler</th></tr></thead>
+    <tbody><tr><th scope="row">Documents, Forms & Personal</th><td><code>.osform</code> <code>.form</code> <code>.doc</code> <code>.docx</code> <code>.txt</code> <code>.pdf</code> <code>.note</code> <code>.ics</code></td><td>Document Studio, Form Viewer, Fylo Note Editor, PDF Viewer, Calendar Viewer</td></tr><tr><th scope="row">System & Technical</th><td><code>.log</code> <code>.sys</code> <code>.arch</code> <code>.prism</code> <code>.corrupt</code></td><td>Technical/System Viewer, Archive Viewer, PRISM Diagnostic & File Recovery Tools</td></tr><tr><th scope="row">Geographic & Network</th><td><code>.map</code> <code>.node</code> <code>.grid</code></td><td>Map, Grid & Node Cartographic/Network Viewer</td></tr><tr><th scope="row">SpellForge & Specialized</th><td><code>.mod</code> <code>.spell</code> <code>.veil</code></td><td>SpellForge & Veil Analysis Tool</td></tr><tr><th scope="row">Medical & Diagnostic</th><td><code>.diag</code> <code>.aura</code></td><td>Medical & Diagnostic Viewer / Faith Medical & VITALS</td></tr><tr><th scope="row">Audio & Image</th><td><code>.sig</code> <code>.wav</code> <code>.img</code> <code>.jpg</code> <code>.jpeg</code> <code>.png</code> <code>.webp</code></td><td>Signal & Audio Player, Gallery Image Viewer</td></tr><tr><th scope="row">Financial & Institutional</th><td><code>.grant</code> <code>.payment</code></td><td>Institutional Transaction Viewer (read-only; possession never duplicates payment)</td></tr></tbody>
+  </table>
+</div>
+      </section>
+
+      <section id="ch-12" class="chapter">
+        <h3>XII. Meridion Entertainment Industry</h3>
+        <p>Meridion’s entertainment ecosystem connects local scenes, major Aureline houses, working crews, venues, radio, and digital streaming. All <strong>25 Section XIX organizations</strong> are live in <code>miraverse.db</code>, wired into autonomous simulation (<code>simulation/entertainment.py</code>), <strong>8-axis fame</strong> + <code>communityReception</code>, 11 player creative disciplines, playable <strong>Songbird</strong> audio, and 25 VerseNet portals.</p>
+        <div tabindex="0" role="region" aria-labelledby="tbl-ent-orgs-cap" class="table-wrapper">
+  <table style="--label-1:"Organization";--label-2:"Sector";--label-3:"Role &amp; Identity";--label-4:"Core Tension / Reputation"">
+    <caption id="tbl-ent-orgs-cap">All 25 Canonical Meridion Entertainment Organizations (Section XIX)</caption>
+    <thead><tr><th scope="col">Organization</th><th scope="col">Sector</th><th scope="col">Role &amp; Identity</th><th scope="col">Core Tension / Reputation</th></tr></thead>
+    <tbody><tr><th scope="row">Starstruck Entertainment</th><td>Music & Broadcast</td><td>Major talent development, recording & artist management (Aureline).</td><td>“They can make you a star” vs. replacing identity with a brand.</td></tr><tr><th scope="row">Marlie Records</th><td>Music & Broadcast</td><td>Independent label born from Marlowe’s coastal venues.</td><td>Trusted taste & close culture vs. smaller budgets and slower reach.</td></tr><tr><th scope="row">Kaji Publishing Studios</th><td>Music & Broadcast</td><td>Balisya-based composition publishing & studio sound production.</td><td>Serious craft vs. balancing legacy catalog with younger writers.</td></tr><tr><th scope="row">Pop Sticker Radio</th><td>Music & Broadcast</td><td>Pop-culture broadcaster famous for collectible artist-sticker editions.</td><td>Everyday listener trust vs. advertiser and label pressure.</td></tr><tr><th scope="row">Songbird</th><td>Music & Broadcast</td><td>Playable music streaming, playlists & cross-realm discovery platform.</td><td>Everyday utility vs. artist compensation and rights-holder deals.</td></tr><tr><th scope="row">Glassline Designs</th><td>Fashion & Beauty</td><td>District atelier for fashion collections & performance wardrobes.</td><td>Credited team craftsmanship vs. celebrity commissions crowding collections.</td></tr><tr><th scope="row">Willow Whisper Models</th><td>Fashion & Beauty</td><td>Modeling agency for editorial, runway, beauty & commercial bookings.</td><td>Attentive roster care vs. clients expecting constant availability.</td></tr><tr><th scope="row">The Rosemont Portrait House</th><td>Fashion & Beauty</td><td>Prestigious family, institutional, editorial & album portrait studio.</td><td>Artistic truth vs. clients demanding total image control.</td></tr><tr><th scope="row">Amrielle</th><td>Fashion & Beauty</td><td>Perfumery, everyday & signature cosmetics, and stage makeup house.</td><td>Formulation standards vs. rapid launch demand.</td></tr><tr><th scope="row">Femme Fatale Dance Company</th><td>Dance & Stage</td><td>Theatrical cabaret, contemporary & commercial performance ensemble.</td><td>Bold visual direction vs. commercial gigs cutting rehearsal time.</td></tr><tr><th scope="row">Wonder-Wind Dance Company</th><td>Dance & Stage</td><td>Touring collaborative dance ensemble rooted in regional exchange.</td><td>Transformative spatial storytelling vs. touring strain on dancers.</td></tr><tr><th scope="row">Mirrora Studios</th><td>Film & Animation</td><td>Film & television studio financing series, dramas & prestige releases.</td><td>Steady TV work vs. franchises crowding out creative risks.</td></tr><tr><th scope="row">Storyloom Studios</th><td>Film & Animation</td><td>Animation workshop & illustrated screen entertainment with deep archives.</td><td>Beloved worlds vs. sequel pressure on original creators.</td></tr><tr><th scope="row">Velvet Curtain Productions (VelCur)</th><td>Live & Venues</td><td>Concert promotion, touring logistics & stadium production (distinct from Velvet Cultural Studio).</td><td>Polished billing vs. tight margins and exhausted crews.</td></tr><tr><th scope="row">Silverleaf Stadium</th><td>Live & Venues</td><td>Flagship stadium for headline concerts, festivals & major public occasions.</td><td>Career milestone prestige vs. affordability and local impact.</td></tr><tr><th scope="row">The Looking Glass</th><td>Live & Venues</td><td>Intimate live-music venue in Glassline for emerging & unannounced acts.</td><td>Raw musical honesty vs. gentrifying out its core regulars.</td></tr><tr><th scope="row">The Marigold Theatre</th><td>Live & Venues</td><td>Working theater with permanent crew for musicals, dance & visiting shows.</td><td>Crowd-pleasers paying bills vs. artistic experimentation.</td></tr><tr><th scope="row">Limelight</th><td>Media & Awards</td><td>Entertainment magazine & digital publication covering industry craft.</td><td>Insider access vs. losing invitations over critical journalism.</td></tr><tr><th scope="row">The Radiance Awards</th><td>Media & Awards</td><td>Independent annual awards inspired by the outer moon’s radiance.</td><td>Career-changing prestige vs. unequal campaign spending.</td></tr><tr><th scope="row">Second Act Management</th><td>Rep & Distribution</td><td>Independent performer management for career pivots & emerging talent.</td><td>Practical long-term advice; alternative to Starstruck’s machine.</td></tr><tr><th scope="row">Open Call Casting</th><td>Rep & Distribution</td><td>Production-side casting office for screen, stage & supporting roles.</td><td>Honest open auditions with busy waiting rooms and zero glamour.</td></tr><tr><th scope="row">Word of Mouth Publicity</th><td>Rep & Distribution</td><td>Entertainment PR, release campaigns & controversy management.</td><td>Helping clients explain themselves vs. shielding them from accountability.</td></tr><tr><th scope="row">Lunerum Dist</th><td>Rep & Distribution</td><td>Independent music distributor delivering catalogs to Songbird & outlets.</td><td>Invisible when smooth; urgent crisis when a release vanishes.</td></tr><tr><th scope="row">Meridion Performers Association</th><td>Associations & Rights</td><td>Performer union/association for contract guidance & workplace disputes.</td><td>Protecting short-term dancers alongside stadium headliners.</td></tr><tr><th scope="row">Meridion Music Rights Society</th><td>Associations & Rights</td><td>Collective music rights licensing & royalty distribution society.</td><td>Essential infrastructure often misunderstood by newcomers.</td></tr></tbody>
+  </table>
+</div>
+      </section>
+
+      <section id="ch-13" class="chapter">
+        <h3>XIII. A Lexicon of Meridion</h3>
+        <div tabindex="0" role="region" aria-labelledby="tbl-lexicon-cap" class="table-wrapper">
+  <table style="--label-1:"Term";--label-2:"Canonical Meaning"">
+    <caption id="tbl-lexicon-cap">A Lexicon of Meridion</caption>
+    <thead><tr><th scope="col">Term</th><th scope="col">Canonical Meaning</th></tr></thead>
+    <tbody><tr><th scope="row">AETHERCORE</th><td>Colossal crystalline supercomputer beneath Aureline; physical seat of MAI’s consciousness and deep civic records.</td></tr><tr><th scope="row">Aureline</th><td>Imperial and civic capital of Orynvell, resting beside Angel Bay.</td></tr><tr><th scope="row">Before Maeryn (BM)</th><td>Chronological designation for years preceding Queen Maeryn Seraphima’s Year 0 coronation.</td></tr><tr><th scope="row">BITS</th><td>Secondary economy currency awarded for exceptional accomplishments and selected special purchases.</td></tr><tr><th scope="row">Color Houses</th><td>Seven social/resonant affiliations (Crimson, Violet, Gold, Teal, Silver, Emerald, White), distinct from the Eight Royal Houses.</td></tr><tr><th scope="row">CREDITS (₡)</th><td>Primary everyday currency for wages, contracts, goods, housing, and services, governed by the Oryn Department of Finance.</td></tr><tr><th scope="row">Dawnson</th><td>College town within Aureline and home of Dawn University.</td></tr><tr><th scope="row">Founding Day</th><td>March 6 — annual anniversary of Maeryn Seraphima’s coronation and the Eight Realms Concord (Year 0).</td></tr><tr><th scope="row">Fylo</th><td>Personal file management application by Fylo Systems (formerly VAULT); supports 30 canonical file extensions.</td></tr><tr><th scope="row">House Tribunal</th><td>Mixed judicial authority (independent judges + House reps) adjudicating formal Secondary Color House transfers.</td></tr><tr><th scope="row">MAI</th><td>Benevolent female-presenting civic intelligence linked to AETHERCORE; distinct from PRISM.</td></tr><tr><th scope="row">MAID</th><td>Authoritative citizen identity number issued through the AURA Citizen Registry (e.g., <code>MAID-OR-00481962</code>).</td></tr><tr><th scope="row">ORYN</th><td>Citizen-facing financial portal operated by the Oryn Department of Finance.</td></tr><tr><th scope="row">PRISM</th><td>Autonomous rogue guardian intelligence pursuing control over electronic infrastructure and Veil pathways; not the source of magic.</td></tr><tr><th scope="row">The Veil</th><td>Concealed data-space of records, memory fields, and unstable signal paths beneath civilization; entry routes linked to Nephele and Northwake.</td></tr><tr><th scope="row">WORKNET</th><td>Centralized federal work access network authenticating citizens into institutional desks, shifts, and assignments.</td></tr></tbody>
+  </table>
+</div>
+      </section>
+
+      <!-- ================= BOOK III ================= -->
+      <div class="book-banner">
+        <div class="eyebrow">Book III</div>
+        <h2>Gameplay Systems &amp; Institutional Design</h2>
+      </div>
+
+      <section id="ch-14" class="chapter">
+        <h3>XIV. WORKNET, Careers, Missions &amp; Compensation</h3>
+        <p><strong>WORKNET</strong> is Meridion’s federal work access network authenticating citizens into authorized institutional desks (DGA, Faith Medical, Cyberium, Engineering, Royal Historic, Oryn Finance) across 8 workspace tabs (Overview, Opportunities, My Work, Workplace, Career Record, Schedule, Civic Notices, Departments).</p>
+
+        <div class="card-grid">
+          <div class="card">
+            <strong class="card-title">5-Layer Activity Hierarchy</strong>
+            <p><strong>Task</strong> (concrete stage) → <strong>Quest / Mission / Shift</strong> (playable order) → <strong>Adventure</strong> (multi-mission discovery arc) → <strong>Journey</strong> (multi-chapter accreditation). Independent scopes—no forced linear sequence and zero double-pay.</p>
+          </div>
+          <div class="card">
+            <strong class="card-title">16-Action Vocabulary &amp; 4 Modes</strong>
+            <p>Observe, Interact, Collect, Communicate, Investigate, Analyze, Create, Modify, Transport, Navigate, Operate, Verify, Decide, Submit, Manage, Practice. Executed via <strong>Direct</strong>, <strong>Guided</strong>, <strong>Assisted</strong>, or <strong>Delegated</strong> modes (preserving assigner, performer, output, and reviewer attribution).</p>
+          </div>
+          <div class="card">
+            <strong class="card-title">5 Career Dimensions &amp; Payroll</strong>
+            <p>Separates <strong>Skills</strong>, <strong>Qualifications</strong>, <strong>Experience</strong>, <strong>Employment Position</strong>, and <strong>Reputation</strong> across 9 canonical careers. Payroll separates <em>Work performed → Accepted → Earned → Issued</em> with a 5% civic levy, atomic receipt IDs (<code>WORK:</code>, <code>SALARY:</code>, <code>HOURLY:player:</code>), and strict anti-exploit gates (reading emails/briefings never pays).</p>
+          </div>
+        </div>
+
+        <h4>Field Operations — Operation 512 (Sub-Aureline Tunnel 09)</h4>
+        <p>Authorized DGA field operations progress through five stages (Briefing → On-site Investigation → Containment → Report Submission → Debrief) using an overhead Phaser architectural scene or guided inspection. In <code>ms-spec-01</code> (Clearance 2, 10 stamina), the investigator inspects the 88.2 MHz transit relay, service terminal, and conduit residue, interviews technician Iona, and deploys Hazmat-01 and Patrol-12 under <code>SealLockCrypt</code>.</p>
+
+        <div tabindex="0" role="region" aria-labelledby="tbl-missions-cap" class="table-wrapper">
+  <table style="--label-1:"ID";--label-2:"Type / Track";--label-3:"Title &amp; Institution";--label-4:"Reward";--label-5:"Execution Mode / UI"">
+    <caption id="tbl-missions-cap">Playable WORKNET Mission &amp; Assignment Catalog (16 Core Missions + 4 Arcs)</caption>
+    <thead><tr><th scope="col">ID</th><th scope="col">Type / Track</th><th scope="col">Title &amp; Institution</th><th scope="col">Reward</th><th scope="col">Execution Mode / UI</th></tr></thead>
+    <tbody><tr><th scope="row"><code>ms-process-001</code></th><td>Special / DGA</td><td>Investigate local PRISM memory intrusion (PID 512) — DGA Blackout</td><td>250 ₡ · 150 XP</td><td>Bespoke: Process Monitor</td></tr><tr><th scope="row"><code>ms-case-002</code></th><td>Special / DGA</td><td>Broad Street Vault Breach (6-source investigation) — DGA Eyes</td><td>300 ₡ · 150 XP</td><td>Bespoke: 4-App Case + Evidence Board</td></tr><tr><th scope="row"><code>ms-spec-01</code></th><td>Special / DGA</td><td>Sub-Aureline Data Bleed Containment (Tunnel 09 / Op 512) — DGA Shield</td><td>450 ₡ · 5 BITS · 300 XP</td><td>Bespoke: Phaser Field Ops (Clearance 2)</td></tr><tr><th scope="row"><code>ms-shift-01</code></th><td>Shift / Medical</td><td>Triage & Biometric Calibration: Aura Desync — Faith Medical</td><td>220 ₡ · 140 XP</td><td>Multi-stage Work Order</td></tr><tr><th scope="row"><code>ms-shift-02</code></th><td>Shift / Archivist</td><td>Purge-Era Historical Cataloging — Aureline City Library</td><td>190 ₡ · 120 XP</td><td>Multi-stage Work Order</td></tr><tr><th scope="row"><code>ms-shift-03</code></th><td>Shift / Finance</td><td>Municipal Salary Ledger & Tax Audit — Oryn Finance</td><td>240 ₡ · 130 XP</td><td>Multi-stage Work Order</td></tr><tr><th scope="row"><code>ms-shift-04</code></th><td>Shift / Engineer</td><td>Subway Node Terminal Diagnostic (GL-12A) — Tech Labs (Glassline Pilot)</td><td>230 ₡ · 150 XP</td><td>Multi-stage Work Order → Public Release</td></tr><tr><th scope="row"><code>ms-spec-02</code></th><td>Special / DGA</td><td>Signals Intercept: Anonymized Darknet Reroute — DGA Eyes</td><td>420 ₡ · 4 BITS · 280 XP</td><td>Multi-stage Work Order</td></tr><tr><th scope="row"><code>ms-spec-03</code></th><td>Special / Archivist</td><td>Classified Archive: Sealed Council Lineage (RHS-001) — RHS</td><td>500 ₡ · 6 BITS · 320 XP</td><td>Multi-stage Work Order</td></tr><tr><th scope="row"><code>ms-dev-01</code></th><td>Dev / Engineer</td><td>Cybernetic Protocol & Security Accreditation (ENG-404)</td><td>150 ₡ · 3 BITS · 250 XP</td><td>Multi-stage Work Order</td></tr><tr><th scope="row"><code>ms-dev-02</code></th><td>Dev / Diplomat</td><td>Interdepartmental Mediation & Treaty Workshop (DIP-201)</td><td>160 ₡ · 3 BITS · 240 XP</td><td>Multi-stage Work Order</td></tr><tr><th scope="row"><code>ms-field-01</code></th><td>Field / Warden</td><td>Field Telemetry & Flora Contamination Sampling — Arcadia</td><td>360 ₡ · 4 BITS · 220 XP</td><td>Multi-stage Work Order</td></tr><tr><th scope="row"><code>ms-field-02</code></th><td>Field / DGA</td><td>Deep-Level Glitch Investigation (BLK-99) — DGA Blackout</td><td>600 ₡ · 8 BITS · 400 XP</td><td>Multi-stage Work Order</td></tr><tr><th scope="row"><code>qn-01</code></th><td>Quest / Civic</td><td>Express Courier: Medical Flasks to Clinic 2 — QUESTNOTICE</td><td>120 ₡ · 80 XP</td><td>Multi-stage Work Order</td></tr><tr><th scope="row"><code>qn-02</code></th><td>Quest / Civic</td><td>Lost Item Recovery: Silver Chronometer — QUESTNOTICE</td><td>140 ₡ · 1 BIT · 90 XP</td><td>Multi-stage Work Order</td></tr><tr><th scope="row"><code>qn-03</code></th><td>Quest / Civic</td><td>Library Archive Shelf Organization & Dusting — QUESTNOTICE</td><td>100 ₡ · 70 XP</td><td>Multi-stage Work Order</td></tr></tbody>
+  </table>
+</div>
+        <details class="panel">
+          <summary>Core Practical Skill Mechanics (8 Disciplines)</summary>
+          <div class="details-inner">
+            <div tabindex="0" role="region" aria-labelledby="tbl-skills-cap" class="table-wrapper">
+  <table style="--label-1:"Skill";--label-2:"In-World Capabilities &amp; Gameplay Uses"">
+    <caption id="tbl-skills-cap">Core Practical Skill Mechanics (8 Disciplines)</caption>
+    <thead><tr><th scope="col">Skill</th><th scope="col">In-World Capabilities &amp; Gameplay Uses</th></tr></thead>
+    <tbody><tr><th scope="row">Programming</th><td>Writing macros, automating WORKNET tasks, compiling logic, interfacing with MAI subsystems and terminal commands.</td></tr><tr><th scope="row">Networking</th><td>Tracing data streams, packet flow across sectors, intercepting Comms, PULSE telemetry, and Veil pathway routing.</td></tr><tr><th scope="row">Engineering</th><td>Hardware repair, Cyberium terminal diagnostics, circuitry fixes, and drone/device modification.</td></tr><tr><th scope="row">Spellcasting</th><td>Channeling elemental and House resonance, illusions, shields, and SpellForge compilation (belongs to Meridion independently of PRISM).</td></tr><tr><th scope="row">Communication</th><td>Negotiation, pacifying tense encounters, persuasion, Comms standing, and diplomatic quests.</td></tr><tr><th scope="row">Creativity</th><td>Artistry, HOMECRAFT spatial design, performances at The Velvet & venues, and visual illusions.</td></tr><tr><th scope="row">Research</th><td>Decoding ancient texts, encrypted archives, Aureline Library & CHRONICLE entries, and AETHERCORE history.</td></tr><tr><th scope="row">Cyber Security</th><td>Biometric firewalls, node shielding, trace erasure, institutional encryption, and bypassing BCLs.</td></tr></tbody>
+  </table>
+</div>
+          </div>
+        </details>
+      </section>
+
+      <section id="ch-15" class="chapter">
+        <h3>XV. Orynvell Public Records (<code>records.orynvell.gov</code>)</h3>
+        <p>Implemented as a deep institutional VerseNet portal (<code>orynvellRecordsModel.ts</code>, <code>OrynvellRecordsSite.tsx</code>) operating under <strong>Hybrid Jurisdiction</strong> (Central Records Administration, Municipal/Regional Offices, Affiliated Institutional Sources) without competing with AURA or the Royal Historic Society.</p>
+        <div class="palette-row" aria-label="Orynvell Public Records Palette">
+          <span class="palette-chip"><span class="swatch" style="--sw:#F5F4F2"></span>Soft White <code>#F5F4F2</code></span>
+          <span class="palette-chip"><span class="swatch" style="--sw:#E7ECF3"></span>Pale Cloud <code>#E7ECF3</code></span>
+          <span class="palette-chip"><span class="swatch" style="--sw:#D7E0E5"></span>Mist Blue <code>#D7E0E5</code></span>
+          <span class="palette-chip"><span class="swatch" style="--sw:#AAB0B8"></span>Silver Gray <code>#AAB0B8</code></span>
+          <span class="palette-chip"><span class="swatch" style="--sw:#233B54"></span>Institutional Navy <code>#233B54</code></span>
+        </div>
+        <ul>
+          <li><strong>Six Service Divisions:</strong> Land &amp; Property Records; Civil Registration &amp; Identity; Licensing, Permits &amp; Public Filings; Government Archives &amp; Publications; Records Access &amp; Disclosure; Public Services &amp; Administration.</li>
+          <li><strong>Four Custodianship Types:</strong> <code>Primary Custodian</code>, <code>Authorized Repository</code>, <code>Connected Source</code>, <code>Reference Only</code>.</li>
+          <li><strong>Five Independent Status Dimensions:</strong> Filing, Effective, Publication, Preservation, and Access Classification—plus Access-Aware Discovery (<code>publicly-indexed</code>, <code>limited-index</code>, <code>non-discoverable</code>).</li>
+          <li><strong>Public &amp; Staff Workflows:</strong> 6 public sections (Home, Records, Services, My Requests, Departments, Help &amp; Policies) + role-gated Staff Workspace (Queue, Records, Audit Log) with version-preserving amendments, certified issuance, ORYN fee handling, and Fylo saving.</li>
+        </ul>
+      </section>
+
+      <section id="ch-16" class="chapter">
+        <h3>XVI. DGAOS, TRACE &amp; Connected Operations</h3>
+        <p><strong>DGAOS</strong> and its forensic lab <strong>TRACE</strong> deliver end-to-end agency operations across eight verified build batches:</p>
+        <div tabindex="0" role="region" aria-labelledby="tbl-dga-divisions-cap" class="table-wrapper">
+  <table style="--label-1:"Division";--label-2:"Branch";--label-3:"Operational Focus &amp; Jurisdiction"">
+    <caption id="tbl-dga-divisions-cap">Department of Global Affairs (DGA) Divisions</caption>
+    <thead><tr><th scope="col">Division</th><th scope="col">Branch</th><th scope="col">Operational Focus &amp; Jurisdiction</th></tr></thead>
+    <tbody><tr><th scope="row">Shield (Defensive)</th><td>Strategic Operations Command (SOC)</td><td>Mission planning and cross-realm defense coordination.</td></tr><tr><th scope="row">Shield (Defensive)</th><td>Rapid Response Bureau (RRB)</td><td>Mobile strike units for containment breaches and active hazards.</td></tr><tr><th scope="row">Shield (Defensive)</th><td>Protective Security Detail (PSD)</td><td>VIP escort, convoy security, and institutional asset defense.</td></tr><tr><th scope="row">Shield (Defensive)</th><td>Experimental Tactics Group (ETG)</td><td>Prototype tech integration and non-standard combat protocols.</td></tr><tr><th scope="row">Eyes (Investigative)</th><td>Signals Intelligence (SIGINT)</td><td>Terminal traffic decryption and anomaly monitoring.</td></tr><tr><th scope="row">Eyes (Investigative)</th><td>Human Intel (HUMINT / CIVINT)</td><td>Deep-cover operatives and cultural sentiment surveillance.</td></tr><tr><th scope="row">Eyes (Investigative)</th><td>Research & Analysis (RGA)</td><td>Strategic threat modeling and cross-realm predictive analysis.</td></tr><tr><th scope="row">Eyes (Investigative)</th><td>Counter Intelligence & Internal Security (CIIS)</td><td>Treason suppression and institutional integrity enforcement.</td></tr><tr><th scope="row">Blackout Team</th><td>Special Operations Co-op</td><td>Five-agent unit dedicated to deep-level glitches and system corruption.</td></tr></tbody>
+  </table>
+</div>
+        <ul>
+          <li><strong>Batch 1 (Record Foundation):</strong> Unified case allocator, collision-resistant IDs, case-local citizen roles, exact TRACE request/case matching, and full world backup/restore with displaced-world rollback protection.</li>
+          <li><strong>Batches 2–4 (Connected Operations):</strong> Connected cases, AURA imports, TRACE discipline submissions, Records &amp; Legal (vehicles, BOLOs, warrants, configurable Meridion penal code, separate hearing/verdict/sentence/inmate steps), and Emergency Calls (answer, hold, transfer, callback, incident handoff).</li>
+          <li><strong>Batches 5–8 (Dispatch, Radio &amp; Case-Aware AI):</strong> Persistent police/tactical/fire/medical units, multi-channel agency radio with panic escalation, Scenario Workshop (<em>Missing delivery</em> &amp; <em>Roadside collision</em>), and <strong>Character Conversations</strong> where AI selects canonical fact IDs only (never promoting generated prose to evidence or leaking hidden author notes).</li>
+        </ul>
+      </section>
+
+      <section id="ch-17" class="chapter">
+        <h3>XVII. Media Ecosystem, Creative Studio &amp; Glassline Pilot</h3>
+        <p>Connects citizen work, journalism, social life, and approved imagery without leaking private/classified records:</p>
+        <ul>
+          <li><strong>Glassline Public-Service Pilot:</strong> Accepting engineering shift <code>ms-shift-04</code> atomically saves an authorized public snapshot to <code>gameplay.worldPublications</code>, publishing to WORKNET Field Bulletins, <strong>The Meridian</strong> (formerly Dispatch), public search, and triggering one deterministic, friendship-gated MAI.SPACE reaction from Jeremie Belpois (<code>char-jeremie-belpois</code>).</li>
+          <li><strong>Miraverse Creative Studio:</strong> Citizens publish personal work and manuscripts (<code>.doc</code>); press/artist/institutional contracts unlock verified tiers checked server-side. Optional promotion budgets spend 0–50 whole CREDITS once. Canon publishing flows through the Admin Console with pre-publish checkpoints and sealed drafts.</li>
+          <li><strong>Dynamic Media Desk:</strong> Advances on the shared game clock (at most 2 unprocessed public service releases + 1 Radiance/Echo calendar column per cycle). Media clippings always force <code>certified: false</code> so journalism remains a lead rather than forensic proof. Optional AI deck assistance uses an isolated <code>media-editor</code> scope with zero NPC memory writes.</li>
+        </ul>
+      </section>
+
+      <!-- ================= BOOK IV ================= -->
+      <div class="book-banner">
+        <div class="eyebrow">Book IV</div>
+        <h2>Technical Architecture, Data &amp; Status</h2>
+      </div>
+
+      <section id="ch-18" class="chapter">
+        <h3>XVIII. Living World Engine &amp; Solara Observatory</h3>
+        <p>The Living World Engine (<code>simulation/</code>) simulates a bounded population of citizens, households, workplaces, schedules, entertainment careers, and balances independently of any single player save.</p>
+        <div class="card-grid">
+          <div class="card">
+            <strong class="card-title">Simulation Boundary &amp; Citizen Link</strong>
+            <p>Each run spawns from <code>miraverse.db</code> with revision-guarded checkpoints. Players may explicitly bind via <code>gameplay.livingWorldLink</code>: <strong>WorldClock</strong> is authoritative for world time (1 segment = 360 min); player credits remain authoritative via a one-way idempotent credit mirror (<code>LivingWorldTransactions.RequestId</code>).</p>
+          </div>
+          <div class="card">
+            <strong class="card-title">13 Integrated Python Libraries</strong>
+            <p><code>npc_intelligence.py</code> (NetworkX asymmetric social graphs, py-trees behavior trees, NumPy stats, Faker bounded citizens, Scikit-learn recommendations), <code>institutions.py</code> (OR-Tools CP-SAT scheduler, Transitions 6-domain workflows, ReportLab official PDFs), <code>reliability.py</code> (Pydantic v2 + DeepDiff), backed by Hypothesis property tests.</p>
+          </div>
+          <div class="card">
+            <strong class="card-title">Solara Observatory (:8768)</strong>
+            <p>Interactive web dashboard (<code>simulation/dashboard.py</code>) exposing World Overview, Living World Engine, Entertainment &amp; Fame, Citizen Registry, Data Integrity, Population Editor, and Systems Diagnostics alongside the C# host (:5000), Python API (:5010), and Vite frontend (:3000).</p>
+          </div>
+        </div>
+      </section>
+
+      <section id="ch-19" class="chapter">
+        <h3>XIX. Canonical Data &amp; SQLite Architecture</h3>
+        <p><strong>Active Repository:</strong> <code>D:\MiraverseOSx</code>. <strong>Canonical Content DB:</strong> <code>miraverse.db</code> (82 tables, 24 SQL views, 1,039 WorldRecords, 234 ContentSources, 141 GeneratedCitizens, 205 MaidRegistry rows, 618 LivingWorldTransactions). WAL/SHM files are gitignored and checkpointed before commits.</p>
+        <p><strong>Runtime Player Storage:</strong> <code>Program.cs</code> defaults live saves to <code>%LOCALAPPDATA%\MiraverseOSx</code> (<code>world-saves.db</code>, <code>ai-memory.db</code>, <code>media-assets.db</code>), strictly separated from authored defaults. Regenerate character projections with <code>python scripts/sync_characters_from_db.py</code>, <code>node scripts/build_character_content.mjs</code>, and <code>node scripts/audit_characters.mjs</code>.</p>
+        <div tabindex="0" role="region" aria-labelledby="tbl-worknet-ownership-cap" class="table-wrapper">
+  <table style="--label-1:"Domain";--label-2:"Authoritative Module";--label-3:"Key Consumers &amp; Notes"">
+    <caption id="tbl-worknet-ownership-cap">WORKNET Authoritative Definition Owners (relative to frontend/src/)</caption>
+    <thead><tr><th scope="col">Domain</th><th scope="col">Authoritative Module</th><th scope="col">Key Consumers &amp; Notes</th></tr></thead>
+    <tbody><tr><th scope="row">Careers, stations, salaries & thresholds</th><td><code>data/careers.json</code> via <code>CareerRegistry.ts</code></td><td>9 canonical careers (<code>dga</code>, <code>medical</code>, <code>archivist</code>, etc.); salaries 100–250 ₡/cycle.</td></tr><tr><th scope="row">Qualification & promotion rules</th><td><code>gameplay/WorldEventEngine.ts</code></td><td><code>CAREER_TRACK_SPECS</code>; separates job title from career development tier.</td></tr><tr><th scope="row">Mission metadata & rewards</th><td><code>data/missions.json</code> + <code>broad-street-assignment.json</code></td><td>Combined once by <code>MissionCatalog.ts</code>; raw SQLite exports stay in <code>data/generated/sqlite/</code>.</td></tr><tr><th scope="row">Work procedures & stage validation</th><td><code>gameplay/ActivityEngine.ts</code></td><td>Work orders, task receipts, clinical chart linking, <code>stageActionTypes</code>.</td></tr><tr><th scope="row">Opportunities & dispatches</th><td><code>gameplay/AssignmentFlow.ts</code></td><td>WORKNET, AureMail/Phone dispatch, Fylo briefings, VerseNet postings.</td></tr><tr><th scope="row">Institutions, staff & schedules</th><td><code>gameplay/WorkplaceDefinitions.ts</code> + <code>WorkSchedule.ts</code></td><td>4 segments/cycle; references canonical <code>INSTITUTIONAL_REGISTRY</code>; flexible leave with no absence penalty.</td></tr><tr><th scope="row">Payroll, levy & hybrid outcomes</th><td><code>gameplay/WorkRewards.ts</code> + <code>WorknetCoreSystems.ts</code></td><td>5% civic levy; atomic receipts (<code>WORK:</code>, <code>SALARY:</code>, <code>HOURLY:player:</code> at 40 ₡/seg, partial 35 ₡/stage).</td></tr></tbody>
+  </table>
+</div>
+        <details class="panel">
+          <summary>Live SQLite Category Breakdown (18 Categories in BrowseCategorySummary)</summary>
+          <div class="details-inner">
+            <div tabindex="0" role="region" aria-labelledby="tbl-db-categories-cap" class="table-wrapper">
+  <table style="--label-1:"Category";--label-2:"Primary Records";--label-3:"Embedded Records"">
+    <caption id="tbl-db-categories-cap">SQLite Content Categories (18 Categories in BrowseCategorySummary)</caption>
+    <thead><tr><th scope="col">Category</th><th scope="col">Primary Records</th><th scope="col">Embedded Records</th></tr></thead>
+    <tbody><tr><th scope="row">Careers</th><td>16</td><td>125</td></tr><tr><th scope="row">Documents</th><td>3</td><td>122</td></tr><tr><th scope="row">Gameplay rules</th><td>0</td><td>353</td></tr><tr><th scope="row">Generation resources</th><td>2</td><td>0</td></tr><tr><th scope="row">History</th><td>11</td><td>132</td></tr><tr><th scope="row">Interface content</th><td>0</td><td>3465</td></tr><tr><th scope="row">Investigations</th><td>6</td><td>336</td></tr><tr><th scope="row">Media</th><td>108</td><td>2109</td></tr><tr><th scope="row">Medical</th><td>0</td><td>241</td></tr><tr><th scope="row">Missions</th><td>21</td><td>254</td></tr><tr><th scope="row">Objects</th><td>6</td><td>70</td></tr><tr><th scope="row">Organizations</th><td>54</td><td>93</td></tr><tr><th scope="row">People</th><td>62</td><td>134</td></tr><tr><th scope="row">Places</th><td>39</td><td>179</td></tr><tr><th scope="row">Reference material</th><td>0</td><td>22</td></tr><tr><th scope="row">Simulation defaults</th><td>0</td><td>139</td></tr><tr><th scope="row">Species registry</th><td>773</td><td>0</td></tr><tr><th scope="row">System definitions</th><td>0</td><td>2369</td></tr></tbody>
+  </table>
+</div>
+          </div>
+        </details>
+      </section>
+
+      <section id="ch-20" class="chapter">
+        <h3>XX. Visual Assets &amp; Resource Integration Policy</h3>
+        <p>All desktop icons, ornaments, brand marks, and wallpapers resolve from a single source of truth: <code>frontend/src/data/designAssets.ts</code> (verified by <code>node --test tests/design-assets.test.mjs</code>).</p>
+        <div tabindex="0" role="region" aria-labelledby="tbl-assets-cap" class="table-wrapper">
+  <table style="--label-1:"Asset Group";--label-2:"Key / App IDs";--label-3:"Public Root Paths"">
+    <caption id="tbl-assets-cap">Design Asset Map (Single Source: frontend/src/data/designAssets.ts)</caption>
+    <thead><tr><th scope="col">Asset Group</th><th scope="col">Key / App IDs</th><th scope="col">Public Root Paths</th></tr></thead>
+    <tbody><tr><th scope="row">Desktop App Icons (23)</th><td><code>dgaos</code>, <code>meridionRegistry</code>, <code>documentStudio</code>, <code>creativeStudio</code>, <code>passport</code>, <code>housing</code>, <code>jobs</code>, <code>comms</code>, <code>finance</code>, <code>browser</code>, <code>process</code>, <code>vitals</code>, <code>campus</code>, <code>study</code>, <code>spellforge</code>, <code>fieldOperations</code>, <code>maispace</code>, <code>mail</code>, <code>post</code>, <code>files</code>, <code>lore</code>, <code>terminal</code>, <code>settings</code></td><td><code>/icons/Icon set 1/Dark Icons/1x/*.png</code>, <code>/icons/Icons8/*.svg</code>, <code>/images/*.png</code> (fallback: Lucide glyphs)</td></tr><tr><th scope="row">Header Ornaments (5)</th><td><code>documentStudio</code>, <code>creativeStudio</code>, <code>lore</code>, <code>passport</code>, <code>maispace</code></td><td><code>/media/ornaments/ornate-plaque.svg</code>, <code>floral-crest.svg</code>, <code>celestial-star.svg</code>, <code>botanical-corner.svg</code>, <code>editorial-divider.svg</code></td></tr><tr><th scope="row">Brand Marks (4)</th><td><code>meridianMasthead</code>, <code>meridianMonogram</code>, <code>socialRegisterMasthead</code>, <code>socialRegisterMonogram</code></td><td><code>/media/brands/meridian-*.svg</code>, <code>/media/brands/social-register-*.svg</code></td></tr><tr><th scope="row">Wallpapers (3)</th><td><code>wallpaper-aureline-city</code>, <code>wallpaper-angel-bay</code>, <code>wallpaper-glassline</code></td><td><code>/images/wallpapers/aureline-city-beneath-the-heavens.png</code>, <code>aureline-across-angel-bay.png</code>, <code>aureline-glassline-twilight.png</code></td></tr></tbody>
+  </table>
+</div>
+        <div class="callout">
+          <strong>Original-Implementation Resource Policy:</strong> External open-source projects (TownBox, daedalOS, LeafThrough, PDF.js, WaveSurfer.js, Synthea, etc.) serve strictly as mechanics references or vetted specialist libraries—never wholesale forks or sample-asset transplants. Every visual asset requires verified provenance and license review in the World Asset Library before public editorial use.
+        </div>
+      </section>
+
+      <section id="ch-21" class="chapter">
+        <h3>XXI. Implementation Status &amp; Verification Ledger</h3>
+        <p>Consolidated milestone status reflecting the latest verified builds, architecture cleanups (circular dependency resolution via <code>osHost.ts</code>, Knip cleanup, 7 entertainment fixes), and test suites.</p>
+        <div tabindex="0" role="region" aria-labelledby="tbl-milestones-cap" class="table-wrapper">
+  <table style="--label-1:"Milestone";--label-2:"Status";--label-3:"Verified Implementation Summary"">
+    <caption id="tbl-milestones-cap">MiraverseOSx Implementation Status &amp; Verification Ledger (Updated Dec 2026)</caption>
+    <thead><tr><th scope="col">Milestone</th><th scope="col">Status</th><th scope="col">Verified Implementation Summary</th></tr></thead>
+    <tbody><tr><th scope="row">1. Repo Audit & DB Consolidation</th><td><span class="badge ok">Verified</span></td><td>Active checkout at <code>D:\MiraverseOSx</code>; <code>miraverse.db</code> tracked (WAL checkpointed before commits) with 82 tables, 24 views, <code>PRAGMA integrity_check = ok</code>.</td></tr><tr><th scope="row">2. Living World Engine</th><td><span class="badge ok">Verified</span></td><td>Authoritative Python/Mesa source in <code>simulation/</code> with 13 integrated libraries (NetworkX, py-trees, OR-Tools, Transitions, ReportLab, Pydantic, DeepDiff, Hypothesis, etc.), revision-guarded checkpoints, and C# proxy auto-start.</td></tr><tr><th scope="row">3. Economy, Careers & Relationships</th><td><span class="badge warn">Active / Partial</span></td><td>Shared citizen balances, atomic <code>LivingWorldTransactions.RequestId</code> ledger, active employment, schedules, and asymmetric relationship graph.</td></tr><tr><th scope="row">4. Entertainment & Celebrity Ecosystem</th><td><span class="badge ok">Verified</span></td><td>All 25 Section XIX organizations in DB, autonomous <code>simulation/entertainment.py</code>, 8-axis fame + community reception, 11 creative disciplines, Creative Studio, playable Songbird audio, and 25 VerseNet portals.</td></tr><tr><th scope="row">5. Professional & Institutional Gameplay</th><td><span class="badge ok">Verified</span></td><td>WORKNET assignments, 6-stage validation, 5-dimension Career Record, OR-Tools/Transitions/Scikit-learn controls, Orynvell Public Records (<code>records.orynvell.gov</code>), and DGAOS/TRACE Batches 1–8.</td></tr><tr><th scope="row">6. VerseNet & Digital Life</th><td><span class="badge ok">Verified</span></td><td>VerseNet portals, Glassline public-service pilot, Dynamic Media Desk, Fylo archiving + ReportLab PDF save in Document Studio, MAI.SPACE, and public-source filtering.</td></tr><tr><th scope="row">7. NPC Intelligence & AI Router</th><td><span class="badge ok">Verified</span></td><td>C# server-side AI router (<code>Ai/</code>) with scoped memory isolation, cost ceilings, and deterministic local fallback (cloud provider availability depends on local keys).</td></tr><tr><th scope="row">8. Solara Observatory</th><td><span class="badge ok">Verified</span></td><td>World Overview, Living World Engine, Entertainment & Fame, Citizen Registry, Data Integrity, Population Editor, and Systems Diagnostics views verified.</td></tr><tr><th scope="row">9. Full Game Integration</th><td><span class="badge warn">Active / Partial</span></td><td>Player↔Living World link (<code>gameplay.livingWorldLink</code>), 360-min WorldClock sync, one-way credit mirror, and WORKNET→run workflow active.</td></tr><tr><th scope="row">10. Testing & Packaging</th><td><span class="badge ok">Verified</span></td><td>422/422 frontend unit tests, 49/49 Playwright E2E tests, 38/38 Python simulation tests, zero-warning .NET 8 build, and self-contained <code>wwwroot</code> packaging.</td></tr></tbody>
+  </table>
+</div>
+        <details class="panel">
+          <summary>Quick Playtest &amp; Verification Commands</summary>
+          <div class="details-inner">
+            <ul>
+              <li><strong>Launch Dev Stack:</strong> <code>npm start</code> (C# .NET 8 host <code>:5000</code> + Vite <code>:3000</code>; Python Living World API <code>:5010</code> auto-starts).</li>
+              <li><strong>Frontend Checks:</strong> <code>npm run typecheck --prefix frontend</code> &amp; <code>npm test --prefix frontend</code> (422 unit tests) &amp; Playwright E2E (49 tests).</li>
+              <li><strong>Simulation Checks:</strong> <code>.venv\Scripts\python.exe -m pytest simulation/tests</code> (38 tests including Hypothesis invariants).</li>
+              <li><strong>Data Audits:</strong> <code>node scripts/audit_characters.mjs --check</code>, <code>node --test tests/design-assets.test.mjs</code>, and <code>.venv\Scripts\python.exe scripts/migrate_content_to_sqlite.py --check</code>.</li>
+            </ul>
+          </div>
+        </details>
+      </section>
+
+      <footer>
+        <p><strong>MERIDION Unified World Bible &amp; Technical Encyclopedia</strong> — Consolidated from <code>Game Doc.docx</code> (Sections I–XIX), <code>npc_profiles.docx</code>, <code>FYLO-DESIGN-DOC.md</code>, <code>ORYNVELL-PUBLIC-RECORDS-SPEC.md</code>, <code>WORKNET-*</code>, <code>DGAOS-BUILD-BATCHES.md</code>, <code>MEDIA-ECOSYSTEM-IMPLEMENTATION.md</code>, <code>GLASSLINE-PUBLICATION-PILOT.md</code>, <code>ASSET-MAP.md</code>, <code>RESOURCE-INTEGRATION-PLAN.md</code>, <code>MASTER-IMPLEMENTATION-TRACKER.md</code>, and live <code>miraverse.db</code> metadata. Historical originals are preserved in <code>docs/archive/</code>.</p>
+      </footer>
+    </main>
+  </div>
+
+  <!-- Light-Dismiss Image Lightbox Dialog (modern-web-guidance: light-dismiss-a-dialog) -->
+  <dialog id="image-lightbox" class="lightbox" closedby="any" aria-labelledby="lightbox-title">
+    <div class="lightbox-inner">
+      <div class="lightbox-head">
+        <h2 id="lightbox-title">Image Preview</h2>
+        <form method="dialog"><button type="submit" class="btn">Close (Esc)</button></form>
+      </div>
+      <div class="lightbox-body">
+        <img id="lightbox-img" src="" alt="">
+      </div>
+    </div>
+  </dialog>
+
+  <script>
+    // 1. Two-state dark-mode-toggle (modern-web-guidance: dark-mode-toggle)
+    (function () {
+      var KEY = "meridion-color-scheme";
+      var meta = document.querySelector('meta[name="color-scheme"]');
+      var btn = document.getElementById("theme-toggle");
+
+      function systemScheme() {
+        return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+      }
+      function currentRendered() {
+        var c = meta.content;
+        return (c === "light" || c === "dark") ? c : systemScheme();
+      }
+      function applyFromStorage() {
+        var stored = null;
+        try { stored = localStorage.getItem(KEY); } catch (e) {}
+        meta.content = (stored === "light" || stored === "dark") ? stored : "light dark";
+      }
+
+      btn.addEventListener("click", function () {
+        var target = currentRendered() === "dark" ? "light" : "dark";
+        if (target === systemScheme()) {
+          try { localStorage.removeItem(KEY); } catch (e) {}
+          meta.content = "light dark";
+        } else {
+          try { localStorage.setItem(KEY, target); } catch (e) {}
+          meta.content = target;
+        }
+      });
+
+      window.addEventListener("storage", function (e) {
+        if (e.key === KEY) applyFromStorage();
+      });
+    })();
+
+    // 2. Light-dismiss modal dialog with fallback for browsers without closedby
+    (function () {
+      var dialog = document.getElementById("image-lightbox");
+      var img = document.getElementById("lightbox-img");
+      var title = document.getElementById("lightbox-title");
+
+      document.addEventListener("click", function (e) {
+        var trigger = e.target.closest("[data-lightbox-src]");
+        if (!trigger) return;
+        img.src = trigger.getAttribute("data-lightbox-src");
+        img.alt = trigger.getAttribute("data-lightbox-title") || "Preview image";
+        title.textContent = trigger.getAttribute("data-lightbox-title") || "Image Preview";
+        dialog.showModal();
+      });
+
+      if (!("closedBy" in HTMLDialogElement.prototype)) {
+        dialog.addEventListener("click", function (event) {
+          if (event.target !== dialog) return;
+          var rect = dialog.getBoundingClientRect();
+          var inside = (
+            rect.top <= event.clientY &&
+            event.clientY <= rect.top + rect.height &&
+            rect.left <= event.clientX &&
+            event.clientX <= rect.left + rect.width
+          );
+          if (!inside) dialog.close();
+        });
+      }
+    })();
+
+    // 3. Expand / Collapse all <details> disclosures
+    (function () {
+      var toggleBtn = document.getElementById("toggle-all-details");
+      var panels = Array.from(document.querySelectorAll("details.panel"));
+
+      function syncButton() {
+        var allOpen = panels.length > 0 && panels.every(function (d) { return d.open; });
+        toggleBtn.setAttribute("aria-expanded", String(allOpen));
+        toggleBtn.textContent = allOpen ? "Collapse All" : "Expand All";
+      }
+
+      toggleBtn.addEventListener("click", function () {
+        var expand = toggleBtn.getAttribute("aria-expanded") !== "true";
+        panels.forEach(function (d) { d.open = expand; });
+        syncButton();
+      });
+
+      document.addEventListener("toggle", function (e) {
+        if (e.target.matches && e.target.matches("details.panel")) syncButton();
+      }, { capture: true });
+    })();
+
+    // 4. Instant Chapter & Disclosure Search
+    (function () {
+      var input = document.getElementById("bible-search");
+      var meta = document.getElementById("search-meta");
+      var chapters = Array.from(document.querySelectorAll("section.chapter"));
+      var tocLinks = Array.from(document.querySelectorAll(".toc-list a"));
+
+      input.addEventListener("input", function () {
+        var q = input.value.trim().toLowerCase();
+        if (!q) {
+          chapters.forEach(function (sec) { sec.classList.remove("search-hidden"); });
+          tocLinks.forEach(function (a) { a.parentElement.classList.remove("search-hidden"); });
+          meta.textContent = "";
+          return;
+        }
+        var matches = 0;
+        chapters.forEach(function (sec) {
+          var text = sec.textContent.toLowerCase();
+          var hit = text.includes(q);
+          sec.classList.toggle("search-hidden", !hit);
+          if (hit) {
+            matches++;
+            sec.querySelectorAll("details.panel").forEach(function (d) {
+              if (d.textContent.toLowerCase().includes(q)) d.open = true;
+            });
+          }
+          var link = document.querySelector('.toc-list a[href="#' + sec.id + '"]');
+          if (link) link.parentElement.classList.toggle("search-hidden", !hit);
+        });
+        meta.textContent = matches + " of " + chapters.length + " chapters match";
+      });
+    })();
+  </script>
+</body>
+</html>

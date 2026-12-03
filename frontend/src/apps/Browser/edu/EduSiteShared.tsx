@@ -20,6 +20,7 @@ import {
 import type { AcademicCommand } from '../../../store/academicActions';
 import { useOSStore } from '../../../store/useOSStore';
 import { eduUrl, type EduLocation } from './eduRouter';
+import InstitutionScene from './InstitutionScene';
 
 export interface EduSectionProps {
   school: AcademicInstitution;
@@ -559,6 +560,11 @@ export function EduSectionContent({ school, location, navigateTab }: EduSectionP
           <h2>Campus Life at {school.name}</h2>
           <p>{school.campus}</p>
         </header>
+
+        <section className="edu-subblock">
+          <h3>Campus Map &amp; Grounds</h3>
+          <InstitutionScene institution={school.id} />
+        </section>
 
         <section className="edu-subblock">
           <h3>Student Societies & Clubs</h3>

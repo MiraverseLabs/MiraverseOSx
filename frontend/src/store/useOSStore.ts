@@ -1,3 +1,4 @@
+import * as commsModule from './useCommsStore';
 import { restoreCharacterProfile, validateCharacterProfile } from '../gameplay/CharacterProfile';
 import {
   allocateFreshMaid,
@@ -953,7 +954,7 @@ export const useOSStore = create<OSStoreState>()(persist((rawSet, get) => {
       postMod.usePostalStore.setState({ shipments: [] } as any);
     } catch {}
     try {
-      const commsMod = await import('./useCommsStore');
+      const commsMod = commsModule;
       const inboxEmails = Array.isArray(fresh.firstDayEmails) ? fresh.firstDayEmails : [fresh.welcomeEmail];
       commsMod.useCommsStore.setState({
         emails: inboxEmails,
@@ -2789,7 +2790,7 @@ export const useOSStore = create<OSStoreState>()(persist((rawSet, get) => {
     const appId = typeof appOrId === 'string' ? appOrId : appOrId?.id;
     if (!appId) return state;
     const appObj = typeof appOrId === 'object' ? appOrId : {};
-    
+
     const maxZ = Math.max(100, ...state.windows.map((w) => w.zIndex || 100));
     const existing = state.windows.find((w) => w.id === appId);
     if (existing) {
