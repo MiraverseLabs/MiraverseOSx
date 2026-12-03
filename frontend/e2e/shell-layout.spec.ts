@@ -1,3 +1,4 @@
+import { signInTestAdministrator, resumeTestSession } from './session';
 import { test, expect, type Page } from '@playwright/test';
 import { mkdir } from 'node:fs/promises';
 
@@ -5,9 +6,7 @@ async function desktop(page: Page) {
   await page.route('**/api/**', route => route.fulfill({status:503,contentType:'application/json',body:'{}'}));
   await page.route(/^https:\/\//, route => route.abort());
   await page.goto('/');
-  await page.getByRole('button',{name:'Sign In / Login Boot',exact:true}).click();
-  await page.getByPlaceholder('e.g. CY-9021-PLAYER or admin').fill('admin');
-  await page.getByRole('button',{name:'START LOGIN BOOT',exact:true}).click();
+  await signInTestAdministrator(page);
   await expect(page.getByRole('button',{name:'Open Orbit',exact:true})).toBeVisible();
 }
 
@@ -39,7 +38,7 @@ test('maximized apps fill the workspace, with a slim top bar and recoverable cor
   await page.keyboard.press('Escape');
   await page.setViewportSize({width:1440,height:1000});
   await mkdir('../output/previews',{recursive:true});
-  await page.screenshot({path:'../output/previews/compact-shell.png'});
+  await page.screenshot({path:test.info().outputPath('compact-shell.png')});
 });
 
 test('widget customizer moves windows aside, saves controls and fits small screens', async ({page}) => {
@@ -66,11 +65,11 @@ test('widget customizer moves windows aside, saves controls and fits small scree
   expect(bounds!.y + bounds!.height).toBeLessThanOrEqual(845);
   await page.setViewportSize({width:1440,height:1000});
   await mkdir('../output/previews',{recursive:true});
-  await page.screenshot({path:'../output/previews/widget-customizer.png'});
+  await page.screenshot({path:test.info().outputPath('widget-customizer.png')});
   await panel.getByRole('button',{name:'Done',exact:true}).click();
   await expect(page.locator('.os-window[data-app=housing]')).toBeVisible();
   await expect(page.getByRole('button',{name:'Show dock',exact:true})).toBeVisible();
-  await page.reload();
+  await page.reload(); await resumeTestSession(page);
   await page.getByRole('button',{name:'Customize Desktop',exact:true}).click();
   await expect(panel.getByLabel('Creative tools',{exact:true})).toBeChecked();
   await expect(panel.getByRole('button',{name:'Unpin dock housing',exact:true})).toBeVisible();

@@ -1,3 +1,4 @@
+import { signInTestAdministrator, resumeTestSession } from './session';
 import { test, expect, type Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 
@@ -7,9 +8,7 @@ test.beforeEach(async ({ page }) => {
 });
 async function login(page: Page) {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Sign In / Login Boot', exact: true }).click();
-  await page.getByPlaceholder('e.g. CY-9021-PLAYER or admin').fill('admin');
-  await page.getByRole('button', { name: 'START LOGIN BOOT', exact: true }).click();
+  await signInTestAdministrator(page);
   await expect(page.getByRole('button', { name: 'Open Orbit', exact: true })).toBeVisible();
 }
 async function openApp(page: Page, code: string) {
@@ -42,7 +41,7 @@ test('manual case intake stays isolated and survives reload', async ({ page }) =
   expect(saved.source).toBe('manual'); expect(saved.evidence).toBe(0); expect(saved.people).toBe(0);
   expect(saved.alienMessages.join(' ')).not.toMatch(/Vance|Thorne|Phoenix|Embassy/);
   expect(saved.library).toContain('Station parcel inquiry');
-  await page.reload();
+  await page.reload(); await resumeTestSession(page);
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('DGAOS_WORKSTATION_STATE_V3')!).cases.find(item => item.id === JSON.parse(localStorage.getItem('DGAOS_WORKSTATION_STATE_V3')!).activeCaseId).title)).toBe('Station parcel inquiry');
 });
 
@@ -74,6 +73,7 @@ test('world backup download and restore retains TRACE drafts and removes newer c
     page.waitForEvent('load'),
     settings.getByRole('button', { name: 'Restore selected backup', exact: true }).click(),
   ]);
+  await resumeTestSession(page);
   await expect(page.getByRole('button', { name: 'Open Orbit', exact: true })).toBeVisible();
   await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('trace_drafts_v2')!)['EX-test']?.data.notes)).toBe('Keep these notes');
   expect(await page.evaluate(() => localStorage.getItem('trace_exam_draft_newer'))).toBeNull();

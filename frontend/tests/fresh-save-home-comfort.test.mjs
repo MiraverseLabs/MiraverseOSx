@@ -90,6 +90,8 @@ test('fresh player save requires explicit residence, isolates Administrator prog
   assert.equal(fresh.player.clearanceLevel, 1);
   assert.equal(fresh.player.level, 1);
   assert.deepEqual(fresh.player.rewardItems, []);
+  assert.deepEqual(fresh.player.completedWorknetMissionIds, []);
+  assert.deepEqual(fresh.player.completedNoticeIds, []);
   assert.equal(fresh.player.skills.Programming.level, 1);
   assert.equal(fresh.identity.maid, 'MAID-FR-00512345');
   assert.equal(fresh.identity.homeland, 'Southwake, Fross');

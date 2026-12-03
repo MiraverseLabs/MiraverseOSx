@@ -1,8 +1,12 @@
 import copy
 import unittest
+import sys
+from pathlib import Path
+
+# Validators now live in self-contained skill bundles, not the root scripts folder.
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / ".gemini" / "skills" / "audit-rewards" / "scripts"))
 from mai_validation import validate
 import json
-from pathlib import Path
 
 class Checks(unittest.TestCase):
     def example(self,kind):

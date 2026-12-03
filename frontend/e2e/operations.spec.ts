@@ -1,3 +1,4 @@
+import { signInTestAdministrator, resumeTestSession } from './session';
 import { test, expect, type Page } from "@playwright/test";
 
 test.beforeEach(async ({ page }) => {
@@ -12,13 +13,7 @@ test.beforeEach(async ({ page }) => {
 });
 async function openOperations(page: Page) {
   await page.goto("/");
-  await page
-    .getByRole("button", { name: "Sign In / Login Boot", exact: true })
-    .click();
-  await page.getByPlaceholder("e.g. CY-9021-PLAYER or admin").fill("admin");
-  await page
-    .getByRole("button", { name: "START LOGIN BOOT", exact: true })
-    .click();
+  await signInTestAdministrator(page);
   await page.getByRole("button", { name: "Open Orbit", exact: true }).click();
   await page.getByRole("button", { name: "Select DGAOS", exact: true }).click();
   await page.locator(".drawer-launch").click();
@@ -176,7 +171,7 @@ test("NPC call becomes a case with persistent linked interviews and distinct cou
   );
   expect(c.status).toBe("Active");
   expect(c.documents[0].content).toContain("Callback connected");
-  await page.reload();
+  await page.reload(); await resumeTestSession(page);
   expect(
     await page.evaluate(
       () =>

@@ -1,3 +1,4 @@
+import { signInTestAdministrator, resumeTestSession } from './session';
 import { test, expect, type Page } from "@playwright/test";
 
 test.beforeEach(async ({ page }) => {
@@ -12,13 +13,7 @@ test.beforeEach(async ({ page }) => {
 });
 async function openOperations(page: Page) {
   await page.goto("/");
-  await page
-    .getByRole("button", { name: "Sign In / Login Boot", exact: true })
-    .click();
-  await page.getByPlaceholder("e.g. CY-9021-PLAYER or admin").fill("admin");
-  await page
-    .getByRole("button", { name: "START LOGIN BOOT", exact: true })
-    .click();
+  await signInTestAdministrator(page);
   await page.getByRole("button", { name: "Open Orbit", exact: true }).click();
   await page.getByRole("button", { name: "Select DGAOS", exact: true }).click();
   await page.locator(".drawer-launch").click();
@@ -98,7 +93,7 @@ test("complete scenario response, radio, grounded interview, TRACE, acquittal an
   await expect(
     ui.getByRole("log", { name: "Radio transmission history", exact: true }),
   ).toContainText("Acknowledged, Dispatch. Status on scene.");
-  await ui.screenshot({ path: "../output/previews/dga-radio-workspace.png" });
+  await ui.screenshot({ path: test.info().outputPath('dga-radio-workspace.png') });
   await click("Solo dispatch");
   await click("Activate unit panic");
   const panic = ui.getByRole("form", {
@@ -247,7 +242,7 @@ test("complete scenario response, radio, grounded interview, TRACE, acquittal an
     localStorage.setItem("DGAOS_WORKSTATION_STATE_V3", "{}");
     await restoreWorldEntries(backup.entries);
   }, saved);
-  await page.reload();
+  await page.reload(); await resumeTestSession(page);
   const restored = await page.evaluate(() =>
     JSON.parse(localStorage.getItem("DGAOS_WORKSTATION_STATE_V3")!),
   );

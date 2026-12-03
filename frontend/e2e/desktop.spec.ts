@@ -1,3 +1,4 @@
+import { signInTestAdministrator, resumeTestSession } from './session';
 import { test, expect, type Page, type Locator } from '@playwright/test';
 
 // Every test has a fresh browser context on a separate origin. Never touch the real save API.
@@ -7,9 +8,7 @@ test.beforeEach(async ({ page }) => {
 });
 async function login(page: Page) {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Sign In / Login Boot', exact: true }).click();
-  await page.getByPlaceholder('e.g. CY-9021-PLAYER or admin').fill('admin');
-  await page.getByRole('button', { name: 'START LOGIN BOOT', exact: true }).click();
+  await signInTestAdministrator(page);
   await expect(page.getByRole('button', { name: 'Open Orbit', exact: true })).toBeVisible();
 }
 async function openApp(page: Page, code: string) {
@@ -34,7 +33,8 @@ test('desktop apps open, maximize and retain appearance after reload', async ({ 
   await expect(page.locator('html')).toHaveAttribute('data-mira-appearance', 'dark');
   await page.getByRole('button', { name: 'Maximize', exact: true }).click();
   await expect(page.locator('.os-window[data-app=settings]')).toHaveAttribute('data-maximized', 'true');
-  await page.reload();
+  await page.reload(); await resumeTestSession(page);
+
   await expect(page.getByRole('button', { name: 'Open Orbit', exact: true })).toBeVisible();
   await openApp(page, 'SETTINGS');
   await expect(page.getByLabel('Interface density', { exact: true })).toHaveValue('comfortable');
@@ -57,7 +57,9 @@ test('browser opens its homepage after reopening and reload while retaining book
   await browser.getByRole('button', { name: 'Close', exact: true }).click();
   await openApp(page, 'VERSENET');
   await expect(address).toHaveValue('https://versenet.aure');
-  await page.reload(); await openApp(page, 'VERSENET');
+  await page.reload(); await resumeTestSession(page);
+
+  await openApp(page, 'VERSENET');
   await expect(address).toHaveValue('https://versenet.aure');
   await browser.getByRole('button', { name: 'Browser library', exact: true }).click();
   const library = browser.locator('.vn-library');
@@ -88,7 +90,7 @@ test('PULSE launcher opens The Meridian (Dispatch) website and preserves reading
   await news.getByRole('button', { name: 'Save story', exact: true }).click();
   await expect(address).toHaveValue(/(?:dispatch|meridian)\.mer\/article\/employment-guide/);
   await saveCurrentTab(browser, 'News reading');
-  await page.reload(); await openApp(page, 'VERSENET');
+  await page.reload(); await resumeTestSession(page); await openApp(page, 'VERSENET');
   await expect(address).toHaveValue('https://versenet.aure');
   await browser.getByRole('button', { name: 'Browser library', exact: true }).click();
   const library = browser.locator('.vn-library');
@@ -172,7 +174,7 @@ test('MAI.SPACE layer sorting is keyboard accessible and draft order survives re
   await handle.press('Space');
   await expect.poll(() => list.getByRole('listitem').allTextContents()).not.toEqual(before);
   const after = await list.getByRole('listitem').allTextContents();
-  await page.reload(); await openApp(page, 'mai.space');
+  await page.reload(); await resumeTestSession(page); await openApp(page, 'mai.space');
   await page.getByRole('button', { name: '✧ Customize', exact: true }).click();
   await page.getByText('Layer order', { exact: true }).click();
   await expect(page.getByRole('list', { name: 'Profile section layer order' }).getByRole('listitem')).toHaveText(after);
@@ -212,11 +214,11 @@ test('Broad Street board uses acquired sources and restores player connections a
   await board.getByLabel('Connection note',{exact:true}).fill('Compare original timestamps');
   await board.getByRole('button',{name:'Connect sources',exact:true}).click();
   await expect(board.getByRole('listitem').filter({hasText:'Compare original timestamps'})).toBeVisible();
-  await page.reload(); await openApp(page,'DGAOS');
+  await page.reload(); await resumeTestSession(page); await openApp(page,'DGAOS');
   await page.getByRole('button',{name:'UNLOCK DGA COMMAND SHELL',exact:true}).click();
   await page.getByRole('button',{name:'Case notebook',exact:true}).click();
   await expect(page.getByRole('region',{name:'Broad Street evidence board',exact:true}).getByRole('listitem').filter({hasText:'Compare original timestamps'})).toBeVisible();
   await page.locator('.os-window[data-app=dgaos]').getByRole('button',{name:'Maximize',exact:true}).click();
   await page.getByRole('region',{name:'Broad Street evidence board',exact:true}).scrollIntoViewIfNeeded();
-  await page.screenshot({path:'../output/previews/tools-evidence-board.png',fullPage:false});
+  await page.screenshot({path:test.info().outputPath('tools-evidence-board.png'),fullPage:false});
 });

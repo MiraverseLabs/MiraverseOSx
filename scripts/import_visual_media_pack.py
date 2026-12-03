@@ -7,7 +7,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-ROOT = Path(r"C:\Users\mirav\OneDrive\Desktop\MiraverseOSx")
+ROOT = Path(__file__).resolve().parents[1]
 PUBLIC = ROOT / "frontend" / "public"
 UPLOAD_DIR = Path(
     r"C:\Users\mirav\.gemini\antigravity\brain\c3cd15f2-808a-410e-9d73-7cf34b00e6e8\.user_uploaded"

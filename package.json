@@ -36,12 +36,6 @@
     "url": "git+https://github.com/MiraverseLabs/MiraverseOSx.git"
   },
   "license": "ISC",
-  "dependencies": {
-    "@tanstack/react-query": "^5.101.4",
-    "bootstrap": "^5.3.8",
-    "gsap": "^3.15.1",
-    "pixi.js": "^8.23.0"
-  },
   "devDependencies": {
     "concurrently": "^9.1.2"
   }

@@ -1,3 +1,4 @@
+import { signInTestAdministrator } from './session';
 import { test, expect, type Page } from '@playwright/test';
 import { mkdir } from 'node:fs/promises';
 async function openHome(page: Page, malformed = false) {
@@ -5,9 +6,7 @@ async function openHome(page: Page, malformed = false) {
   await page.route(/^https:\/\//, route => route.abort());
   if (malformed) await page.addInitScript(() => { localStorage.setItem('miraverse-home-ambiance', '"bad"'); localStorage.setItem('miraverse-home-memos', '[null,{}]'); });
   await page.goto('/');
-  await page.getByRole('button', {name:'Sign In / Login Boot',exact:true}).click();
-  await page.getByPlaceholder('e.g. CY-9021-PLAYER or admin').fill('admin');
-  await page.getByRole('button', {name:'START LOGIN BOOT',exact:true}).click();
+  await signInTestAdministrator(page);
   await expect(page.getByRole('button', {name:'Open Orbit',exact:true})).toBeVisible();
   await page.evaluate(async () => { const {useOSStore} = await import('/src/store/useOSStore.ts' as string); const s=useOSStore.getState(); useOSStore.setState({gameplay:{...s.gameplay,player:{...s.gameplay.player,stamina:20,auraHealth:30,credits:3000,unlockedHousingUpgrades:['banner'],dreamLogs:[]}}}); useOSStore.getState().openAppWorkspace('housing'); });
   const home = page.locator('.os-window[data-app=housing]');
@@ -69,7 +68,7 @@ test('Phaser room supports furniture clicks, keyboard selection, lighting and cl
   await home.getByRole('combobox', {name:'Room lighting'}).selectOption('warm');
   await room.scrollIntoViewIfNeeded();
   await mkdir('../output/previews',{recursive:true});
-  await room.screenshot({path:'../output/previews/suite-4b-phaser.png'});
+  await room.screenshot({path:test.info().outputPath('suite-4b-phaser.png')});
 });
 
 test('room controls remain usable when the scene artwork cannot load', async ({page}) => {
@@ -103,11 +102,12 @@ test('pinboard and lighting persist, dreams start empty, and the layout fits a n
   await home.getByRole('button',{name:'Maximize',exact:true}).click();
   await expect(home.locator('.myhome-heading h1')).toBeVisible();
   await expect(home.locator('.myhome-inspector>p').first()).toHaveCSS('font-family', /Segoe UI/);
-  await home.screenshot({path:'../output/previews/myhome-suite.png'});
+  await home.screenshot({path:test.info().outputPath('myhome-suite.png')});
   await page.setViewportSize({width:650,height:900});
-  await expect(home.getByRole('button',{name:'Rest overnight'})).toBeVisible();
+  await expect(home.locator('.myhome-inspector > .myhome-primary')).toBeVisible();
+  await expect(home.locator('.myhome-inspector > .myhome-primary')).toHaveText('Full recovery');
   expect(await home.locator('.myhome-workspace').evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
-  await home.screenshot({path:'../output/previews/myhome-narrow.png'});
+  await home.screenshot({path:test.info().outputPath('myhome-narrow.png')});
 });
 test('invalid saved preferences do not crash MyHome',async ({page})=>{
   const home=await openHome(page,true);

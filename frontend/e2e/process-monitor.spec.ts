@@ -1,12 +1,11 @@
+import { signInTestAdministrator, resumeTestSession } from './session';
 import {test,expect,type Page} from '@playwright/test';
 import {mkdir,readFile} from 'node:fs/promises';
 const incident='PM-PRISM-001';
 async function login(page:Page) {
  await page.route('**/api/**',route=>route.fulfill({status:503,contentType:'application/json',body:'{}'}));
  await page.route(/^https:\/\//,route=>route.abort());
- await page.goto('/');await page.getByRole('button',{name:'Sign In / Login Boot',exact:true}).click();
- await page.getByPlaceholder('e.g. CY-9021-PLAYER or admin').fill('admin');
- await page.getByRole('button',{name:'START LOGIN BOOT',exact:true}).click();await expect(page.getByRole('button',{name:'Open Orbit',exact:true})).toBeVisible();
+ await page.goto('/');await signInTestAdministrator(page);await expect(page.getByRole('button',{name:'Open Orbit',exact:true})).toBeVisible();
  await page.evaluate(async()=>{const {useOSStore}=await import('/src/store/useOSStore.ts' as string);const s=useOSStore.getState();useOSStore.setState({gameplay:{...s.gameplay,prismCorruptionLevel:10,player:{...s.gameplay.player,credits:1000,stamina:100,processMonitor:undefined,quarantinedProcessPids:[]}}});useOSStore.getState().openAppWorkspace('process');});
  const app=page.locator('.os-window[data-app=process]');await app.getByRole('button',{name:'Maximize',exact:true}).click();return app.locator('.pm-workspace');
 }
@@ -35,16 +34,16 @@ test('one investigation continues through standalone Monitor, WorkNet and DGA wi
  await work.getByRole('button',{name:'Isolate process',exact:true}).click();await work.getByRole('button',{name:'Verify containment',exact:true}).click();
  await work.getByRole('button',{name:'Report',exact:true}).click();await work.getByRole('button',{name:'Accept shared assignment',exact:true}).click();await work.getByRole('button',{name:'Acknowledge briefing',exact:true}).click();
  await mkdir('../output/previews',{recursive:true});
- await page.locator('.os-window[data-app=jobs]').screenshot({path:'../output/previews/process-monitor-worknet.png'});
+ await page.locator('.os-window[data-app=jobs]').screenshot({path:test.info().outputPath('process-monitor-worknet.png')});
  await work.getByRole('button',{name:'Open DGA diagnostics'}).click();const agency=await dga(page);
  await expect(agency.getByRole('region',{name:'Shared incident'})).toContainText('3/3 findings acquired');
  await report(agency);
- await page.locator('.os-window[data-app=dgaos]').screenshot({path:'../output/previews/process-monitor-dga.png'});
+ await page.locator('.os-window[data-app=dgaos]').screenshot({path:test.info().outputPath('process-monitor-dga.png')});
  await agency.getByRole('button',{name:'Finalize shared WorkNet order',exact:true}).click();
  await expect(agency.getByText('WorkNet sign-off recorded',{exact:true})).toBeVisible();
  const receipt=await page.evaluate(async()=>{const {useOSStore}=await import('/src/store/useOSStore.ts' as string);const {useCommsStore}=await import('/src/store/useCommsStore.ts' as string);const p=useOSStore.getState().gameplay.player;return {credits:p.credits,id:p.processMonitor.completion.workOrderId,mail:useCommsStore.getState().emails.filter((m:any)=>m.id==='JOB-COMPLETED:WORK:ms-process-001:once').length};});
  expect(receipt).toEqual({credits:1250,id:'WORK:ms-process-001:once',mail:1});
- await page.reload();await expect(page.getByRole('button',{name:'Open Orbit',exact:true})).toBeVisible();
+ await page.reload(); await resumeTestSession(page);await expect(page.getByRole('button',{name:'Open Orbit',exact:true})).toBeVisible();
  await page.evaluate(async()=>{const {useOSStore}=await import('/src/store/useOSStore.ts' as string);useOSStore.getState().openAppWorkspace('process','incident:PM-PRISM-001');});
  const reopened=page.locator('.os-window[data-app=process] .pm-workspace');await reopened.getByRole('button',{name:'Report',exact:true}).click();await expect(reopened.getByText('WorkNet sign-off recorded',{exact:true})).toBeVisible();
  expect(await page.evaluate(async()=>{const {useOSStore}=await import('/src/store/useOSStore.ts' as string);return useOSStore.getState().completeWorknetMission({id:'ms-process-001'} as any).ok;})).toBe(false);
@@ -64,9 +63,9 @@ test('legitimate service probes recover, optional commands acquire real evidence
  const text=await readFile((await download.path())!,'utf8');expect(text).toContain('512:signature');expect(text).not.toContain('AETHERCORE');expect(text).not.toContain('FAITH_WARD');
  await monitor.getByRole('button',{name:'Overview',exact:true}).click();await monitor.getByRole('button',{name:/AETHERCORE.sys/}).click();await expect(monitor.getByRole('button',{name:'Isolate process',exact:true})).toHaveCount(0);await expect(monitor.locator('.pm-inspector')).not.toContainText('erased pre-code operating system');
  await monitor.getByRole('button',{name:/prism_subconduit_bleed.hex/}).click();
- await mkdir('../output/previews',{recursive:true});await monitor.evaluate(el=>el.scrollTo({top:0}));await monitor.screenshot({path:'../output/previews/process-monitor-wide.png'});
+ await mkdir('../output/previews',{recursive:true});await monitor.evaluate(el=>el.scrollTo({top:0}));await monitor.screenshot({path:test.info().outputPath('process-monitor-wide.png')});
  await page.setViewportSize({width:650,height:900});expect(await monitor.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
- await monitor.screenshot({path:'../output/previews/process-monitor-narrow.png'});
+ await monitor.screenshot({path:test.info().outputPath('process-monitor-narrow.png')});
 });
 test('DGA diagnostics respect agency workspace authorization',async({page})=>{
  await login(page);

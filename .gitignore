@@ -49,6 +49,8 @@ output/vite-compatibility/
 /tmp/pdfs/*-review.png
 
 # Tool caches
+.hypothesis/
+.pytest_cache/
 **/.vite/
 **/.cache/
 *.tsbuildinfo

@@ -3,12 +3,13 @@
     "version": "0.1.0",
     "stack": {
         "frontend": "Vite + React",
-        "backend": "Express",
-        "port": 3000
+        "backend": ".NET 8 HttpListener + Photino.NET",
+        "frontendPort": 3000,
+        "backendPort": 5000
     },
     "capabilities": [
         "Unified /api routes",
-        "Vite middleware HMR on same port",
+        "Vite HMR with /api proxy to backend",
         "MAI agent endpoint",
         "World Authority data endpoints"
     ]

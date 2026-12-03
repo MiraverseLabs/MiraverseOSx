@@ -1,3 +1,4 @@
+import { signInTestAdministrator } from './session';
 import { test, expect, type Page } from '@playwright/test';
 import { mkdir } from 'node:fs/promises';
 
@@ -5,9 +6,7 @@ async function start(page: Page) {
   await page.route('**/api/**', route => route.fulfill({status:503,contentType:'application/json',body:'{}'}));
   await page.route(/^https:\/\//, route => route.abort());
   await page.goto('/');
-  await page.getByRole('button',{name:'Sign In / Login Boot',exact:true}).click();
-  await page.getByPlaceholder('e.g. CY-9021-PLAYER or admin').fill('admin');
-  await page.getByRole('button',{name:'START LOGIN BOOT',exact:true}).click();
+  await signInTestAdministrator(page);
   await expect(page.locator('.desktop-wordmark strong')).toHaveText('MiraverseOSx');
 }
 
@@ -33,7 +32,7 @@ test('VerseNet has one title and tab row with working navigation and window cont
   await browser.getByRole('button',{name:'Maximize',exact:true}).click();
   await expect(browser).toHaveAttribute('data-maximized','true');
   await mkdir('../output/previews',{recursive:true});
-  await page.screenshot({path:'../output/previews/versenet-single-frame.png'});
+  await page.screenshot({path:test.info().outputPath('versenet-single-frame.png')});
   await page.setViewportSize({width:390,height:844});
   await expect(browser.getByRole('button',{name:'Close',exact:true})).toBeInViewport();
   await expect(browser.getByRole('button',{name:'New tab',exact:true})).toBeInViewport();
@@ -50,7 +49,7 @@ test('AureMail uses its product name and a functional toolbar without a second t
   await expect(mail.locator('.mail-reading-surface')).toHaveCSS('border-top-width','0px');
   await mail.getByRole('button',{name:'Maximize',exact:true}).click();
   await mkdir('../output/previews',{recursive:true});
-  await page.screenshot({path:'../output/previews/auremail-single-frame.png'});
+  await page.screenshot({path:test.info().outputPath('auremail-single-frame.png')});
 });
 
 test('every installed app has one shared frame and an unboxed top-level surface', async ({page}) => {

@@ -1,12 +1,11 @@
+import { signInTestAdministrator, resumeTestSession } from './session';
 import { test, expect, type Page } from '@playwright/test';
 
 async function openBrowser(page: Page) {
   await page.route('**/api/**', route => route.fulfill({ status: 503, contentType: 'application/json', body: '{"error":"Offline test"}' }));
   await page.route(/^https:\/\//, route => route.abort());
   await page.goto('/');
-  await page.getByRole('button', { name: 'Sign In / Login Boot', exact: true }).click();
-  await page.getByPlaceholder('e.g. CY-9021-PLAYER or admin').fill('admin');
-  await page.getByRole('button', { name: 'START LOGIN BOOT', exact: true }).click();
+  await signInTestAdministrator(page);
   await expect(page.getByRole('button', { name: 'Open Orbit', exact: true })).toBeVisible();
   await navigate(page, 'https://versenet.aure');
   const browser = page.locator('.os-window[data-app=browser]');
@@ -139,7 +138,7 @@ test('fresh browser openings show Home and restore only explicitly grouped tabs'
   await expect(browser.getByRole('tab', { name: /First Federal/ })).toHaveCount(0);
   await browser.getByRole('tab', { name: /Dawn University/ }).click();
   await expect(browser.locator('.edu-shell h1')).toHaveText('Dawn University');
-  await page.reload();
+  await page.reload(); await resumeTestSession(page);
   await expect(page.getByRole('button', { name: 'Open Orbit', exact: true })).toBeVisible();
   await page.evaluate(async () => (await import('/src/store/useOSStore.ts' as string)).useOSStore.getState().openAppWorkspace('browser'));
   await expect(address).toHaveValue('https://versenet.aure');

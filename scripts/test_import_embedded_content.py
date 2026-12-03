@@ -34,7 +34,7 @@ class EmbeddedImportTests(unittest.TestCase):
         with closing(sqlite3.connect(self.db)) as db,db:
             db.executescript((scripts/'content_schema.sql').read_text(encoding='utf-8')+(scripts/'content_categories.sql').read_text(encoding='utf-8'))
             db.execute('INSERT INTO ContentSources VALUES (?,?,?,?)',('a.json','identity','hash','{}'))
-            db.execute('INSERT INTO Characters VALUES (?,?,?,?,?,?,?,?)',('char-a','Aelita','person','existing','a',None,'[]','a.json'))
+            db.execute('INSERT INTO Characters (CharacterId,Name,Kind,Status,Folder,Maid,NotesJson,SourcePath) VALUES (?,?,?,?,?,?,?,?)',('char-a','Aelita','person','existing','a',None,'[]','a.json'))
 
     def write_extracted(self):
         self.parsed['sha256']=hashlib.sha256(self.source.read_bytes()).hexdigest()

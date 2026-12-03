@@ -515,7 +515,7 @@ def main():
             except (OSError,ValueError): pass
     print(f'\n{"Eligible" if args.preview else "Archived"}: {moved} files, {size/1_000_000:.2f} MB')
     if errors: print('Reference scan errors:',errors[:10])
-    if not args.preview: print('Restore manifest:',manifest); print(f'python maintenance/project-cleanup-all.py --restore "{manifest}"')
+    if not args.preview: print('Restore manifest:',manifest); print(f'python maintenance/project-cleanup.py --restore "{manifest}"')
     print('No database, active source, launcher, or Git history changes.')
 
 if __name__=='__main__': main()

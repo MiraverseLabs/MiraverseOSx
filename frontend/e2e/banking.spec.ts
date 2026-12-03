@@ -1,3 +1,4 @@
+import { signInTestAdministrator, resumeTestSession } from './session';
 import { test, expect, type Page } from '@playwright/test';
 import { mkdir } from 'node:fs/promises';
 
@@ -13,9 +14,7 @@ test('shared banking settles reviewed moves, persists history, and handles unava
   await page.route('**/api/**',route=>route.fulfill({status:503,contentType:'application/json',body:'{}'}));
   await page.route(/^https:\/\//,route=>route.abort());
   await page.goto('/');
-  await page.getByRole('button',{name:'Sign In / Login Boot',exact:true}).click();
-  await page.getByPlaceholder('e.g. CY-9021-PLAYER or admin').fill('admin');
-  await page.getByRole('button',{name:'START LOGIN BOOT',exact:true}).click();
+  await signInTestAdministrator(page);
   await expect(page.locator('.desktop-wordmark strong')).toHaveText('MiraverseOSx');
   await page.evaluate(async()=>{const {useOSStore}=await import('/src/store/useOSStore.ts' as string);useOSStore.setState((s:any)=>({gameplay:{...s.gameplay,player:{...s.gameplay.player,credits:1000,bits:9,banking:undefined}}}));});
   const treasury=await open(page,'finance');
@@ -56,7 +55,7 @@ test('shared banking settles reviewed moves, persists history, and handles unava
   await expect(browser.locator('.bank-entry')).toHaveCount(1);
   await browser.locator('.bank-entry').click();
   await expect(browser.getByRole('region',{name:'Transaction receipt'})).toContainText('Available balance after: 675');
-  await page.reload();
+  await page.reload(); await resumeTestSession(page);
   const reopened=await open(page,'finance');
   await expect(reopened.locator('.bank-balances')).toContainText('725',{timeout:20000});
   await expect(reopened.locator('.bank-balances')).toContainText('200');
@@ -67,16 +66,16 @@ test('shared banking settles reviewed moves, persists history, and handles unava
   await expect(reopened.locator('.treasury-ledger')).not.toContainText('892,416');
   await reopened.getByRole('button',{name:'Overview',exact:true}).click();
   await mkdir('../output/previews',{recursive:true});
-  await page.screenshot({path:'../output/previews/banking-overview.png'});
+  await page.screenshot({path:test.info().outputPath('banking-overview.png')});
   await page.setViewportSize({width:560,height:920});
   await expect.poll(()=>reopened.locator('.bank-workspace').evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1);
   await expect.poll(()=>reopened.locator('.bank-balances').evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length)).toBe(2);
-  await page.screenshot({path:'../output/previews/banking-window.png'});
+  await page.screenshot({path:test.info().outputPath('banking-window.png')});
   await page.setViewportSize({width:390,height:844});
   await reopened.getByRole('button',{name:'Maximize',exact:true}).click();
   await expect.poll(()=>reopened.locator('.bank-workspace').evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1);
   await reopened.getByRole('button',{name:'Move money',exact:true}).click();
   await reopened.getByRole('button',{name:'Review transaction'}).scrollIntoViewIfNeeded();
   await expect(reopened.getByRole('button',{name:'Review transaction'})).toBeInViewport();
-  await page.screenshot({path:'../output/previews/banking-narrow.png'});
+  await page.screenshot({path:test.info().outputPath('banking-narrow.png')});
 });

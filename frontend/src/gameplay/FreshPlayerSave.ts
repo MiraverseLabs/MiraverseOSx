@@ -526,6 +526,8 @@ export function buildFreshGameplayPatch(
     forgedSpells: [] as string[],
     rewardItems: [] as string[],
     completedMissions: [] as string[],
+    completedWorknetMissionIds: [] as string[],
+    completedNoticeIds: [] as string[],
     discoveredShrines: [] as string[],
     worknetOrders: {},
     reputation: {
