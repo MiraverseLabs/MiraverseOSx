@@ -5,7 +5,7 @@ from collections import Counter, defaultdict
 from typing import Callable
 
 import solara
-from mesa.visualization.utils import update_counter
+from observatory_ui import update_counter
 
 
 CORE_FIELDS: tuple[str, ...] = ("role", "title", "realm", "affiliation")

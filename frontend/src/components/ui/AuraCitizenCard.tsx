@@ -10,8 +10,12 @@ export interface AuraCitizenCardProps {
   primaryColorHouse?: string;
   secondaryColorHouse?: string;
   portrait?: string;
+  portraitZoom?: number;
+  portraitOffsetY?: number;
   compact?: boolean;
   initialFlipped?: boolean;
+  flipped?: boolean;
+  onFlipChange?: (flipped: boolean) => void;
 }
 
 export default function AuraCitizenCard({
@@ -23,32 +27,77 @@ export default function AuraCitizenCard({
   primaryColorHouse,
   secondaryColorHouse,
   portrait,
+  portraitZoom = 1,
+  portraitOffsetY = 50,
   compact = false,
   initialFlipped = false,
+  flipped: controlledFlipped,
+  onFlipChange,
 }: AuraCitizenCardProps) {
-  const [flipped, setFlipped] = useState(initialFlipped);
+  const [internalFlipped, setInternalFlipped] = useState(initialFlipped);
+  const [tilt, setTilt] = useState({ rx: 0, ry: 0, gx: 50, gy: 50, active: false });
+  const flipped = controlledFlipped !== undefined ? controlledFlipped : internalFlipped;
   const displayName = (name || 'Meridion Citizen').trim();
   const displayMaid = (maid || 'MAID PENDING').trim();
   const initial = displayName.charAt(0).toUpperCase();
 
-  const toggle = () => setFlipped(prev => !prev);
+  const toggle = () => {
+    const next = !flipped;
+    if (controlledFlipped === undefined) setInternalFlipped(next);
+    onFlipChange?.(next);
+  };
+
+  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const px = (e.clientX - rect.left) / rect.width;
+    const py = (e.clientY - rect.top) / rect.height;
+    setTilt({
+      rx: (0.5 - py) * 10,
+      ry: (px - 0.5) * 12,
+      gx: Math.round(px * 100),
+      gy: Math.round(py * 100),
+      active: true,
+    });
+  };
+
+  const handleMouseLeave = () => {
+    setTilt({ rx: 0, ry: 0, gx: 50, gy: 50, active: false });
+  };
 
   return (
-    <div className={`w-full ${compact ? 'max-w-sm' : 'max-w-[460px]'} mx-auto select-none`}>
+    <div className={`w-full ${compact ? 'max-w-sm' : 'max-w-[460px]'} mx-auto select-none`} style={{ perspective: '1100px' }}>
       <div
         role="button"
         tabIndex={0}
         aria-label={flipped ? 'Show front of AURA Citizen Identity card' : 'Flip AURA Citizen Identity card to back'}
         aria-pressed={flipped}
         onClick={toggle}
+        onMouseMove={handleMouseMove}
+        onMouseLeave={handleMouseLeave}
         onKeyDown={(e) => {
           if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault();
             toggle();
           }
         }}
-        className="relative w-full aspect-[495/300] rounded-[20px] overflow-hidden shadow-[0_18px_48px_rgba(24,8,44,0.65),0_0_24px_rgba(192,132,252,0.22)] cursor-pointer transition-transform duration-300 hover:scale-[1.01] focus:outline-none focus:ring-2 focus:ring-purple-300/70"
+        style={{
+          transform: tilt.active
+            ? `rotateX(${tilt.rx.toFixed(2)}deg) rotateY(${tilt.ry.toFixed(2)}deg) scale(1.015)`
+            : 'rotateX(0deg) rotateY(0deg) scale(1)',
+          transition: tilt.active ? 'transform 80ms ease-out' : 'transform 350ms ease-out',
+          transformStyle: 'preserve-3d',
+        }}
+        className="relative w-full aspect-[495/300] rounded-[20px] overflow-hidden shadow-[0_18px_48px_rgba(24,8,44,0.65),0_0_24px_rgba(192,132,252,0.22)] cursor-pointer focus:outline-none focus:ring-2 focus:ring-purple-300/70"
       >
+        {/* Subtle holographic shimmer following pointer */}
+        <div
+          className="pointer-events-none absolute inset-0 z-20 transition-opacity duration-200"
+          style={{
+            opacity: tilt.active ? 0.35 : 0,
+            background: `radial-gradient(circle at ${tilt.gx}% ${tilt.gy}%, rgba(255,255,255,0.55) 0%, rgba(192,185,221,0.22) 32%, transparent 68%)`,
+            mixBlendMode: 'overlay',
+          }}
+        />
         {!flipped ? (
           <>
             <img
@@ -100,7 +149,15 @@ export default function AuraCitizenCard({
               style={{ left: '11.4%', top: '16%', width: '30.5%', height: '66.5%' }}
             >
               {portrait ? (
-                <img src={portrait} alt={`${displayName} portrait`} className="h-full w-full object-cover" />
+                <img
+                  src={portrait}
+                  alt={`${displayName} portrait`}
+                  className="h-full w-full object-cover transition-transform duration-150"
+                  style={{
+                    objectPosition: `50% ${portraitOffsetY}%`,
+                    transform: `scale(${portraitZoom})`,
+                  }}
+                />
               ) : (
                 <div className="h-full w-full flex flex-col items-center justify-center bg-gradient-to-b from-[#e8dff7]/40 to-[#cbb8eb]/55 text-[#2e1447] px-2 text-center">
                   <span className="font-serif font-bold text-3xl leading-none opacity-80">{initial}</span>

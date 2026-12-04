@@ -14,8 +14,8 @@ from typing import Callable
 
 import solara
 import solara.lab
-from mesa.visualization import make_plot_component
-from mesa.visualization.utils import force_update, update_counter
+from engine import ENGINE_NAME, ENGINE_VERSION
+from observatory_ui import force_update, make_plot_component, update_counter
 
 from editor import PopulationEditor
 from integrity import DataIntegrity, analyze_population_integrity
@@ -1665,7 +1665,7 @@ def _make_chart_post_process(is_dark: bool, title_ylabel: str, fill_single: bool
 
 @solara.component  # pyright: ignore[reportPrivateImportUsage]
 def WorldOverview(model: PopulationModel, is_dark: bool):
-    """World Overview page with statistics, world clock, activity distributions, eligibility breakdown, and Mesa plots."""
+    """World Overview page with statistics, world clock, activity distributions, eligibility breakdown, and population plots."""
     update_counter.get()
 
     all_agents = list(model.agents)
@@ -1880,7 +1880,7 @@ def WorldOverview(model: PopulationModel, is_dark: bool):
                     ),
                 )
 
-        # Existing Mesa Population Graphs (Side-by-Side Responsive Grid)
+        # Population Time-Series Graphs (Side-by-Side Responsive Grid)
         with solara.Div(classes=["obs-charts-grid"]):
             with solara.Div(classes=["obs-surface-card"]):
                 solara.HTML(
@@ -2557,7 +2557,7 @@ def SidebarTelemetryFooter(model: PopulationModel, play_interval_ms: int):
         tag="div",
         unsafe_innerHTML=(
             '<div class="obs-sidebar-footer">'
-            f"  <div><strong>Mesa {__import__('mesa').__version__}</strong> · Seed {DEFAULT_SEED}</div>"
+            f"  <div><strong>{ENGINE_NAME} {ENGINE_VERSION}</strong> · Seed {DEFAULT_SEED}</div>"
             f"  <div>Pace: {play_interval_ms} ms / step ({phase_name})</div>"
             "  <div>Canonical records read-only · run saves in miraverse.db</div>"
             "</div>"
@@ -2723,7 +2723,7 @@ def PopulationManagement(model: PopulationModel, allow_shared_writes: bool = Fal
             solara.Button("Preview & Validate Batch", color="primary", on_click=handle_preview)
             solara.Button("Preview Deficit Fill (All 8 Realms)", color="primary", outlined=True, on_click=handle_preview_deficits)
             solara.Button(
-                "Commit Batch to DB & Mesa",
+                "Commit Batch to DB & Simulation",
                 color="success",
                 disabled=not allow_shared_writes or not (preview_data and preview_data.get("records")),
                 on_click=handle_commit,

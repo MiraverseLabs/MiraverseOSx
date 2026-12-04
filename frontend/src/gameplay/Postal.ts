@@ -1,6 +1,6 @@
 import { formatMailingAddress, type CanonicalMailingAddress } from '../data/meridionWorld';
 
-export type ParcelStatus = 'label_created' | 'in_transit' | 'out_for_delivery' | 'delivered';
+export type ParcelStatus = 'pending_address' | 'label_created' | 'in_transit' | 'out_for_delivery' | 'delivered';
 export type PostalItemKind = 'parcel' | 'letter' | 'postcard' | 'official_seal';
 
 export interface TrackingEvent {
@@ -30,6 +30,8 @@ export interface PostalShipment {
   description: string;
   sealLabel?: string;
   paperBody?: string;
+  collectionKind?: 'citizen_welcome' | 'oryn_financial';
+  manifest?: string[];
   status: ParcelStatus;
   opened: boolean;
   openedAt?: string;
@@ -118,18 +120,21 @@ export function generateTrackingNumber(prefix: 'MP' | 'CT' | 'RC' = 'MP'): strin
 
 export function statusLabel(status: ParcelStatus): string {
   switch (status) {
+    case 'pending_address':
+      return 'Pending Residential Address';
     case 'label_created':
-      return 'Label Created';
+      return 'Address Verified · Dispatched';
     case 'in_transit':
       return 'In Transit';
     case 'out_for_delivery':
       return 'Out for Delivery';
     case 'delivered':
-      return 'Delivered to Suite 4B';
+      return 'Delivered';
   }
 }
 
 export function nextParcelStatus(status: ParcelStatus): ParcelStatus {
+  if (status === 'pending_address') return 'pending_address';
   if (status === 'label_created') return 'in_transit';
   if (status === 'in_transit') return 'out_for_delivery';
   return 'delivered';

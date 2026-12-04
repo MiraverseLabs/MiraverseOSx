@@ -23,11 +23,14 @@ export interface CharacterProfile {
   portrait: string;
 }
 
+export const MAX_PORTRAIT_FILE_BYTES = 20 * 1024 * 1024;
+export const MAX_PORTRAIT_DATA_URL_LENGTH = 500_000;
+
 const text = (value: unknown, max: number) => typeof value === 'string' ? value.trim().slice(0, max) : '';
 export function restoreCharacterProfile(value: any): CharacterProfile {
   const record = value && typeof value === 'object' ? value : {};
   const species = findSpeciesRecord(text(record.speciesId, 80));
-  const portrait = typeof record.portrait === 'string' && record.portrait.length <= 250_000
+  const portrait = typeof record.portrait === 'string' && record.portrait.length <= MAX_PORTRAIT_DATA_URL_LENGTH
     && /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(record.portrait) ? record.portrait : '';
   return {
     version: 1, displayName: text(record.displayName, 80), alias: text(record.alias, 40),
@@ -59,21 +62,40 @@ export function personalDisplayName(gameplay: any): string {
   return restoreCharacterProfile(gameplay?.characterProfile).displayName || gameplay?.identity?.profileDisplayName || gameplay?.player?.name || 'Citizen';
 }
 
-/** Small, decoded image thumbnails keep personal profile saves portable. */
+/** Decodes and downscales portrait uploads so high-res images stay portable in saves. */
 export async function readCharacterPortrait(file: File): Promise<string> {
-  if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type) || !file.size || file.size > 2 * 1024 * 1024) throw new Error('Choose a PNG, JPEG, or WebP image up to 2 MB.');
+  if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type) || !file.size || file.size > MAX_PORTRAIT_FILE_BYTES) {
+    throw new Error('Choose a PNG, JPEG, or WebP image up to 20 MB.');
+  }
   const image = await createImageBitmap(file);
   try {
     if (!image.width || !image.height) throw new Error('The image could not be read.');
-    const scale = Math.min(1, 384 / Math.max(image.width, image.height));
     const canvas = document.createElement('canvas');
-    canvas.width = Math.max(1, Math.round(image.width * scale));
-    canvas.height = Math.max(1, Math.round(image.height * scale));
     const context = canvas.getContext('2d');
     if (!context) throw new Error('Image preview is unavailable in this browser.');
-    context.drawImage(image, 0, 0, canvas.width, canvas.height);
-    const portrait = canvas.toDataURL('image/webp', 0.85);
-    if (portrait.length > 250_000) throw new Error('Choose a simpler or smaller image.');
-    return portrait;
+
+    const maxDimensions = [512, 384, 256];
+    const qualities = [0.88, 0.78, 0.65];
+
+    for (const maxDim of maxDimensions) {
+      const scale = Math.min(1, maxDim / Math.max(image.width, image.height));
+      canvas.width = Math.max(1, Math.round(image.width * scale));
+      canvas.height = Math.max(1, Math.round(image.height * scale));
+      context.clearRect(0, 0, canvas.width, canvas.height);
+      context.drawImage(image, 0, 0, canvas.width, canvas.height);
+
+      for (const quality of qualities) {
+        const webp = canvas.toDataURL('image/webp', quality);
+        if (webp.startsWith('data:image/webp;') && webp.length <= MAX_PORTRAIT_DATA_URL_LENGTH) {
+          return webp;
+        }
+        const jpeg = canvas.toDataURL('image/jpeg', quality);
+        if (jpeg.length <= MAX_PORTRAIT_DATA_URL_LENGTH) {
+          return jpeg;
+        }
+      }
+    }
+
+    throw new Error('Choose a simpler or smaller image.');
   } finally { image.close(); }
 }

@@ -1,6 +1,7 @@
 import * as commsModule from './useCommsStore';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import { generatePatientId, onFaithMedicalRegistered } from '../gameplay/OnboardingOrchestrator';
 import {
   FAITH_DEPARTMENTS,
   FAITH_DOCTORS,
@@ -13,11 +14,15 @@ import {
 } from '../gameplay/Medical';
 
 interface MedicalStoreState {
+  patientId: string | null;
+  intakeCompleted: boolean;
+  speciesBiologyNote: string;
   appointments: MedicalAppointment[];
   prescriptions: PrescriptionSupply[];
   checkIns: WellnessCheckIn[];
   telemetryHistory: TelemetryPoint[];
   lastGroundingCycle: number | null;
+  registerPatient: (input: { maid: string; displayName: string; speciesLabel?: string; personalEmail?: string }) => { ok: boolean; patientId: string; message: string };
   bookAppointment: (input: { doctorId: string; slot: string; reason: string }) => { ok: boolean; message: string; appointment?: MedicalAppointment };
   attendAppointment: (id: string, cycle?: number) => { ok: boolean; message: string; appointment?: MedicalAppointment };
   cancelAppointment: (id: string) => void;
@@ -62,6 +67,9 @@ async function sendMedicalEmail(payload: { id: string; subject: string; body: st
 export const useMedicalStore = create<MedicalStoreState>()(
   persist(
     (set, get) => ({
+      patientId: null,
+      intakeCompleted: false,
+      speciesBiologyNote: '',
       appointments: [],
       prescriptions: [
         {
@@ -73,18 +81,25 @@ export const useMedicalStore = create<MedicalStoreState>()(
           staminaBoost: 8,
         },
       ],
-      checkIns: [
-        {
-          id: 'chk-init-1',
-          at: 'Cycle 28 · 08:30 AM',
-          cycle: 28,
-          mood: 'Balanced',
-          energy: 85,
-          note: 'Baseline bio-aura steady at registered residence.',
-        },
-      ],
+      checkIns: [],
       telemetryHistory: INITIAL_TELEMETRY_HISTORY,
       lastGroundingCycle: null,
+
+      registerPatient: ({ maid, displayName, speciesLabel, personalEmail }) => {
+        const existing = get().patientId;
+        if (existing && get().intakeCompleted) {
+          return { ok: true, patientId: existing, message: `Already registered with Faith Medical (Patient ID: ${existing}).` };
+        }
+        const patientId = existing || generatePatientId(maid);
+        const bioNote = speciesLabel ? `Species & Resonance Baseline: ${speciesLabel}` : 'Standard Meridion physiology';
+        set({ patientId, intakeCompleted: true, speciesBiologyNote: bioNote });
+        onFaithMedicalRegistered({ maid, patientId, displayName, speciesLabel, personalEmail });
+        return {
+          ok: true,
+          patientId,
+          message: `Registered with Faith Medical Group! Persistent Patient ID: ${patientId}. You may now schedule your required initial baseline appointment.`,
+        };
+      },
 
       bookAppointment: ({ doctorId, slot, reason }) => {
         const doctor = FAITH_DOCTORS.find(d => d.id === doctorId);

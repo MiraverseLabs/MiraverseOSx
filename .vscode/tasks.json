@@ -85,11 +85,7 @@
 				"start"
 			],
 			"options": {
-				"cwd": "${workspaceFolder}",
-				"env": {
-					"Path": "${workspaceFolder}\\.venv\\Scripts;${env:Path}",
-					"VIRTUAL_ENV": "${workspaceFolder}\\.venv"
-				}
+				"cwd": "${workspaceFolder}"
 			},
 			"isBackground": true
 		}

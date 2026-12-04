@@ -4,7 +4,7 @@ import html
 from typing import Any, Callable
 
 import solara
-from mesa.visualization.utils import force_update, update_counter
+from observatory_ui import force_update, update_counter
 
 from overrides_store import (
     OVERRIDES_FILE,

@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Miraverse World Observatory — Native .NET</title>
+<style>
+  :root { color-scheme: dark; --bg: #0a0d18; --card: #13182b; --border: #252c4a; --ink: #e8ecf7; --muted: #96a0c2; --accent: #7c8cff; --ok: #34d399; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background: var(--bg); color: var(--ink); }
+  header { padding: 20px 28px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; background: #0e1222; }
+  header h1 { margin: 0; font-size: 19px; letter-spacing: .04em; }
+  .pill { font-size: 12px; padding: 4px 10px; border-radius: 999px; background: rgba(52,211,153,.14); color: var(--ok); border: 1px solid rgba(52,211,153,.35); }
+  main { max-width: 1240px; margin: 0 auto; padding: 24px; display: grid; gap: 18px; }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
+  .kpi-label { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+  .kpi-value { font-size: 24px; font-weight: 700; margin-top: 6px; }
+  .kpi-sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  button { background: #263161; color: #fff; border: 1px solid #39488a; border-radius: 8px; padding: 8px 13px; cursor: pointer; font-size: 13px; }
+  button:hover { background: #344382; }
+  button.primary { background: #4f46e5; border-color: #6366f1; }
+  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 16px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--border); }
+  th { color: var(--muted); font-weight: 600; font-size: 11px; text-transform: uppercase; }
+  pre { background: #0c1020; border: 1px solid var(--border); padding: 12px; border-radius: 8px; overflow: auto; font-size: 12px; max-height: 360px; margin: 0; }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>MIRAVERSE WORLD OBSERVATORY</h1>
+    <div style="font-size:12px;color:var(--muted);margin-top:3px;">Integrated Native .NET Diagnostics, Clock &amp; Simulation Console</div>
+  </div>
+  <div class="toolbar">
+    <span class="pill" id="engine-badge">Connecting…</span>
+    <button class="primary" id="btn-refresh">Refresh</button>
+    <button id="btn-exp">New Experiment + Step</button>
+  </div>
+</header>
+<main>
+  <section class="kpis">
+    <div class="card"><div class="kpi-label">World Clock</div><div class="kpi-value" id="kpi-time">—</div><div class="kpi-sub" id="kpi-date">Loading…</div></div>
+    <div class="card"><div class="kpi-label">Living Population</div><div class="kpi-value" id="kpi-pop">—</div><div class="kpi-sub" id="kpi-pop-sub">Canonical + Generated</div></div>
+    <div class="card"><div class="kpi-label">Active Runs</div><div class="kpi-value" id="kpi-runs">—</div><div class="kpi-sub" id="kpi-rev">SQLite miraverse.db</div></div>
+    <div class="card"><div class="kpi-label">Offline Protection</div><div class="kpi-value" id="kpi-prot">—</div><div class="kpi-sub">Deferred / Invitations</div></div>
+  </section>
+
+  <section class="grid-2">
+    <div class="card">
+      <h3 style="margin:0 0 10px;font-size:14px;">Population by Realm</h3>
+      <table><thead><tr><th>Realm</th><th>Citizens</th></tr></thead><tbody id="realm-rows"></tbody></table>
+    </div>
+    <div class="card">
+      <h3 style="margin:0 0 10px;font-size:14px;">Recent Living World Runs</h3>
+      <table><thead><tr><th>Name</th><th>Rev</th><th>Status</th></tr></thead><tbody id="run-rows"></tbody></table>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="toolbar" style="margin-bottom:10px;">
+      <strong style="font-size:14px;margin-right:8px;">Inspector</strong>
+      <button data-ep="/api/livingworld/diagnostics">Diagnostics</button>
+      <button data-ep="/api/observatory/stats">DB Table Stats</button>
+      <button data-ep="/api/livingworld/institutions">Institutions</button>
+      <button data-ep="/api/observatory/transactions">Transactions</button>
+      <button data-ep="/api/livingworld/briefing">MAI Briefing</button>
+      <button data-ep="/api/observatory/citizens">Citizens</button>
+    </div>
+    <pre id="inspector">Select a view above or press Refresh.</pre>
+  </section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+async function getJson(url, opts) {
+  const r = await fetch(url, opts);
+  const d = await r.json();
+  if (!r.ok) throw new Error(d.error || r.statusText);
+  return d;
+}
+async function refreshAll() {
+  try {
+    const [health, clock, overview, runs, diag] = await Promise.all([
+      getJson('/api/livingworld/health'),
+      getJson('/api/livingworld/clock'),
+      getJson('/api/observatory/overview'),
+      getJson('/api/observatory/runs'),
+      getJson('/api/livingworld/diagnostics')
+    ]);
+    $('engine-badge').textContent = `${health.engine || 'dotnet-native'} · No Solara/Python`;
+    $('kpi-time').textContent = clock.date?.time || '—';
+    $('kpi-date').textContent = clock.date ? `Year ${clock.date.year} · ${clock.date.month} ${clock.date.day} (${clock.date.weekday})` : '';
+    $('kpi-pop').textContent = diag.livingCitizens ?? overview.canonicalCitizens;
+    $('kpi-pop-sub').textContent = `${overview.canonicalCitizens} canonical + ${overview.generatedCitizens} generated`;
+    $('kpi-runs').textContent = (runs.runs || []).length;
+    $('kpi-rev').textContent = `Live Run: ${(clock.runId || '').slice(0, 8)}…`;
+    $('kpi-prot').textContent = `${diag.pendingPlayerApprovals ?? 0} / ${diag.queuedInvitations ?? 0}`;
+
+    $('realm-rows').innerHTML = Object.entries(overview.byRealm || {})
+      .map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join('');
+    $('run-rows').innerHTML = (runs.runs || []).slice(0, 8)
+      .map(r => `<tr><td>${r.name}</td><td>${r.revision}</td><td>${r.status}</td></tr>`).join('');
+    $('inspector').textContent = JSON.stringify(diag, null, 2);
+  } catch (e) {
+    $('engine-badge').textContent = 'Error: ' + e.message;
+    $('inspector').textContent = 'Error: ' + e.message;
+  }
+}
+document.querySelectorAll('button[data-ep]').forEach(btn => {
+  btn.onclick = async () => {
+    try { $('inspector').textContent = JSON.stringify(await getJson(btn.dataset.ep), null, 2); }
+    catch (e) { $('inspector').textContent = 'Error: ' + e.message; }
+  };
+});
+$('btn-refresh').onclick = refreshAll;
+$('btn-exp').onclick = async () => {
+  try {
+    const created = await getJson('/api/livingworld/runs', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: 'Observatory Experiment', seed: 42, stepMinutes: 30 })
+    });
+    const stepped = await getJson(`/api/livingworld/runs/${created.runId}/advance`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ steps: 2 })
+    });
+    $('inspector').textContent = JSON.stringify({ created, stepped }, null, 2);
+    await refreshAll();
+  } catch (e) { $('inspector').textContent = 'Error: ' + e.message; }
+};
+refreshAll();
+</script>
+</body>
+</html>

@@ -38,6 +38,97 @@ internal sealed class ObservatoryApi
         try
         {
             using var db = Open();
+            if (route == "overview")
+            {
+                var realmCounts = new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
+                using (var rcmd = db.CreateCommand())
+                {
+                    rcmd.CommandText = "SELECT COALESCE(HomeRealm, 'Unassigned') AS Realm, COUNT(*) FROM BrowseCharacters GROUP BY HomeRealm ORDER BY COUNT(*) DESC";
+                    using var rr = rcmd.ExecuteReader();
+                    while (rr.Read()) realmCounts[rr.GetString(0)] = rr.GetInt64(1);
+                }
+
+                long generatedCount = 0;
+                try
+                {
+                    using var gcmd = db.CreateCommand();
+                    gcmd.CommandText = "SELECT COUNT(*) FROM GeneratedCitizens WHERE Status = 'active'";
+                    generatedCount = Convert.ToInt64(gcmd.ExecuteScalar());
+                }
+                catch { }
+
+                string? liveRunId = null;
+                try
+                {
+                    using var lcmd = db.CreateCommand();
+                    lcmd.CommandText = "SELECT RunId FROM LivingWorldRealtime WHERE Id = 1";
+                    liveRunId = lcmd.ExecuteScalar() as string;
+                }
+                catch { }
+
+                await WorldSaveApi.Reply(response, 200, new
+                {
+                    engine = "dotnet-native",
+                    solaraRequired = false,
+                    pythonRequired = false,
+                    databasePath = dbPath,
+                    liveRunId,
+                    canonicalCitizens = realmCounts.Values.Sum(),
+                    generatedCitizens = generatedCount,
+                    byRealm = realmCounts
+                });
+                return true;
+            }
+            if (route == "runs")
+            {
+                var runs = new List<object>();
+                using var cmd = db.CreateCommand();
+                cmd.CommandText = "SELECT RunId, Name, CreatedAt, UpdatedAt, Revision, Status FROM LivingWorldRuns ORDER BY UpdatedAt DESC LIMIT 50";
+                using var reader = cmd.ExecuteReader();
+                while (reader.Read())
+                {
+                    runs.Add(new
+                    {
+                        runId = reader.GetString(0),
+                        name = reader.GetString(1),
+                        createdAt = reader.GetString(2),
+                        updatedAt = reader.GetString(3),
+                        revision = reader.GetInt64(4),
+                        status = reader.GetString(5)
+                    });
+                }
+                await WorldSaveApi.Reply(response, 200, new { runs });
+                return true;
+            }
+            if (route == "transactions")
+            {
+                var txs = new List<object>();
+                using var cmd = db.CreateCommand();
+                cmd.CommandText = """
+                    SELECT TransactionId, RunId, CharacterId, StepIndex, WorldDate, Kind, Amount, BalanceAfter, Description
+                    FROM LivingWorldTransactions
+                    ORDER BY rowid DESC
+                    LIMIT 50
+                    """;
+                using var reader = cmd.ExecuteReader();
+                while (reader.Read())
+                {
+                    txs.Add(new
+                    {
+                        transactionId = reader.GetString(0),
+                        runId = reader.GetString(1),
+                        characterId = reader.GetString(2),
+                        stepIndex = reader.GetInt64(3),
+                        worldDate = reader.GetString(4),
+                        kind = reader.GetString(5),
+                        amount = reader.GetDouble(6),
+                        balanceAfter = reader.GetDouble(7),
+                        description = reader.GetString(8)
+                    });
+                }
+                await WorldSaveApi.Reply(response, 200, new { transactions = txs });
+                return true;
+            }
             if (route == "stats")
             {
                 var stats = new Dictionary<string, long>();

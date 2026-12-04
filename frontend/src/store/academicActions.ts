@@ -7,19 +7,60 @@ import {
   INSTITUTIONS,
   academicCitizenId,
   academicSummary,
+  activeTermCredits,
   degreeProgress,
   emptyAcademics,
+  getPrimaryInstitution,
   isAdmittedToInstitution,
   type AcademicEnrollment,
   type AcademicState,
+  type AdmissionStatus,
   type InstitutionId,
   type InstitutionalAdmission,
 } from '../gameplay/Academics';
+import {
+  CANONICAL_COLLEGES,
+  ENTRANCE_EXAMS,
+  HOUSING_OPTIONS,
+  MAX_CREDITS_PER_TERM,
+  REGENT_PATHWAYS,
+  TUITION_OPTIONS,
+} from '../gameplay/EnrollmentCatalog';
 
 type Result = { ok: boolean; message: string };
 
 export type AcademicCommand =
-  | { type: 'apply'; institution: InstitutionId; programId?: string; statement?: string; citizen?: string; reason?: string; registrar?: boolean }
+  | {
+      type: 'apply';
+      institution: InstitutionId;
+      programId?: string;
+      collegeId?: string;
+      schoolName?: string;
+      pathwayId?: string;
+      enrollmentRole?: 'primary' | 'visiting';
+      comingOfAgeVerified?: boolean;
+      roleplayOverride?: boolean;
+      statement?: string;
+      citizen?: string;
+      reason?: string;
+      registrar?: boolean;
+    }
+  | { type: 'submit-entrance-exam'; institution: InstitutionId; answers: number[] }
+  | {
+      type: 'accept-offer';
+      institution: InstitutionId;
+      tuitionOptionId?: string;
+      housingOptionId?: string;
+      enrollmentRole?: 'primary' | 'visiting';
+    }
+  | { type: 'decline-offer'; institution: InstitutionId }
+  | {
+      type: 'registrar-decision';
+      institution: InstitutionId;
+      citizen: string;
+      decision: AdmissionStatus;
+      reason: string;
+    }
   | { type: 'declare-program'; institution: InstitutionId; programId: string }
   | { type: 'toggle-club'; institution: InstitutionId; clubId: string }
   | { type: 'enroll' | 'withdraw'; course: string; citizen?: string; reason?: string; registrar?: boolean }
@@ -57,6 +98,30 @@ function makeStudentId(institution: InstitutionId, citizenId: string): string {
   let hash = 0;
   for (let i = 0; i < citizenId.length; i++) hash = (hash * 31 + citizenId.charCodeAt(i)) % 9000;
   return `${prefix}-1000-${String(1000 + hash)}`;
+}
+
+async function syncEnrollmentToLivingWorld(payload: {
+  characterId: string;
+  institutionId: InstitutionId;
+  status: string;
+  studentId: string;
+  collegeId?: string;
+  schoolName?: string;
+  pathwayId?: string;
+  enrollmentRole?: string;
+  housingOptionId?: string;
+  tuitionOptionId?: string;
+}) {
+  try {
+    if (typeof fetch !== 'function') return;
+    await fetch('/api/livingworld/enrollment', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...payload, playerApproved: true }),
+    });
+  } catch {
+    // Non-fatal in offline/unit-test environments
+  }
 }
 
 async function deliverAcademicMail(payload: {
@@ -174,16 +239,29 @@ export function createAcademicActions(set: Setter, get: () => OSStoreState): Aca
     academicAction: async command => {
       if (
         !command ||
-        !['apply', 'declare-program', 'toggle-club', 'enroll', 'withdraw', 'lesson', 'quiz', 'open-project', 'project', 'correct'].includes(
-          command.type,
-        )
+        ![
+          'apply',
+          'submit-entrance-exam',
+          'accept-offer',
+          'decline-offer',
+          'registrar-decision',
+          'declare-program',
+          'toggle-club',
+          'enroll',
+          'withdraw',
+          'lesson',
+          'quiz',
+          'open-project',
+          'project',
+          'correct',
+        ].includes(command.type)
       ) {
         return { ok: false, message: 'Unknown academic action.' };
       }
 
       const now = new Date().toISOString();
 
-      // ── Admissions Application ─────────────────────────────────────────────
+      // ── Admissions Application (Multi-Stage Lifecycle) ──────────────────────
       if (command.type === 'apply') {
         const school = INSTITUTIONS.find(s => s.id === command.institution);
         if (!school) return { ok: false, message: 'Institution not found.' };
@@ -193,19 +271,75 @@ export function createAcademicActions(set: Setter, get: () => OSStoreState): Aca
         const current = read();
         const existing = current.admissions[citizen]?.[school.id];
         if (existing?.status === 'admitted') {
-          return { ok: false, message: `Already admitted to ${school.name} (Student ID: ${existing.studentId}).` };
+          return { ok: false, message: `Already matriculated at ${school.name} (Student ID: ${existing.studentId}).` };
         }
+
+        const colleges = CANONICAL_COLLEGES[school.id];
+        const chosenCollege = colleges.find(c => c.id === command.collegeId) || colleges[0];
+        const chosenSchool =
+          command.schoolName && chosenCollege.schools.includes(command.schoolName)
+            ? command.schoolName
+            : chosenCollege.schools[0];
+        const chosenPathway =
+          school.id === 'regent'
+            ? REGENT_PATHWAYS.find(p => p.id === command.pathwayId) || REGENT_PATHWAYS[5]
+            : undefined;
+
+        // Regent Hall canon eligibility checks (with Registrar / Sandbox solo-roleplay override)
+        const allowOverride = Boolean(command.roleplayOverride || managing);
+        if (school.id === 'regent' && !allowOverride) {
+          if (command.comingOfAgeVerified === false) {
+            return {
+              ok: false,
+              message:
+                'Regent Hall requires age 18+ following a recognized Coming of Age Ceremony. Confirm eligibility or enable Roleplay Override.',
+            };
+          }
+          if (chosenPathway?.exclusiveEmpressTrack) {
+            const titleStr = String(get().gameplay.identity?.title || get().gameplay.player?.title || '').toLowerCase();
+            const isDesignatedEmpress = titleStr.includes('empress');
+            if (!isDesignatedEmpress) {
+              return {
+                ok: false,
+                message:
+                  'Imperial Sovereignty is reserved exclusively for the designated Empress-in-Training or reigning Empress (enable Roleplay Override for sandbox play).',
+              };
+            }
+          }
+        }
+
+        const existingPrimary = getPrimaryInstitution(current, citizen);
+        const enrollmentRole: 'primary' | 'visiting' =
+          command.enrollmentRole === 'visiting' || (existingPrimary && existingPrimary !== school.id)
+            ? 'visiting'
+            : 'primary';
+
         const program = school.degrees.find(d => d.id === command.programId) || school.degrees[0];
-        const studentId = makeStudentId(school.id, citizen);
+        const studentId = existing?.studentId || makeStudentId(school.id, citizen);
+        const examQuestions = ENTRANCE_EXAMS[school.id] || [];
+        const needsExam = examQuestions.length > 0 && !managing;
+
+        const nextStatus: AdmissionStatus = managing ? 'admitted' : needsExam ? 'exam_pending' : 'offer_extended';
         const admission: InstitutionalAdmission = {
           institution: school.id,
-          status: 'admitted',
+          status: nextStatus,
           studentId,
+          enrollmentRole,
+          collegeId: chosenCollege.id,
+          schoolName: chosenSchool,
+          pathwayId: chosenPathway?.id,
           declaredProgramId: program?.id,
           statement: (command.statement || '').trim().slice(0, 600),
-          appliedAt: now,
-          admittedAt: now,
+          comingOfAgeVerified: school.id === 'regent' ? Boolean(command.comingOfAgeVerified ?? true) : undefined,
+          roleplayOverride: Boolean(command.roleplayOverride),
+          examScore: existing?.examScore ?? null,
+          examPassed: !needsExam,
+          examAttempts: existing?.examAttempts ?? 0,
+          appliedAt: existing?.appliedAt || now,
+          offerIssuedAt: nextStatus === 'offer_extended' || nextStatus === 'admitted' ? now : undefined,
+          admittedAt: nextStatus === 'admitted' ? now : undefined,
         };
+
         write(a => ({
           ...a,
           admissions: {
@@ -214,41 +348,248 @@ export function createAcademicActions(set: Setter, get: () => OSStoreState): Aca
           },
         }));
 
-        if (!managing) {
-          // Activate organization membership so the school's Comms channel unlocks.
-          set(s => ({
-            gameplay: {
-              ...s.gameplay,
-              player: {
-                ...s.gameplay.player,
-                organizationMemberships: {
-                  ...(s.gameplay.player.organizationMemberships || {}),
-                  [school.organizationId]: {
-                    status: 'active',
-                    issuedAt: now,
-                    issuedBy: `${school.name} Admissions`,
-                    via: 'invitation',
-                  },
-                },
-              },
-            },
-          }));
-          get().addXP(25);
+        if (nextStatus === 'offer_extended') {
           void deliverAcademicMail({
-            id: `ACAD-ADMIT-${school.id}-${citizen}`,
+            id: `ACAD-OFFER-${school.id}-${citizen}`,
             sender: `${school.name} Admissions Office`,
             senderAddress: school.admissionsEmail,
             faction: school.name,
-            subject: `Official Offer of Admission — ${school.name} (${current.activeTerm})`,
+            subject: `Formal Offer of Admission — ${school.name} (${current.activeTerm})`,
             seal: `${school.sealText}-ADMISSIONS-SEAL`,
-            body: `Dear Scholar,\n\nCongratulations! Your application to ${school.name} has been approved for the ${current.activeTerm} term.\n\n• Official Student ID: ${studentId}\n• Declared Program: ${program?.title || 'General Studies'}\n• Campus Channel Unlocked: #${school.commsChannelId} (in Comms)\n\nNext steps:\n1. Visit https://${school.domain}/courses to register for your classes.\n2. Open AureLearn (Student LMS) to read course modules, complete assessments, and launch practical labs.\n3. Track your GPA, Student ID, and degree audit anytime in CAMPUS.\n\n"${school.motto}"\n\n— Office of Admissions, ${school.name}`,
+            body: `Dear Scholar,\n\nYour application to ${school.name} (${chosenCollege.name} · ${chosenSchool}) has been reviewed and approved for the ${current.activeTerm} term.\n\n• Provisional Student ID: ${studentId}\n• Enrollment Role: ${enrollmentRole === 'primary' ? 'Primary Institution' : 'Visiting / Cross-Enrollment'}\n• Status: Offer Extended — Awaiting Your Acceptance\n\nReturn to https://${school.domain}/admissions to select your tuition/scholarship plan and campus housing, then formally accept your offer to matriculate.\n\n"${school.motto}"\n\n— Office of Admissions, ${school.name}`,
           });
+          return {
+            ok: true,
+            message: `Application approved! Formal Offer of Admission sent to AureMail. Select your tuition/scholarship and housing below to accept and matriculate.`,
+          };
+        }
+
+        if (nextStatus === 'exam_pending') {
+          return {
+            ok: true,
+            message: `Application received by ${school.name} (${chosenCollege.name}). Complete the short entrance assessment below to receive your offer.`,
+          };
         }
 
         return {
           ok: true,
-          message: `Admitted to ${school.name}! Student ID: ${studentId}. Acceptance letter delivered to AureMail and #${school.commsChannelId} unlocked in Comms.`,
+          message: `Registrar directly admitted citizen to ${school.name} (Student ID: ${studentId}).`,
         };
+      }
+
+      // ── Submit Playable Entrance / Placement Assessment ─────────────────────
+      if (command.type === 'submit-entrance-exam') {
+        const school = INSTITUTIONS.find(s => s.id === command.institution);
+        if (!school) return { ok: false, message: 'Institution not found.' };
+        const ctx = await resolveCitizenContext({}, false);
+        if (ctx.ok === false) return ctx;
+        const { citizen } = ctx;
+        const current = read();
+        const existing = current.admissions[citizen]?.[school.id];
+        if (!existing || !['exam_pending', 'waitlisted'].includes(existing.status)) {
+          return { ok: false, message: 'Submit an application first before taking the entrance assessment.' };
+        }
+        const questions = ENTRANCE_EXAMS[school.id] || [];
+        if (questions.length === 0) {
+          return { ok: false, message: `${school.name} does not require an entrance exam.` };
+        }
+        if (!Array.isArray(command.answers) || command.answers.length !== questions.length) {
+          return { ok: false, message: `Answer all ${questions.length} assessment questions.` };
+        }
+
+        const correctCount = questions.filter((q, idx) => q.correctIndex === command.answers[idx]).length;
+        const score = Math.round((correctCount / questions.length) * 100);
+        const passed = score >= 67;
+        const attempts = (existing.examAttempts || 0) + 1;
+
+        const updated: InstitutionalAdmission = {
+          ...existing,
+          status: passed ? 'offer_extended' : 'waitlisted',
+          examScore: score,
+          examPassed: passed,
+          examAttempts: attempts,
+          offerIssuedAt: passed ? now : existing.offerIssuedAt,
+          reviewNote: passed
+            ? `Passed entrance assessment (${correctCount}/${questions.length}, ${score}%). Formal offer issued.`
+            : `Conditional waitlist (${correctCount}/${questions.length}, ${score}%). Review the feedback and retake anytime.`,
+        };
+
+        write(a => ({
+          ...a,
+          admissions: {
+            ...a.admissions,
+            [citizen]: { ...(a.admissions[citizen] || {}), [school.id]: updated },
+          },
+        }));
+
+        if (passed) {
+          const college = CANONICAL_COLLEGES[school.id].find(c => c.id === updated.collegeId);
+          void deliverAcademicMail({
+            id: `ACAD-OFFER-${school.id}-${citizen}`,
+            sender: `${school.name} Admissions Office`,
+            senderAddress: school.admissionsEmail,
+            faction: school.name,
+            subject: `Formal Offer of Admission — ${school.name} (${current.activeTerm})`,
+            seal: `${school.sealText}-ADMISSIONS-SEAL`,
+            body: `Dear Scholar,\n\nCongratulations on passing the ${school.name} entrance assessment (${score}%)!\n\n• College & School: ${college?.name || school.name} — ${updated.schoolName || 'Core Track'}\n• Provisional Student ID: ${updated.studentId}\n\nVisit https://${school.domain}/admissions to choose your tuition/scholarship plan and campus residence, then accept your offer to matriculate.\n\n"${school.motto}"\n\n— Office of Admissions, ${school.name}`,
+          });
+          return {
+            ok: true,
+            message: `Passed entrance assessment (${score}%)! Your formal Offer of Admission has been delivered to AureMail. Complete matriculation below.`,
+          };
+        }
+
+        return {
+          ok: false,
+          message: `Score: ${score}% (${correctCount}/${questions.length}). Placed on conditional waitlist — review the guidance and retake the assessment.`,
+        };
+      }
+
+      // ── Accept Offer & Matriculate (Tuition + Housing + Living World Sync) ──
+      if (command.type === 'accept-offer') {
+        const school = INSTITUTIONS.find(s => s.id === command.institution);
+        if (!school) return { ok: false, message: 'Institution not found.' };
+        const ctx = await resolveCitizenContext({}, false);
+        if (ctx.ok === false) return ctx;
+        const { citizen } = ctx;
+        const current = read();
+        const existing = current.admissions[citizen]?.[school.id];
+        if (!existing || existing.status !== 'offer_extended') {
+          return { ok: false, message: `No active Offer of Admission found for ${school.name}.` };
+        }
+
+        const tuition = TUITION_OPTIONS[school.id].find(t => t.id === command.tuitionOptionId) || TUITION_OPTIONS[school.id][0];
+        const housing = HOUSING_OPTIONS[school.id].find(h => h.id === command.housingOptionId) || HOUSING_OPTIONS[school.id][0];
+        const existingPrimary = getPrimaryInstitution(current, citizen);
+        const role: 'primary' | 'visiting' =
+          command.enrollmentRole === 'primary' && !existingPrimary
+            ? 'primary'
+            : command.enrollmentRole === 'visiting' || (existingPrimary && existingPrimary !== school.id)
+              ? 'visiting'
+              : existing.enrollmentRole || 'primary';
+
+        const matriculated: InstitutionalAdmission = {
+          ...existing,
+          status: 'admitted',
+          enrollmentRole: role,
+          tuitionOptionId: tuition.id,
+          housingOptionId: housing.id,
+          admittedAt: now,
+        };
+
+        write(a => ({
+          ...a,
+          admissions: {
+            ...a.admissions,
+            [citizen]: { ...(a.admissions[citizen] || {}), [school.id]: matriculated },
+          },
+        }));
+
+        // Unlock institution Comms channel + award matriculation XP
+        set(s => ({
+          gameplay: {
+            ...s.gameplay,
+            player: {
+              ...s.gameplay.player,
+              organizationMemberships: {
+                ...(s.gameplay.player.organizationMemberships || {}),
+                [school.organizationId]: {
+                  status: 'active',
+                  issuedAt: now,
+                  issuedBy: `${school.name} Registrar`,
+                  via: 'invitation',
+                },
+              },
+            },
+          },
+        }));
+        get().addXP(35);
+
+        const college = CANONICAL_COLLEGES[school.id].find(c => c.id === matriculated.collegeId);
+        void deliverAcademicMail({
+          id: `ACAD-MATRIC-${school.id}-${citizen}`,
+          sender: `${school.name} Office of the Registrar`,
+          senderAddress: school.registrarEmail,
+          faction: school.name,
+          subject: `Official Matriculation Confirmation — ${school.name} (${current.activeTerm})`,
+          seal: `${school.sealText}-REGISTRAR-SEAL`,
+          body: `Dear Scholar,\n\nWelcome to ${school.name}! Your offer acceptance has been recorded and you are officially matriculated for ${current.activeTerm}.\n\n• Official Student ID: ${matriculated.studentId}\n• Enrollment Status: ${role === 'primary' ? 'Primary Home Institution' : 'Visiting / Cross-Enrolled Scholar'}\n• College & School: ${college?.name || school.name} — ${matriculated.schoolName || 'General Studies'}\n• Tuition & Aid Plan: ${tuition.label} (${tuition.netCostCredits} ₡)\n• Housing Assignment: ${housing.label} (${housing.district})\n• Campus Channel Unlocked: #${school.commsChannelId}\n\nNext steps:\n1. Visit https://${school.domain}/courses to build your term schedule (up to ${MAX_CREDITS_PER_TERM} credits/term).\n2. Open AureLearn (Student LMS) to begin modules and labs.\n3. Inspect your Student ID, housing, and transcript anytime in CAMPUS.\n\n— Office of the Registrar, ${school.name}`,
+        });
+
+        void syncEnrollmentToLivingWorld({
+          characterId: citizen,
+          institutionId: school.id,
+          status: 'admitted',
+          studentId: matriculated.studentId,
+          collegeId: matriculated.collegeId,
+          schoolName: matriculated.schoolName,
+          pathwayId: matriculated.pathwayId,
+          enrollmentRole: role,
+          housingOptionId: housing.id,
+          tuitionOptionId: tuition.id,
+        });
+
+        return {
+          ok: true,
+          message: `Matriculated at ${school.name} (${role === 'primary' ? 'Primary' : 'Visiting'})! Student ID ${matriculated.studentId} active, #${school.commsChannelId} unlocked, and confirmation delivered to AureMail.`,
+        };
+      }
+
+      // ── Decline Offer ───────────────────────────────────────────────────────
+      if (command.type === 'decline-offer') {
+        const school = INSTITUTIONS.find(s => s.id === command.institution);
+        if (!school) return { ok: false, message: 'Institution not found.' };
+        const ctx = await resolveCitizenContext({}, false);
+        if (ctx.ok === false) return ctx;
+        const { citizen } = ctx;
+        const current = read();
+        const existing = current.admissions[citizen]?.[school.id];
+        if (!existing) return { ok: false, message: 'No application found to decline.' };
+        write(a => ({
+          ...a,
+          admissions: {
+            ...a.admissions,
+            [citizen]: {
+              ...(a.admissions[citizen] || {}),
+              [school.id]: { ...existing, status: 'declined', reviewNote: 'Offer declined by applicant.' },
+            },
+          },
+        }));
+        return { ok: true, message: `Declined offer from ${school.name}. You may reapply anytime.` };
+      }
+
+      // ── Administrator / Registrar Application Review Decision ───────────────
+      if (command.type === 'registrar-decision') {
+        const school = INSTITUTIONS.find(s => s.id === command.institution);
+        if (!school) return { ok: false, message: 'Institution not found.' };
+        if (!canManageAcademics(get())) {
+          return { ok: false, message: 'Registrar or administrator authority is required.' };
+        }
+        if (!command.reason?.trim()) {
+          return { ok: false, message: 'Provide a review note for the admissions decision.' };
+        }
+        const current = read();
+        const existing = current.admissions[command.citizen]?.[school.id] || {
+          institution: school.id,
+          status: 'under_review' as AdmissionStatus,
+          studentId: makeStudentId(school.id, command.citizen),
+          appliedAt: now,
+        };
+        const updated: InstitutionalAdmission = {
+          ...existing,
+          status: command.decision,
+          reviewNote: command.reason.trim(),
+          offerIssuedAt: command.decision === 'offer_extended' ? now : existing.offerIssuedAt,
+          admittedAt: command.decision === 'admitted' ? now : existing.admittedAt,
+        };
+        write(a => ({
+          ...a,
+          admissions: {
+            ...a.admissions,
+            [command.citizen]: { ...(a.admissions[command.citizen] || {}), [school.id]: updated },
+          },
+        }));
+        return { ok: true, message: `Updated ${command.citizen} at ${school.name} to '${command.decision}'.` };
       }
 
       // ── Declare Degree Program ─────────────────────────────────────────────
@@ -329,11 +670,18 @@ export function createAcademicActions(set: Setter, get: () => OSStoreState): Aca
 
       if (command.type === 'enroll') {
         if (!managing && !isAdmittedToInstitution(currentState, citizen, course.institution)) {
-          return { ok: false, message: `Apply for admission at ${school.name} (${school.domain}/admissions) before enrolling.` };
+          return { ok: false, message: `Complete admissions & matriculation at ${school.name} (${school.domain}/admissions) before enrolling.` };
         }
         if (before?.status === 'active') return { ok: false, message: 'Already enrolled in this course.' };
         if (course.prerequisite && !records[course.prerequisite]?.completedAt) {
           return { ok: false, message: 'Pass the introductory course first.' };
+        }
+        const currentCredits = activeTermCredits(records, currentState.activeTerm);
+        if (!managing && currentCredits + course.credits > MAX_CREDITS_PER_TERM) {
+          return {
+            ok: false,
+            message: `Term credit cap reached (${currentCredits}/${MAX_CREDITS_PER_TERM} credits active). Drop or complete a course before adding ${course.code}.`,
+          };
         }
         next.status = 'active';
         next.term = next.term || currentState.activeTerm;

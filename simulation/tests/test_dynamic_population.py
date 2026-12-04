@@ -93,7 +93,7 @@ class TestDynamicPopulationSystem(unittest.TestCase):
             if has_gen:
                 self.assertEqual(conn.execute("SELECT COUNT(*) FROM GeneratedCitizens").fetchone()[0], 0)
 
-        # Commit batch to isolated DB + Mesa + WORKNET + NetworkX
+        # Commit batch to isolated DB + PopulationModel + WORKNET + NetworkX
         committed = model.commit_population_batch(
             preview["records"],
             batch_id=preview["batchId"],

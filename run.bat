@@ -1,16 +1,17 @@
 @echo off
 title MiraverseOSx Launcher
 echo ========================================================
-echo   Starting MiraverseOSx + Living World + Observatory
+echo   Starting MiraverseOSx + Native .NET Living World
 echo ========================================================
 echo.
 
 cd /d "%~dp0"
 
-echo The backend will be built before all services start.
+echo The backend will be built before services start.
 echo Open http://localhost:3000 when Vite reports that it is ready.
-echo Observatory: http://localhost:8768
-echo Living World API: http://127.0.0.1:5010
+echo Integrated World Observatory: http://localhost:5000/observatory.html
+echo Native Living World API: http://localhost:5000/api/livingworld/health
+echo (No Solara or Python runtime required for normal gameplay.)
 echo Press Ctrl+C here to stop all services started by this launcher.
 echo.
 

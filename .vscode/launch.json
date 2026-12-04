@@ -3,10 +3,19 @@
   "version": "0.2.0",
   "configurations": [
     {
-      "name": "Run: MiraverseOSx + Living World + Observatory",
+      "name": "Run: MiraverseOSx + Native Living World",
       "type": "chrome",
       "request": "launch",
       "url": "http://localhost:3000",
+      "preLaunchTask": "Start MiraverseOSx (All Services)",
+      "webRoot": "${workspaceFolder}/frontend",
+      "runtimeArgs": ["--disable-extensions"]
+    },
+    {
+      "name": "Open: Integrated World Observatory",
+      "type": "chrome",
+      "request": "launch",
+      "url": "http://localhost:5000/observatory.html",
       "preLaunchTask": "Start MiraverseOSx (All Services)",
       "webRoot": "${workspaceFolder}/frontend",
       "runtimeArgs": ["--disable-extensions"]

@@ -6,17 +6,20 @@ using System.Threading.Tasks;
 
 namespace MiraverseOSx;
 
-// Forwards Living World Engine requests to the Python simulation service.
+// Serves Living World Engine requests natively in C#/.NET via an optional handler,
+// or forwards to the optional Python simulation service when configured.
 internal sealed class LivingWorldApi
 {
     private const string Prefix = "api/livingworld/";
     private readonly string baseUrl;
     private readonly HttpClient client;
+    private readonly Func<HttpListenerContext, string, Task<bool>>? nativeHandler;
 
-    public LivingWorldApi(int port = 5010)
+    public LivingWorldApi(int port = 5010, Func<HttpListenerContext, string, Task<bool>>? nativeHandler = null)
     {
         baseUrl = $"http://127.0.0.1:{port}";
         client = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
+        this.nativeHandler = nativeHandler;
     }
 
     public async Task<bool> Handle(HttpListenerContext context, string path)
@@ -35,6 +38,19 @@ internal sealed class LivingWorldApi
         if (request.HttpMethod == "OPTIONS") { response.StatusCode = 204; response.Close(); return true; }
 
         var relative = path.Length > Prefix.Length ? path[Prefix.Length..] : "";
+        if (nativeHandler is not null)
+        {
+            if (await nativeHandler(context, relative)) return true;
+            if (Environment.GetEnvironmentVariable("MIRAVERSE_USE_PYTHON_LIVINGWORLD") != "1")
+            {
+                await WorldSaveApi.Reply(response, 501, new
+                {
+                    error = $"Route '/api/livingworld/{relative}' requires optional Python utilities (set MIRAVERSE_USE_PYTHON_LIVINGWORLD=1 to enable fallback).",
+                    engine = "dotnet-native"
+                });
+                return true;
+            }
+        }
         var target = baseUrl + "/api/livingworld/" + relative + request.Url?.Query;
         try
         {

@@ -8,6 +8,7 @@ import {
   INSTITUTIONS,
   academicCitizenId,
   academicStanding,
+  activeTermCredits,
   calculateGpa,
   coursePassed,
   degreeProgress,
@@ -17,9 +18,11 @@ import {
   type AcademicInstitution,
   type AcademicState,
 } from '../../../gameplay/Academics';
+import { getCourseTimeSlot, MAX_CREDITS_PER_TERM } from '../../../gameplay/EnrollmentCatalog';
 import type { AcademicCommand } from '../../../store/academicActions';
 import { useOSStore } from '../../../store/useOSStore';
 import { eduUrl, type EduLocation } from './eduRouter';
+import EduAdmissionsFlow from './EduAdmissionsFlow';
 import InstitutionScene from './InstitutionScene';
 
 export interface EduSectionProps {
@@ -85,8 +88,6 @@ export function useEduContext(school: AcademicInstitution) {
 
 export function EduSectionContent({ school, location, navigateTab }: EduSectionProps) {
   const ctx = useEduContext(school);
-  const [selectedProgram, setSelectedProgram] = useState(school.degrees[0]?.id || '');
-  const [statement, setStatement] = useState('');
   const [deptFilter, setDeptFilter] = useState('all');
 
   const go = (section: EduLocation['section'], detailId?: string) =>
@@ -122,130 +123,18 @@ export function EduSectionContent({ school, location, navigateTab }: EduSectionP
         {statusBanners}
         <header className="edu-page-header">
           <span className="edu-eyebrow">Office of Admissions · {ctx.academics?.activeTerm || 'Autumn 1000'}</span>
-          <h2>Admissions & Enrollment</h2>
+          <h2>Admissions &amp; Matriculation</h2>
           <p>{school.admissionsNote}</p>
         </header>
 
-        {ctx.admitted && ctx.admission ? (
-          <div className="edu-admitted-card">
-            <div className="edu-admitted-badge">
-              <CheckCircle2 size={18} />
-              <span>Admitted Scholar · Active Standing</span>
-            </div>
-            <div className="edu-id-grid">
-              <div>
-                <span className="edu-meta-label">Institution</span>
-                <strong>{school.name}</strong>
-              </div>
-              <div>
-                <span className="edu-meta-label">Official Student ID</span>
-                <strong className="edu-mono">{ctx.admission.studentId}</strong>
-              </div>
-              <div>
-                <span className="edu-meta-label">Declared Program</span>
-                <strong>
-                  {school.degrees.find(d => d.id === ctx.admission?.declaredProgramId)?.title || school.degrees[0]?.title}
-                </strong>
-              </div>
-              <div>
-                <span className="edu-meta-label">Campus Channel</span>
-                <strong className="edu-mono">#{school.commsChannelId}</strong>
-              </div>
-            </div>
-
-            <div className="edu-program-switcher">
-              <label>
-                <span>Update Declared Degree / Certificate Program</span>
-                <select
-                  value={ctx.admission.declaredProgramId || school.degrees[0]?.id}
-                  disabled={ctx.busy}
-                  onChange={e => void ctx.run({ type: 'declare-program', institution: school.id, programId: e.target.value })}
-                >
-                  {school.degrees.map(deg => (
-                    <option key={deg.id} value={deg.id}>
-                      {deg.title} ({deg.requiredCredits} credits)
-                    </option>
-                  ))}
-                </select>
-              </label>
-            </div>
-
-            <div className="edu-btn-row">
-              <button className="edu-btn-primary" onClick={() => go('courses')}>
-                Browse & Register for Courses <ArrowRight size={14} />
-              </button>
-              <button className="edu-btn-secondary" onClick={() => openLms()}>
-                Open AureLearn LMS <ArrowUpRight size={14} />
-              </button>
-              <button className="edu-btn-secondary" onClick={openMail}>
-                <Mail size={14} /> View Acceptance Letter
-              </button>
-              <button className="edu-btn-secondary" onClick={openComms}>
-                <MessageSquare size={14} /> Open #{school.commsChannelId}
-              </button>
-            </div>
-          </div>
-        ) : (
-          <div className="edu-two-col">
-            <form
-              className="edu-card edu-form"
-              onSubmit={e => {
-                e.preventDefault();
-                void ctx.run({
-                  type: 'apply',
-                  institution: school.id,
-                  programId: selectedProgram,
-                  statement,
-                });
-              }}
-            >
-              <span className="edu-eyebrow">Application Form</span>
-              <h3>Apply to {school.name}</h3>
-              <p>Applications are verified against your linked MAID identity. Dual enrollment across Meridion institutions is welcome.</p>
-
-              <label>
-                <span>Intended Academic Program</span>
-                <select value={selectedProgram} onChange={e => setSelectedProgram(e.target.value)}>
-                  {school.degrees.map(deg => (
-                    <option key={deg.id} value={deg.id}>
-                      {deg.title} ({deg.requiredCredits} credits · {deg.level})
-                    </option>
-                  ))}
-                </select>
-              </label>
-
-              <label>
-                <span>Brief Statement of Academic Purpose (optional)</span>
-                <textarea
-                  rows={4}
-                  value={statement}
-                  onChange={e => setStatement(e.target.value)}
-                  placeholder={`Tell ${school.name} Admissions what you hope to study or contribute...`}
-                />
-              </label>
-
-              <button
-                type="submit"
-                className="edu-btn-primary"
-                disabled={ctx.busy || !ctx.state.isLoggedIn || !ctx.self}
-              >
-                {ctx.busy ? 'Submitting Application…' : `Submit Application to ${school.name}`}
-              </button>
-            </form>
-
-            <aside className="edu-card">
-              <span className="edu-eyebrow">What Admission Unlocks</span>
-              <h3>Your Scholar Credentials</h3>
-              <ul className="edu-checklist">
-                <li>Official {school.name} Student ID recorded in CAMPUS</li>
-                <li>Signed Offer of Admission delivered to your AureMail inbox</li>
-                <li>Direct course registration across all {ctx.schoolCourses.length} courses</li>
-                <li>Access to <span className="edu-mono">#{school.commsChannelId}</span> in Comms</li>
-                <li>Membership in campus societies & practical lab benches</li>
-              </ul>
-            </aside>
-          </div>
-        )}
+        <EduAdmissionsFlow
+          school={school}
+          ctx={ctx}
+          go={go}
+          openLms={openLms}
+          openMail={openMail}
+          openComms={openComms}
+        />
       </div>
     );
   }
@@ -455,6 +344,37 @@ export function EduSectionContent({ school, location, navigateTab }: EduSectionP
               : `Browse all ${ctx.schoolCourses.length} courses offered at ${school.name}. Apply via Admissions to register.`}
           </p>
         </header>
+
+        <div className="edu-card" style={{ marginBottom: 16 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10, alignItems: 'center' }}>
+            <div>
+              <span className="edu-eyebrow">Term Schedule &amp; Add/Drop Cart · {ctx.academics?.activeTerm || 'Autumn 1000'}</span>
+              <strong style={{ display: 'block', marginTop: 2 }}>
+                Active Term Load: {activeTermCredits(ctx.records, ctx.academics?.activeTerm)} / {MAX_CREDITS_PER_TERM} Credits
+              </strong>
+            </div>
+            {ctx.enrolledCourses.length > 0 && (
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                {ctx.enrolledCourses.map((ec, idx) => {
+                  const slot = getCourseTimeSlot(ec.id, idx);
+                  return (
+                    <span
+                      key={ec.id}
+                      style={{
+                        fontSize: 11.5,
+                        padding: '4px 9px',
+                        borderRadius: 6,
+                        border: '1px solid rgba(128,128,128,0.35)',
+                      }}
+                    >
+                      <strong>{ec.code}</strong> · {slot.days.join('/')} {slot.startHour}:00–{slot.endHour}:00 ({slot.room})
+                    </span>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </div>
 
         <div className="edu-filter-bar" role="group" aria-label="Filter courses by department">
           <button aria-pressed={deptFilter === 'all'} onClick={() => setDeptFilter('all')}>

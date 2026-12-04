@@ -2,7 +2,7 @@
 
 Extends the authoritative miraverse.db schema (preserving all canonical Characters
 and sharing MaidRegistry / MaidSequences / MaidRetiredSerials) and integrates directly
-with Mesa's PopulationModel using Faker, NumPy, NetworkX, and Pydantic.
+with PopulationModel using Faker, NumPy, NetworkX, and Pydantic.
 """
 from __future__ import annotations
 

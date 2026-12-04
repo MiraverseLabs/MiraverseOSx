@@ -9,7 +9,7 @@ from contextlib import closing
 from datetime import datetime, timezone
 from pathlib import Path
 
-import mesa
+from engine import Agent, Metrics, World
 
 from living_world import (
     DEFAULT_CALENDAR_CONFIG,
@@ -120,7 +120,7 @@ def load_characters():
     return characters
 
 
-class Citizen(mesa.Agent):
+class Citizen(Agent):
 
     def __init__(self, model, character, staged_override=None):
 
@@ -555,7 +555,7 @@ class Citizen(mesa.Agent):
                 setattr(self, field, value)
 
 
-class PopulationModel(mesa.Model):
+class PopulationModel(World):
 
     def __init__(
         self,
@@ -577,14 +577,6 @@ class PopulationModel(mesa.Model):
             calendar_config = saved_run["calendar"]
 
         super().__init__(seed=seed)
-        mesa_step = self.step
-        def paced_step():
-            # Reject before entering Mesa's scheduled event generator: exceptions
-            # inside its event callback would cancel future scheduled steps.
-            if self._extensions.get('realtime') and not getattr(self, '_realtime_catchup', False):
-                raise ValueError('The live world follows real time; manual stepping is available in experiments.')
-            mesa_step()
-        self.step = paced_step
         self._revision = saved_run["revision"] if saved_run else 0
         self._defer_persistence = False
         self._extensions = copy.deepcopy(saved_state or {})
@@ -643,7 +635,7 @@ class PopulationModel(mesa.Model):
         self._restore_service_state()
         self._rebuild_world_graph()
 
-        self.datacollector = mesa.DataCollector(
+        self.metrics = Metrics(
             model_reporters={
                 "Population": lambda m: sum(
                     1 for a in m.agents if a.eligible_for_living_sim
@@ -664,6 +656,7 @@ class PopulationModel(mesa.Model):
                 ),
             }
         )
+        self.datacollector = self.metrics
         if saved_state:
             random_state = saved_state.get("random_state")
             if random_state is not None:
@@ -1527,6 +1520,8 @@ class PopulationModel(mesa.Model):
         )
 
     def step(self):
+        if self._extensions.get("realtime") and not getattr(self, "_realtime_catchup", False):
+            raise ValueError("The live world follows real time; manual stepping is available in experiments.")
         if self.run_id and not self._defer_persistence:
             record = next((r for r in self.store.list_runs() if r["RunId"] == self.run_id), None)
             if record is None or record["Revision"] != self._revision:
@@ -1535,8 +1530,9 @@ class PopulationModel(mesa.Model):
         if self._last_audit_snapshot is None:
             self._last_audit_snapshot = reliability.WorldStateAuditor.snapshot_summary(self)
         previous_year = self.current_world_date()["year"]
-        self.agents.shuffle_do("step")
-        self.datacollector.collect(self)
+        self.steps += 1
+        self.step_agents_shuffled()
+        self.metrics.collect(self)
         previous_day = self.world_clock.day_index
         self.world_clock.advance()
         day_rolled = self.world_clock.day_index != previous_day

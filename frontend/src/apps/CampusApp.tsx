@@ -139,14 +139,19 @@ export default function CampusApp() {
                           {admitted && admission ? (
                             <>
                               <p>
-                                <ShieldCheck size={13} style={{ verticalAlign: 'middle' }} /> <strong>Admitted</strong> · ID:{' '}
+                                <ShieldCheck size={13} style={{ verticalAlign: 'middle' }} />{' '}
+                                <strong>{admission.enrollmentRole === 'visiting' ? 'Visiting Scholar' : 'Primary Institution'}</strong> · ID:{' '}
                                 <code>{admission.studentId}</code>
                               </p>
                               <p>Program: {program?.title || school.degrees[0]?.title}</p>
                               <p>School GPA: {gpa !== null ? gpa.toFixed(2) : '—'}</p>
                             </>
+                          ) : admission ? (
+                            <p>
+                              Application status: <strong>{admission.status.replace('_', ' ')}</strong> · Visit {school.domain}/admissions to continue.
+                            </p>
                           ) : (
-                            <p>Prospective student. Visit {school.domain}/admissions to apply for free.</p>
+                            <p>Prospective student. Visit {school.domain}/admissions to apply.</p>
                           )}
                           <div className="academic-actions" style={{ marginTop: 10 }}>
                             <button
@@ -337,6 +342,85 @@ function RegistrarDesk() {
         Save audited correction
       </button>
       {message && <p role="status">{message}</p>}
+      <h3>Admissions Review Queue</h3>
+      {(() => {
+        const allAdmissions = (state.gameplay.academics as AcademicState | undefined)?.admissions || {};
+        const entries = Object.entries(allAdmissions).flatMap(([cid, bySchool]) =>
+          Object.values(bySchool || {})
+            .filter(Boolean)
+            .map(rec => ({ cid, rec: rec! })),
+        );
+        if (!entries.length) return <p>No active applications in the queue yet.</p>;
+        return (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 16 }}>
+            {entries.map(({ cid, rec }) => {
+              const instName = INSTITUTIONS.find(i => i.id === rec.institution)?.name || rec.institution;
+              return (
+                <div
+                  key={`${cid}:${rec.institution}`}
+                  style={{ padding: 10, borderRadius: 8, border: '1px solid #d5dae8', background: '#fff' }}
+                >
+                  <strong>{cid}</strong> · {instName} · <code>{rec.status}</code>
+                  {rec.examScore !== null && rec.examScore !== undefined && ` · Exam: ${rec.examScore}%`}
+                  <div className="academic-actions" style={{ marginTop: 6 }}>
+                    <button
+                      disabled={busy}
+                      onClick={async () => {
+                        setBusy(true);
+                        const res = await state.academicAction({
+                          type: 'registrar-decision',
+                          institution: rec.institution,
+                          citizen: cid,
+                          decision: 'offer_extended',
+                          reason: reason.trim() || 'Approved by Registrar Desk',
+                        });
+                        setMessage(res.message);
+                        setBusy(false);
+                      }}
+                    >
+                      Extend Offer
+                    </button>
+                    <button
+                      disabled={busy}
+                      onClick={async () => {
+                        setBusy(true);
+                        const res = await state.academicAction({
+                          type: 'registrar-decision',
+                          institution: rec.institution,
+                          citizen: cid,
+                          decision: 'waitlisted',
+                          reason: reason.trim() || 'Placed on waitlist by Registrar Desk',
+                        });
+                        setMessage(res.message);
+                        setBusy(false);
+                      }}
+                    >
+                      Waitlist
+                    </button>
+                    <button
+                      disabled={busy}
+                      onClick={async () => {
+                        setBusy(true);
+                        const res = await state.academicAction({
+                          type: 'registrar-decision',
+                          institution: rec.institution,
+                          citizen: cid,
+                          decision: 'declined',
+                          reason: reason.trim() || 'Declined by Registrar Desk',
+                        });
+                        setMessage(res.message);
+                        setBusy(false);
+                      }}
+                    >
+                      Decline
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        );
+      })()}
       {citizen && <AcademicTranscript citizen={citizen} />}
       <h3>Change history</h3>
       {audit.length ? (

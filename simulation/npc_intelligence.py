@@ -1,7 +1,7 @@
 """Hybrid NPC intelligence core for MiraverseOSx Living World.
 
 Integrates NetworkX, py-trees, NumPy, Faker, and Scikit-learn directly into
-Mesa's PopulationModel without creating a competing simulation engine.
+PopulationModel without creating a competing simulation engine.
 """
 from __future__ import annotations
 

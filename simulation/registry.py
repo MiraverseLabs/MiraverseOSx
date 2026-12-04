@@ -5,7 +5,7 @@ import json
 from typing import Callable
 
 import solara
-from mesa.visualization.utils import update_counter
+from observatory_ui import update_counter
 
 from integrity import analyze_citizen_integrity, is_missing
 from profiles_normalizer import CHARACTER_CLASSIFICATIONS

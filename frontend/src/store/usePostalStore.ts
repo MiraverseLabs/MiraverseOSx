@@ -20,10 +20,14 @@ export interface IncomingDeliveryInput {
   carrier?: PostalShipment['carrier'];
   senderName: string;
   senderAddress: string;
+  recipientName?: string;
+  recipientAddress?: string;
   title: string;
   description: string;
   sealLabel?: string;
   paperBody?: string;
+  collectionKind?: 'citizen_welcome' | 'oryn_financial';
+  manifest?: string[];
   rewards?: PostalReward;
   status?: ParcelStatus;
 }
@@ -40,8 +44,11 @@ export interface SendOutboundInput {
 interface PostalStoreState {
   shipments: PostalShipment[];
   collectedItems: string[];
+  residentialAddress: string | null;
+  debitCardActivated: boolean;
   focusedTrackingNumber?: string;
   focusTracking: (trackingNumber?: string) => void;
+  assignResidentialAddress: (address: string, recipientName?: string) => number;
   unboxShipment: (id: string) => { ok: boolean; message: string };
   advanceShipment: (id: string) => { ok: boolean; message: string };
   enqueueIncomingDelivery: (input: IncomingDeliveryInput) => PostalShipment;
@@ -81,9 +88,51 @@ export const usePostalStore = create<PostalStoreState>()(
     (set, get) => ({
       shipments: buildInitialShipments(),
       collectedItems: [],
+      residentialAddress: null,
+      debitCardActivated: false,
       focusedTrackingNumber: undefined,
 
       focusTracking: trackingNumber => set({ focusedTrackingNumber: trackingNumber }),
+
+      assignResidentialAddress: (address, recipientName) => {
+        const cleaned = address.trim();
+        if (!cleaned) return 0;
+        const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        let released = 0;
+        const releasedShipments: PostalShipment[] = [];
+        set(s => ({
+          residentialAddress: cleaned,
+          shipments: s.shipments.map(item => {
+            if (item.status !== 'pending_address') return item;
+            released++;
+            const updated: PostalShipment = {
+              ...item,
+              recipientName: recipientName || item.recipientName,
+              recipientAddress: cleaned,
+              status: 'label_created',
+              events: [
+                ...item.events,
+                {
+                  at: `Today · ${now}`,
+                  location: 'Meridion Post Address Verification Desk',
+                  status: 'label_created',
+                  note: `Residential address verified (${cleaned}). Package prepared and authorized for dispatch.`,
+                },
+              ],
+            };
+            releasedShipments.push(updated);
+            return updated;
+          }),
+        }));
+        for (const ship of releasedShipments) {
+          void notifyAureMailDelivery(
+            ship,
+            'Shipment Dispatched',
+            `Your residential address (${cleaned}) has been verified and "${ship.title}" is now dispatched for delivery.`,
+          );
+        }
+        return released;
+      },
 
       unboxShipment: id => {
         const target = get().shipments.find(s => s.id === id);
@@ -96,10 +145,12 @@ export const usePostalStore = create<PostalStoreState>()(
         const reward = target.rewards;
         const shouldReward = Boolean(reward && !target.rewardClaimed);
 
+        const isOrynCardPkg = target.collectionKind === 'oryn_financial';
         set(s => ({
           shipments: s.shipments.map(item =>
             item.id === id ? { ...item, opened: true, openedAt: now, rewardClaimed: true } : item,
           ),
+          debitCardActivated: isOrynCardPkg ? true : s.debitCardActivated,
           collectedItems:
             reward?.itemName && !s.collectedItems.includes(reward.itemName)
               ? [reward.itemName, ...s.collectedItems]
@@ -112,6 +163,7 @@ export const usePostalStore = create<PostalStoreState>()(
 
         const parts: string[] = [];
         if (reward?.itemName) parts.push(`Collected "${reward.itemName}"`);
+        if (isOrynCardPkg) parts.push('ORYN Physical Debit Card Activated');
         if (reward?.credits) parts.push(`+${reward.credits} ₡`);
         if (reward?.xp) parts.push(`+${reward.xp} XP`);
         return {
@@ -123,6 +175,9 @@ export const usePostalStore = create<PostalStoreState>()(
       advanceShipment: id => {
         const target = get().shipments.find(s => s.id === id);
         if (!target) return { ok: false, message: 'Shipment not found.' };
+        if (target.status === 'pending_address') {
+          return { ok: false, message: 'Held pending residential address. Acquire housing first to authorize delivery.' };
+        }
         if (target.status === 'delivered') return { ok: false, message: 'Already delivered.' };
         const next = nextParcelStatus(target.status);
         const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
@@ -168,7 +223,11 @@ export const usePostalStore = create<PostalStoreState>()(
         const carrier = input.carrier || (input.kind === 'official_seal' ? 'Royal Courier' : input.kind === 'parcel' ? 'CargoTrack Express' : 'Meridion Post');
         const prefix = carrier === 'Royal Courier' ? 'RC' : carrier === 'CargoTrack Express' ? 'CT' : 'MP';
         const trackingNumber = generateTrackingNumber(prefix);
-        const status = input.status || 'delivered';
+        const destAddress = input.recipientAddress || get().residentialAddress || '';
+        const status: ParcelStatus =
+          input.status === 'pending_address' || (!destAddress && !input.status)
+            ? 'pending_address'
+            : input.status || 'delivered';
         const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
         const shipment: PostalShipment = {
           id,
@@ -178,32 +237,50 @@ export const usePostalStore = create<PostalStoreState>()(
           carrier,
           senderName: input.senderName,
           senderAddress: input.senderAddress,
-          recipientName: 'Resident · Suite 4B',
-          recipientAddress: FORMATTED_PLAYER_ADDRESS,
+          recipientName: input.recipientName || 'Registered Citizen',
+          recipientAddress: destAddress || 'Unassigned — Pending Housing Acquisition',
           title: input.title,
           description: input.description,
           sealLabel: input.sealLabel,
           paperBody: input.paperBody,
+          collectionKind: input.collectionKind,
+          manifest: input.manifest,
           status,
           opened: false,
           rewards: input.rewards,
           createdAt: `Today · ${now}`,
-          events: [
-            { at: `Today · ${now}`, location: input.senderAddress, status: 'label_created', note: `Dispatched by ${input.senderName}.` },
-            { at: `Today · ${now}`, location: 'Aureline Central Sorting Hub (OR-4000)', status: 'in_transit', note: 'Cleared regional postal routing.' },
-            ...(status === 'delivered'
-              ? [{ at: `Today · ${now}`, location: 'Vector House · Parcel Locker #4B', status: 'delivered' as const, note: 'Placed in Suite 4B locker. Ready to unbox.' }]
-              : [{ at: `Today · ${now}`, location: 'Sector 4 Local Carrier', status: 'out_for_delivery' as const, note: 'Out for delivery to Suite 4B.' }]),
-          ],
+          events:
+            status === 'pending_address'
+              ? [
+                  {
+                    at: `Today · ${now}`,
+                    location: input.senderAddress,
+                    status: 'pending_address',
+                    note: `Authorized by ${input.senderName}. Held safely until a residential address is assigned.`,
+                  },
+                ]
+              : [
+                  { at: `Today · ${now}`, location: input.senderAddress, status: 'label_created', note: `Dispatched by ${input.senderName}.` },
+                  ...(status === 'label_created'
+                    ? []
+                    : [
+                        { at: `Today · ${now}`, location: 'Aureline Central Sorting Hub (OR-4000)', status: 'in_transit' as const, note: 'Cleared regional postal routing.' },
+                        ...(status === 'delivered'
+                          ? [{ at: `Today · ${now}`, location: destAddress || FORMATTED_PLAYER_ADDRESS, status: 'delivered' as const, note: 'Delivered to registered residence. Ready to unbox.' }]
+                          : [{ at: `Today · ${now}`, location: 'Local District Courier', status: 'out_for_delivery' as const, note: `Out for delivery to ${destAddress || FORMATTED_PLAYER_ADDRESS}.` }]),
+                      ]),
+                ],
         };
         set(s => ({ shipments: [shipment, ...s.shipments] }));
-        void notifyAureMailDelivery(
-          shipment,
-          status === 'delivered' ? 'Package Delivered' : 'Shipment Dispatched',
-          status === 'delivered'
-            ? `"${shipment.title}" from ${shipment.senderName} has been delivered to your Suite 4B mailbox/parcel locker.`
-            : `"${shipment.title}" from ${shipment.senderName} is on its way to Suite 4B.`,
-        );
+        if (status !== 'pending_address') {
+          void notifyAureMailDelivery(
+            shipment,
+            status === 'delivered' ? 'Package Delivered' : 'Shipment Dispatched',
+            status === 'delivered'
+              ? `"${shipment.title}" from ${shipment.senderName} has been delivered to ${shipment.recipientAddress}.`
+              : `"${shipment.title}" from ${shipment.senderName} is on its way to ${shipment.recipientAddress}.`,
+          );
+        }
         return shipment;
       },
 

@@ -55,7 +55,7 @@ export default function CharacterProfileEditor() {
           <h3>{draft.displayName || 'Your character'}</h3>{draft.alias && <span className="character-alias">@{draft.alias.replace(/^@/, '')}</span>}{draft.pronouns && <small>{draft.pronouns}</small>}
           <p>{species?.name || 'Species not chosen'}{draft.ancestry && <><br />{draft.ancestry}</>}</p>
           <label className="character-upload"><Camera size={15} />{busy ? 'Preparing portrait…' : 'Choose portrait'}<input type="file" accept="image/png,image/jpeg,image/webp" disabled={busy} onChange={event => { void upload(event.target.files?.[0]); event.target.value = ''; }} /></label>
-          <small>PNG, JPEG or WebP · up to 2 MB</small>
+          <small>PNG, JPEG or WebP · up to 20 MB</small>
           {draft.portrait && <button type="button" className="character-text-button" onClick={() => { revision.current++; setBusy(false); edit('portrait', ''); }}>Remove portrait</button>}
           {draft.bio && <p className="character-preview-bio">{draft.bio}</p>}
           <p className="character-personal-note">Personal profile preview</p>

@@ -40,6 +40,7 @@ namespace MiraverseOSx
         private static WorldSaveApi? _worldApi;
         private static MediaAssetApi? _mediaApi;
         private static LivingWorldApi? _livingWorldApi;
+        private static MiraverseOSx.LivingWorld.NativeLivingWorldService? _nativeLivingWorld;
         private static MaiTtsProxyApi? _maiTtsApi;
         private static Process? _livingWorldProcess;
         private static ObservatoryApi? _observatoryApi;
@@ -77,13 +78,26 @@ namespace MiraverseOSx
             _worldApi = new WorldSaveApi(dataDirectory);
             _mediaApi = new MediaAssetApi(dataDirectory);
             var livingWorldPort = int.TryParse(Environment.GetEnvironmentVariable("MIRAVERSE_LIVINGWORLD_PORT"), out var configuredPort) ? configuredPort : 5010;
-            _livingWorldApi = new LivingWorldApi(livingWorldPort);
+            var usePythonLivingWorld = Environment.GetEnvironmentVariable("MIRAVERSE_USE_PYTHON_LIVINGWORLD") == "1";
+            if (!usePythonLivingWorld)
+            {
+                var sourceDb = DatabasePaths.ResolveSourceDatabase();
+                if (File.Exists(sourceDb))
+                {
+                    _nativeLivingWorld = new MiraverseOSx.LivingWorld.NativeLivingWorldService(sourceDb, startRealtimeWorker: true);
+                    Console.WriteLine("[LivingWorld] Running native C# / .NET Living World Engine (no Python/Solara required).");
+                }
+            }
+            _livingWorldApi = new LivingWorldApi(livingWorldPort, _nativeLivingWorld is not null ? _nativeLivingWorld.TryHandleAsync : null);
             var maiTtsPort = int.TryParse(Environment.GetEnvironmentVariable("MIRAVERSE_MAI_TTS_PORT"), out var configuredTtsPort) ? configuredTtsPort : 5015;
             _maiTtsApi = new MaiTtsProxyApi(Directory.GetCurrentDirectory(), maiTtsPort);
             _observatoryApi = new ObservatoryApi(dataDirectory);
             _canonicalDataApi = new CanonicalDataApi();
             _speciesRegistryApi = new SpeciesRegistryApi();
-            EnsureLivingWorldService(livingWorldPort);
+            if (usePythonLivingWorld)
+            {
+                EnsureLivingWorldService(livingWorldPort);
+            }
             var memoryRepo = new NpcMemoryRepository(dataDirectory);
             var costController = new AiCostController(memoryRepo);
             var geminiProvider = new GeminiProvider(_httpClient);
@@ -336,6 +350,7 @@ namespace MiraverseOSx
 
         private static void StopLocalWebServer()
         {
+            try { _nativeLivingWorld?.Dispose(); _nativeLivingWorld = null; } catch { }
             try { _maiTtsApi?.Dispose(); } catch { }
             try
             {

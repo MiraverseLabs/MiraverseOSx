@@ -932,14 +932,35 @@ export interface AcademicEnrollment {
   rewardClaimed?: boolean;
 }
 
+export type AdmissionStatus =
+  | 'exam_pending'
+  | 'under_review'
+  | 'waitlisted'
+  | 'offer_extended'
+  | 'admitted'
+  | 'declined';
+
 export interface InstitutionalAdmission {
   institution: InstitutionId;
-  status: 'admitted';
+  status: AdmissionStatus;
   studentId: string;
+  enrollmentRole?: 'primary' | 'visiting';
+  collegeId?: string;
+  schoolName?: string;
+  pathwayId?: string;
   declaredProgramId?: string;
   statement?: string;
+  comingOfAgeVerified?: boolean;
+  roleplayOverride?: boolean;
+  examScore?: number | null;
+  examPassed?: boolean;
+  examAttempts?: number;
+  tuitionOptionId?: string;
+  housingOptionId?: string;
+  reviewNote?: string;
   appliedAt: string;
-  admittedAt: string;
+  offerIssuedAt?: string;
+  admittedAt?: string;
 }
 
 export interface AcademicAudit {
@@ -1020,6 +1041,37 @@ export function academicStanding(gpa: number | null, completedCredits: number): 
   if (gpa >= 3.7 && completedCredits >= 3) return "Dean's List";
   if (gpa >= 2.0) return 'Good Standing';
   return 'Academic Warning';
+}
+
+export function getPrimaryInstitution(
+  academics: AcademicState | undefined,
+  citizenId: string | null,
+): InstitutionId | null {
+  if (!citizenId || !academics) return null;
+  const map = academics.admissions?.[citizenId];
+  if (!map) return null;
+  for (const inst of ['cyberium', 'dawn', 'regent'] as InstitutionId[]) {
+    const rec = map[inst];
+    if (rec?.status === 'admitted' && rec.enrollmentRole === 'primary') return inst;
+  }
+  for (const inst of ['cyberium', 'dawn', 'regent'] as InstitutionId[]) {
+    if (map[inst]?.status === 'admitted') return inst;
+  }
+  return null;
+}
+
+export function activeTermCredits(
+  records: Record<string, AcademicEnrollment> = {},
+  activeTerm?: string,
+): number {
+  let total = 0;
+  for (const course of COURSES) {
+    const rec = records[course.id];
+    if (!rec || rec.status !== 'active' || rec.completedAt) continue;
+    if (activeTerm && rec.term && rec.term !== activeTerm) continue;
+    total += course.credits;
+  }
+  return total;
 }
 
 export function isAdmittedToInstitution(
