@@ -8,6 +8,9 @@ export type DGARole =
   | 'forensic_examiner'
   | 'intelligence_analyst'
   | 'medical_liaison'
+  | 'military_officer'
+  | 'government_admin'
+  | 'royal_liaison'
   | 'civic_observer';
 
 export type DgaWorkspaceId =
@@ -21,6 +24,9 @@ export type DgaWorkspaceId =
   | 'investigation'
   | 'intelligence'
   | 'government'
+  | 'joint_defense'
+  | 'armed_forces'
+  | 'royal_liaison'
   | 'extranet'
   | 'services'
   | 'world';
@@ -72,6 +78,9 @@ const ALL_DGA_WORKSPACES: DgaWorkspaceId[] = [
   'investigation',
   'intelligence',
   'government',
+  'joint_defense',
+  'armed_forces',
+  'royal_liaison',
   'extranet',
   'services',
   'world',
@@ -126,7 +135,7 @@ const ROLE_SPECIFICATIONS: Record<
     label: 'DGA Field Investigator',
     department: 'Major Investigations & Tactical Ops',
     defaultWorkspace: 'investigation',
-    workspaces: ['dashboard', 'cases', 'assignments', 'comms', 'phone', 'investigation', 'extranet', 'services', 'world', 'operations'],
+    workspaces: ['dashboard', 'cases', 'assignments', 'comms', 'phone', 'investigation', 'joint_defense', 'armed_forces', 'royal_liaison', 'extranet', 'services', 'world', 'operations'],
     canAccessTrace: true,
     canTransmitTraceFindings: false,
     traceViews: [
@@ -152,7 +161,7 @@ const ROLE_SPECIFICATIONS: Record<
     label: 'ORACLE Intelligence Analyst',
     department: 'SIGINT & Cryptanalysis Division',
     defaultWorkspace: 'intelligence',
-    workspaces: ['dashboard', 'cases', 'assignments', 'comms', 'phone', 'intelligence', 'government', 'extranet', 'services', 'world'],
+    workspaces: ['dashboard', 'cases', 'assignments', 'comms', 'phone', 'intelligence', 'government', 'joint_defense', 'royal_liaison', 'extranet', 'services', 'world'],
     canAccessTrace: true,
     canTransmitTraceFindings: false,
     traceViews: [
@@ -172,11 +181,38 @@ const ROLE_SPECIFICATIONS: Record<
       'Forensic Morgue', 'Laboratory', 'Quality', 'Library', 'Profile'
     ],
   },
+  military_officer: {
+    label: 'Armed Forces Service Officer',
+    department: 'Joint Defense Command / Armed Forces',
+    defaultWorkspace: 'armed_forces',
+    workspaces: ['dashboard', 'assignments', 'comms', 'phone', 'joint_defense', 'armed_forces', 'royal_liaison', 'extranet', 'services', 'world'],
+    canAccessTrace: false,
+    canTransmitTraceFindings: false,
+    traceViews: [],
+  },
+  government_admin: {
+    label: 'Government Policy Administrator',
+    department: 'Executive Policy & Civic Administration',
+    defaultWorkspace: 'government',
+    workspaces: ['dashboard', 'assignments', 'comms', 'government', 'joint_defense', 'royal_liaison', 'extranet', 'services', 'world'],
+    canAccessTrace: false,
+    canTransmitTraceFindings: false,
+    traceViews: [],
+  },
+  royal_liaison: {
+    label: 'Royal & Chivalric Liaison',
+    department: 'Federated Royal Guard & Chivalric Desk',
+    defaultWorkspace: 'royal_liaison',
+    workspaces: ['dashboard', 'comms', 'royal_liaison', 'joint_defense', 'extranet', 'services'],
+    canAccessTrace: false,
+    canTransmitTraceFindings: false,
+    traceViews: [],
+  },
   civic_observer: {
     label: 'Civic Public Liaison',
     department: 'Public Service Portal',
     defaultWorkspace: 'services',
-    workspaces: ['services', 'extranet'],
+    workspaces: ['services', 'extranet', 'armed_forces', 'royal_liaison'],
     canAccessTrace: false,
     canTransmitTraceFindings: false,
     traceViews: [],

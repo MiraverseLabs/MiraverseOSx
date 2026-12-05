@@ -62,6 +62,67 @@ export const getTours = (runId: string) => get<{ tours: unknown[] }>(runId, 'tou
 export const getBroadcasting = (runId: string) => get<{ broadcasting: unknown[] }>(runId, 'broadcasting');
 export const getCampaigns = (runId: string) => get<{ campaigns: unknown[] }>(runId, 'campaigns');
 export const getAwards = (runId: string) => get<{ awards: unknown[] }>(runId, 'awards');
+export const getEntertainmentFramework = (runId: string) => get<{
+  runId: string;
+  organizations: Array<{
+    OrganizationId: string;
+    Name: string;
+    ShortName: string;
+    Sector: string;
+    Kind: string;
+    Domain: string;
+    Handle: string;
+    Realm: string;
+    Seat: string;
+    Tagline: string;
+  }>;
+  celebrities: Array<{
+    ArtistId: string;
+    CharacterId: string;
+    StageName: string;
+    Tier: string;
+    PrivacyBoundary: string;
+    Recognition: number;
+    FanCount: number;
+    MonthlyListeners: number;
+    DisciplinesJson: string;
+    GenresJson: string;
+    Bio: string;
+  }>;
+  professionals: Array<{
+    StaffId: string;
+    CharacterId: string;
+    Name: string;
+    OrganizationId: string;
+    CareerFamily: string;
+    RoleTitle: string;
+    DataJson: string;
+  }>;
+  groups: Array<{
+    GroupId: string;
+    Name: string;
+    GroupKind: string;
+    Affiliation: string;
+    Description: string;
+    members: string[];
+  }>;
+  calendarEvents: Array<{
+    EventId: string;
+    Name: string;
+    CommercialBrand: string;
+    Frequency: string;
+    FunctionSummary: string;
+    NextOccurrenceDay: number;
+    IsNewProposal: number;
+  }>;
+  lifestyles: Array<{
+    CharacterName: string;
+    RoleKind: string;
+    Interests: string;
+    Lifestyle: string;
+    PrimaryMotivation: string;
+  }>;
+}>(runId, 'entertainment/framework');
 
 export async function createProject(runId: string, body: Record<string, unknown>): Promise<unknown> {
   const response = await fetch(BASE + '/projects', {

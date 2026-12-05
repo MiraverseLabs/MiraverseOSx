@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Microsoft.Data.Sqlite;
 using MiraverseOSx.LivingWorld;
+using MiraverseOSx.LivingWorld.Dga;
 
 namespace MiraverseOSx.Ai.Mai
 {
@@ -52,13 +53,15 @@ namespace MiraverseOSx.Ai.Mai
     {
         private readonly string _sourceDbPath;
         private readonly NativeLivingWorldService? _livingWorld;
+        private readonly DgaInstitutionalService? _dgaService;
 
-        public MaiDataGateway(string sourceDbPath) : this(sourceDbPath, null) { }
+        public MaiDataGateway(string sourceDbPath) : this(sourceDbPath, null, null) { }
 
-        internal MaiDataGateway(string sourceDbPath, NativeLivingWorldService? livingWorld)
+        internal MaiDataGateway(string sourceDbPath, NativeLivingWorldService? livingWorld, DgaInstitutionalService? dgaService = null)
         {
             _sourceDbPath = sourceDbPath;
             _livingWorld = livingWorld;
+            _dgaService = dgaService;
         }
 
         private SqliteConnection OpenReadOnly()
@@ -215,6 +218,81 @@ namespace MiraverseOSx.Ai.Mai
                     }
                 }
 
+                // 6b. Entertainment Roster, Organizations, Groups & Calendar Events (enforces PrivacyBoundary == 'anonymous')
+                using (var cmd = db.CreateCommand())
+                {
+                    cmd.CommandText = """
+                        SELECT ArtistId, StageName, Tier, PrivacyBoundary, COALESCE(Bio,'')
+                        FROM EntertainmentArtists
+                        WHERE LOWER(StageName) LIKE $like OR LOWER(COALESCE(Bio,'')) LIKE $like
+                        LIMIT $lim;
+                    """;
+                    cmd.Parameters.AddWithValue("$like", like);
+                    cmd.Parameters.AddWithValue("$lim", maxPerCategory);
+                    using var r = cmd.ExecuteReader();
+                    while (r.Read())
+                    {
+                        bool anon = string.Equals(r.GetString(3), "anonymous", StringComparison.OrdinalIgnoreCase);
+                        string bio = anon ? "Anonymous artist — legal identity restricted." : r.GetString(4);
+                        if (bio.Length > 150) bio = bio[..150] + "…";
+                        hits.Add(new MaiDatabaseRecordHit("artist", r.GetString(0), r.GetString(1), $"{r.GetString(2)} · {bio}", anon ? "anonymous" : "public", "EntertainmentArtists"));
+                    }
+                }
+
+                using (var cmd = db.CreateCommand())
+                {
+                    cmd.CommandText = """
+                        SELECT OrganizationId, Name, Sector, Kind, Realm
+                        FROM EntertainmentOrganizations
+                        WHERE LOWER(Name) LIKE $like OR LOWER(Kind) LIKE $like OR LOWER(Sector) LIKE $like
+                        LIMIT $lim;
+                    """;
+                    cmd.Parameters.AddWithValue("$like", like);
+                    cmd.Parameters.AddWithValue("$lim", maxPerCategory);
+                    using var r = cmd.ExecuteReader();
+                    while (r.Read())
+                    {
+                        hits.Add(new MaiDatabaseRecordHit("entertainment_org", r.GetString(0), r.GetString(1), $"{r.GetString(3)} ({r.GetString(2)}) · Realm: {r.GetString(4)}", "public", "EntertainmentOrganizations"));
+                    }
+                }
+
+                using (var cmd = db.CreateCommand())
+                {
+                    cmd.CommandText = """
+                        SELECT StaffId, Name, RoleTitle, CareerFamily
+                        FROM EntertainmentStaff
+                        WHERE LOWER(Name) LIKE $like OR LOWER(RoleTitle) LIKE $like
+                        LIMIT $lim;
+                    """;
+                    cmd.Parameters.AddWithValue("$like", like);
+                    cmd.Parameters.AddWithValue("$lim", maxPerCategory);
+                    using var r = cmd.ExecuteReader();
+                    while (r.Read())
+                    {
+                        hits.Add(new MaiDatabaseRecordHit("entertainment_pro", r.GetString(0), r.GetString(1), $"{r.GetString(2)} ({r.GetString(3)})", "public", "EntertainmentStaff"));
+                    }
+                }
+
+                try
+                {
+                    using var cmd = db.CreateCommand();
+                    cmd.CommandText = """
+                        SELECT EventId, Name, COALESCE(CommercialBrand,''), Frequency, FunctionSummary
+                        FROM EntertainmentCalendarEvents
+                        WHERE LOWER(Name) LIKE $like OR LOWER(CommercialBrand) LIKE $like OR LOWER(FunctionSummary) LIKE $like
+                        LIMIT $lim;
+                    """;
+                    cmd.Parameters.AddWithValue("$like", like);
+                    cmd.Parameters.AddWithValue("$lim", maxPerCategory);
+                    using var r = cmd.ExecuteReader();
+                    while (r.Read())
+                    {
+                        var brand = string.IsNullOrWhiteSpace(r.GetString(2)) ? "" : $" ({r.GetString(2)})";
+                        hits.Add(new MaiDatabaseRecordHit("entertainment_event", r.GetString(0), r.GetString(1) + brand, $"{r.GetString(3)} — {r.GetString(4)}", "public", "EntertainmentCalendarEvents"));
+                    }
+                }
+                catch { /* Additive table may not exist in older minimal DB fixtures */ }
+
                 // 7. Documents (strictly respects encryption/clearance boundary)
                 using (var cmd = db.CreateCommand())
                 {
@@ -236,13 +314,50 @@ namespace MiraverseOSx.Ai.Mai
                         hits.Add(new MaiDatabaseRecordHit("document", r.GetString(0), r.GetString(1), summary, enc ? "restricted" : "public", "Documents"));
                     }
                 }
+                // 8. Authorized DGA Institutional Service Records & Duty Assignments (strictly respects clearance & Blackout gates)
+                if (_dgaService is not null)
+                {
+                    var lowerQuery = query.ToLowerInvariant();
+                    bool mentionsDga = lowerQuery.Contains("dga") || lowerQuery.Contains("duty") || lowerQuery.Contains("assignment")
+                        || lowerQuery.Contains("military") || lowerQuery.Contains("armed forces") || lowerQuery.Contains("shield")
+                        || lowerQuery.Contains("eyes") || lowerQuery.Contains("blackout") || lowerQuery.Contains("directive")
+                        || lowerQuery.Contains("royal guard") || lowerQuery.Contains("knight") || lowerQuery.Contains("service record");
+
+                    if (mentionsDga)
+                    {
+                        var (personnel, assignments) = _dgaService.GetAuthorizedSummaryForMai(access.CitizenKey, access.ClearanceLevel, access.IsAdmin);
+                        foreach (var a in assignments.Take(maxPerCategory))
+                        {
+                            hits.Add(new MaiDatabaseRecordHit(
+                                "dga_duty",
+                                a.Id,
+                                a.Title,
+                                $"{a.Division}/{a.Subunit} · Status: {a.Status} · Assignee: {a.AssigneeName}",
+                                a.MinClearance >= 4 ? "restricted" : "institutional",
+                                "DgaDutyAssignments"));
+                        }
+                        foreach (var p in personnel.Take(2))
+                        {
+                            string knightNote = p.KnightAffiliation is not null
+                                ? $" · Knightly Order: {p.KnightAffiliation.OrderName} ({p.KnightAffiliation.KnightlyRank})"
+                                : "";
+                            hits.Add(new MaiDatabaseRecordHit(
+                                "dga_service",
+                                p.Id,
+                                p.DisplayName,
+                                $"{p.Division}/{p.Subunit} · {p.Rank} ({p.OccupationalField}) · Status: {p.Status}{knightNote}",
+                                p.ClearanceLevel >= 4 ? "restricted" : "institutional",
+                                "DgaServiceRecords"));
+                        }
+                    }
+                }
             }
             catch
             {
                 // Non-fatal: return whatever authorized records were retrieved
             }
 
-            return hits.Take(8).ToList();
+            return hits.Take(10).ToList();
         }
 
         public MaiLivingWorldSnapshot GetLivingWorldSnapshot()

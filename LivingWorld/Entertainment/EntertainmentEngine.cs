@@ -19,6 +19,7 @@ namespace MiraverseOSx.LivingWorld.Entertainment
         public EntertainmentEngine(string dbPath)
         {
             _dbPath = dbPath;
+            EntertainmentFrameworkSeeder.EnsureSeeded(_dbPath);
         }
 
         private SqliteConnection Open()
@@ -36,6 +37,9 @@ namespace MiraverseOSx.LivingWorld.Entertainment
                 runId,
                 organizations = QueryRows(db, "SELECT OrganizationId, Name, ShortName, Sector, Kind, Domain, Handle, Realm, Seat, Tagline, CommissionRate, RoyaltySplitArtist, VenueCapacity, MinRecognitionRequired, RentalCostCredits FROM EntertainmentOrganizations ORDER BY Name", null),
                 artists = QueryRows(db, "SELECT * FROM EntertainmentArtists WHERE RunId = $r OR RunId = 'seed' ORDER BY Recognition DESC", runId),
+                staff = QueryRows(db, "SELECT * FROM EntertainmentStaff WHERE RunId = $r OR RunId = 'seed' ORDER BY Name ASC", runId),
+                groups = QueryRows(db, "SELECT * FROM EntertainmentGroups ORDER BY GroupKind, Name", null),
+                calendarEvents = QueryRows(db, "SELECT * FROM EntertainmentCalendarEvents ORDER BY NextOccurrenceDay ASC, Name ASC", null),
                 tracks = QueryRows(db, "SELECT * FROM EntertainmentTracks WHERE RunId = $r OR RunId = 'seed' ORDER BY CreatedDay DESC LIMIT 100", runId),
                 releases = QueryRows(db, "SELECT * FROM EntertainmentReleases WHERE RunId = $r OR RunId = 'seed' ORDER BY ScheduledDay DESC LIMIT 100", runId),
                 concerts = QueryRows(db, "SELECT * FROM EntertainmentConcerts WHERE RunId = $r OR RunId = 'seed' ORDER BY ScheduledDay ASC LIMIT 100", runId),
@@ -48,6 +52,53 @@ namespace MiraverseOSx.LivingWorld.Entertainment
                 awardCycles = QueryRows(db, "SELECT * FROM EntertainmentAwardCycles WHERE RunId = $r OR RunId = 'seed' ORDER BY Year DESC LIMIT 20", runId),
                 awardNominations = QueryRows(db, "SELECT * FROM EntertainmentAwardNominations WHERE RunId = $r OR RunId = 'seed' ORDER BY Score DESC LIMIT 100", runId),
                 venues = QueryRows(db, "SELECT * FROM EntertainmentVenues ORDER BY Capacity ASC", null)
+            };
+        }
+
+        /// <summary>
+        /// Returns the consolidated Meridion Entertainment Framework directory while enforcing
+        /// public anonymity guarantees (e.g., NØVAYA's legal identity is never exposed publicly).
+        /// </summary>
+        public object GetFrameworkDirectory(string runId)
+        {
+            using var db = Open();
+            var celebrities = QueryRows(db, """
+                SELECT ArtistId, CASE WHEN PrivacyBoundary = 'anonymous' THEN 'CONFIDENTIAL' ELSE CharacterId END AS CharacterId,
+                       StageName, Origin, CareerStatus, PrivacyBoundary, Tier, Recognition, Favorability,
+                       FanCount, MonthlyListeners, DisciplinesJson, GenresJson, Bio
+                FROM EntertainmentArtists
+                WHERE RunId = $r OR RunId = 'seed'
+                ORDER BY Recognition DESC, StageName ASC
+                """, runId);
+
+            var professionals = QueryRows(db, """
+                SELECT StaffId, CharacterId, Name, OrganizationId, CareerFamily, RoleTitle, EmploymentKind, SkillLevel, Status, DataJson
+                FROM EntertainmentStaff
+                WHERE RunId = $r OR RunId = 'seed'
+                ORDER BY CareerFamily, Name ASC
+                """, runId);
+
+            var groups = QueryRows(db, "SELECT GroupId, Name, GroupKind, Affiliation, Description FROM EntertainmentGroups ORDER BY GroupKind, Name", null);
+            var groupMembers = QueryRows(db, "SELECT GroupId, MemberName, RoleNote FROM EntertainmentGroupMembers ORDER BY GroupId, MemberName", null);
+            var membersByGroup = groupMembers
+                .GroupBy(m => m["GroupId"]?.ToString() ?? "")
+                .ToDictionary(g => g.Key, g => g.Select(x => x["MemberName"]?.ToString() ?? "").ToList());
+
+            foreach (var g in groups)
+            {
+                var gid = g["GroupId"]?.ToString() ?? "";
+                g["members"] = membersByGroup.TryGetValue(gid, out var list) ? list : new List<string>();
+            }
+
+            return new
+            {
+                runId,
+                organizations = QueryRows(db, "SELECT OrganizationId, Name, ShortName, Sector, Kind, Domain, Handle, Realm, Seat, Tagline, DataJson FROM EntertainmentOrganizations ORDER BY Sector, Name", null),
+                celebrities,
+                professionals,
+                groups,
+                calendarEvents = QueryRows(db, "SELECT EventId, Name, CommercialBrand, Frequency, FunctionSummary, IntervalDays, NextOccurrenceDay, IsNewProposal FROM EntertainmentCalendarEvents ORDER BY IsNewProposal ASC, Name ASC", null),
+                lifestyles = QueryRows(db, "SELECT CharacterName, RoleKind, Interests, Lifestyle, PrimaryMotivation FROM EntertainmentNpcProfiles ORDER BY RoleKind, CharacterName", null)
             };
         }
 
@@ -658,6 +709,22 @@ namespace MiraverseOSx.LivingWorld.Entertainment
                 tracksUpdated++;
                 royaltiesSettled += forecast.ArtistNetRoyalties;
             }
+
+            // Advance recurring Entertainment Calendar occurrences when currentDay reaches NextOccurrenceDay
+            try
+            {
+                using var cal = db.CreateCommand();
+                cal.CommandText = """
+                    UPDATE EntertainmentCalendarEvents
+                    SET NextOccurrenceDay = NextOccurrenceDay + IntervalDays,
+                        UpdatedAt = $now
+                    WHERE IntervalDays > 0 AND NextOccurrenceDay <= $day;
+                    """;
+                cal.Parameters.AddWithValue("$day", currentDay);
+                cal.Parameters.AddWithValue("$now", DateTime.UtcNow.ToString("O"));
+                cal.ExecuteNonQuery();
+            }
+            catch { /* Calendar progression remains resilient */ }
 
             return new { ok = true, currentDay, tracksUpdated, royaltiesSettled = Math.Round(royaltiesSettled, 2) };
         }

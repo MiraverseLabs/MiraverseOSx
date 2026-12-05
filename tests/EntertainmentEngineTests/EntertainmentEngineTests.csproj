@@ -12,6 +12,7 @@
     <Compile Include="Program.cs" />
     <Compile Include="..\..\LivingWorld\Entertainment\EntertainmentModels.cs" Link="LivingWorld\Entertainment\EntertainmentModels.cs" />
     <Compile Include="..\..\LivingWorld\Entertainment\EntertainmentNumerics.cs" Link="LivingWorld\Entertainment\EntertainmentNumerics.cs" />
+    <Compile Include="..\..\LivingWorld\Entertainment\EntertainmentFrameworkSeeder.cs" Link="LivingWorld\Entertainment\EntertainmentFrameworkSeeder.cs" />
     <Compile Include="..\..\LivingWorld\Entertainment\EntertainmentEngine.cs" Link="LivingWorld\Entertainment\EntertainmentEngine.cs" />
   </ItemGroup>
 </Project>

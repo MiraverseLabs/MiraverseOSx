@@ -10,6 +10,7 @@ import {
   OrgAboutSection,
   SiteNotFoundView,
 } from '../../components/SiteStandardSections';
+import { MeridionEntertainmentDirectory } from '../../components/MeridionEntertainmentDirectory';
 import type { SiteComponentProps } from '../types';
 
 export function LimelightSite({ site, org, resolved, data, navigate }: SiteComponentProps) {
@@ -34,6 +35,7 @@ export function LimelightSite({ site, org, resolved, data, navigate }: SiteCompo
     { id: 'culture', path: '/culture', label: 'Culture' },
     { id: 'lists', path: '/lists', label: 'The Lists' },
     { id: 'archive', path: '/archive', label: 'Archive' },
+    { id: 'directory', path: '/directory', label: 'Directory & 8GAME' },
     { id: 'press-desk', path: '/press-desk', label: 'Press Desk' },
   ];
 
@@ -514,7 +516,12 @@ export function LimelightSite({ site, org, resolved, data, navigate }: SiteCompo
           </AuthPortalGate>
         )}
 
-        {routeId === 'directory' && <EcosystemDirectorySection currentSite={site} data={data} navigate={navigate} />}
+        {routeId === 'directory' && (
+          <>
+            <MeridionEntertainmentDirectory initialTab="celebrities" />
+            <EcosystemDirectorySection currentSite={site} data={data} navigate={navigate} />
+          </>
+        )}
         {routeId === 'about' && <OrgAboutSection site={site} org={org} data={data} navigate={navigate} />}
 
         <footer style={{ borderBlockStart: '1px solid var(--site-border)', paddingBlockStart: '1rem', display: 'flex', flexWrap: 'wrap', gap: '1rem', fontFamily: 'system-ui, sans-serif', fontSize: '0.78rem' }}>

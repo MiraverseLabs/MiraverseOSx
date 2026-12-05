@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Shield,
   FileText,
@@ -25,6 +25,11 @@ import {
   ExecutivePolicyDecision
 } from '@/lib/government-data';
 import { getDGAState, emitDgaEvent } from '@/lib/dga-store';
+import {
+  fetchGovernmentDirectives,
+  saveGovernmentDirective,
+  type GovernmentDirectiveRecord,
+} from '@/lib/dga-institutional-client';
 
 interface DgaGovernmentHubProps {
   onOpenCase?: (caseId: string) => void;
@@ -34,11 +39,39 @@ interface DgaGovernmentHubProps {
 export function DgaGovernmentHub({ onOpenCase, onNavigateTab }: DgaGovernmentHubProps) {
   const [section, setSection] = useState<'briefing' | 'decisions' | 'cables' | 'risk' | 'transcript'>('briefing');
   const [decisions, setDecisions] = useState<ExecutivePolicyDecision[]>(INITIAL_EXECUTIVE_DECISIONS);
+  const [persistedDirectives, setPersistedDirectives] = useState<GovernmentDirectiveRecord[]>([]);
+  const [newDirTitle, setNewDirTitle] = useState('');
+  const [newDirMinistry, setNewDirMinistry] = useState('Department of Global Affairs');
+  const [newDirImpact, setNewDirImpact] = useState('');
   const [enactFeedback, setEnactFeedback] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    void fetchGovernmentDirectives()
+      .then((rows) => {
+        if (!active) return;
+        setPersistedDirectives(rows);
+        // Hydrate any previously ratified executive decisions from persistent storage
+        setDecisions((prev) =>
+          prev.map((d) => {
+            const match = rows.find((r) => r.id === `exec-${d.id}` && r.status === 'ratified');
+            if (!match) return d;
+            return {
+              ...d,
+              selectedOptionId: match.notes || d.selectedOptionId,
+              enactedAt: match.updatedAt,
+              enactedBy: match.ratifiedBy || 'Authorizing Officer',
+            };
+          })
+        );
+      })
+      .catch(() => { /* Keep offline UI resilient */ });
+    return () => { active = false; };
+  }, []);
 
   const activeDecision = decisions[0];
 
-  const handleEnactPolicy = (decisionId: string, optionId: string) => {
+  const handleEnactPolicy = async (decisionId: string, optionId: string) => {
     const dec = decisions.find((d) => d.id === decisionId);
     if (!dec) return;
     const opt = dec.options.find((o) => o.id === optionId);
@@ -57,6 +90,23 @@ export function DgaGovernmentHub({ onOpenCase, onNavigateTab }: DgaGovernmentHub
       )
     );
 
+    try {
+      const saved = await saveGovernmentDirective({
+        id: `exec-${decisionId}`,
+        code: `NSC-${decisionId.toUpperCase()}`,
+        title: `${dec.title}: ${opt.label}`,
+        ministry: 'Executive Office / NSC',
+        category: opt.doctrine || 'Executive Policy',
+        impactSummary: opt.immediateConsequences.join(' '),
+        status: 'ratified',
+        ratifiedBy: 'Special Agent [Authorizing Officer]',
+        notes: optionId,
+      });
+      setPersistedDirectives((prev) => [saved, ...prev.filter((r) => r.id !== saved.id)]);
+    } catch {
+      // Non-fatal fallback if backend is restarting
+    }
+
     const state = getDGAState();
     state.alerts.unshift({
       id: `ALT-POL-${Date.now()}`,
@@ -68,8 +118,47 @@ export function DgaGovernmentHub({ onOpenCase, onNavigateTab }: DgaGovernmentHub
       actionRequired: false,
     });
 
-    setEnactFeedback(`Directive successfully ratified! World State shift: ${opt.immediateConsequences.join(' ')}`);
+    setEnactFeedback(`Directive persisted and ratified! World State shift: ${opt.immediateConsequences.join(' ')}`);
     setTimeout(() => setEnactFeedback(null), 8000);
+  };
+
+  const handleUpdateDirectiveStatus = async (dir: GovernmentDirectiveRecord, status: 'ratified' | 'deferred') => {
+    try {
+      const saved = await saveGovernmentDirective({
+        ...dir,
+        status,
+        ratifiedBy: status === 'ratified' ? 'Executive Directorate' : dir.ratifiedBy,
+      });
+      setPersistedDirectives((prev) => [saved, ...prev.filter((r) => r.id !== saved.id)]);
+      setEnactFeedback(`Administrative directive "${saved.title}" marked ${status.toUpperCase()} and saved.`);
+      setTimeout(() => setEnactFeedback(null), 6000);
+    } catch (err: any) {
+      setEnactFeedback(`Could not save directive: ${err?.message || 'Backend unavailable.'}`);
+      setTimeout(() => setEnactFeedback(null), 6000);
+    }
+  };
+
+  const handleCreateDirective = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newDirTitle.trim()) return;
+    try {
+      const saved = await saveGovernmentDirective({
+        title: newDirTitle.trim(),
+        ministry: newDirMinistry.trim() || 'Department of Global Affairs',
+        category: 'Administrative Policy',
+        impactSummary: newDirImpact.trim() || 'Institutional operational directive ratified via DGAOS Government Hub.',
+        status: 'ratified',
+        ratifiedBy: 'Executive Directorate',
+      });
+      setPersistedDirectives((prev) => [saved, ...prev.filter((r) => r.id !== saved.id)]);
+      setNewDirTitle('');
+      setNewDirImpact('');
+      setEnactFeedback(`New directive "${saved.title}" ratified and persisted to Living World.`);
+      setTimeout(() => setEnactFeedback(null), 6000);
+    } catch (err: any) {
+      setEnactFeedback(`Could not persist directive: ${err?.message || 'Backend unavailable.'}`);
+      setTimeout(() => setEnactFeedback(null), 6000);
+    }
   };
 
   return (
@@ -242,7 +331,7 @@ export function DgaGovernmentHub({ onOpenCase, onNavigateTab }: DgaGovernmentHub
                       </div>
 
                       <button
-                        onClick={() => handleEnactPolicy(activeDecision.id, opt.id)}
+                        onClick={() => void handleEnactPolicy(activeDecision.id, opt.id)}
                         disabled={isSelected}
                         className={`w-full py-2 rounded text-xs font-bold transition-all cursor-pointer ${
                           isSelected
@@ -256,6 +345,83 @@ export function DgaGovernmentHub({ onOpenCase, onNavigateTab }: DgaGovernmentHub
                   );
                 })}
               </div>
+            </div>
+
+            {/* Persisted Administrative Directives Ledger */}
+            <div className="bg-white border border-[#cfcddb] rounded p-5 space-y-4 shadow-2xs">
+              <div className="flex items-center justify-between pb-2 border-b border-[#cfcddb]">
+                <div>
+                  <h4 className="text-sm font-bold text-[#1f1e30]">Persisted Government Directives & Administrative Ledger</h4>
+                  <div className="text-[11px] text-[#5e5c7a]">
+                    Saved in local SQLite institutional records and logged to the Living World Engine across reloads.
+                  </div>
+                </div>
+                <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[#edeaf6] text-[#4b4372] border border-[#cfcddb]">
+                  {persistedDirectives.length} RECORDED
+                </span>
+              </div>
+
+              <div className="space-y-2">
+                {persistedDirectives.map((dir) => (
+                  <div key={dir.id} className="p-3 rounded bg-[#f8f7fc] border border-[#cfcddb] flex flex-wrap items-center justify-between gap-2">
+                    <div className="space-y-0.5 min-w-0 flex-1">
+                      <div className="flex items-center gap-2">
+                        <span className="text-[10px] font-mono font-bold text-[#4b4372]">{dir.code}</span>
+                        <span className="text-xs font-bold text-[#1f1e30]">{dir.title}</span>
+                      </div>
+                      <div className="text-[11px] text-[#5e5c7a]">
+                        {dir.ministry} • {dir.impactSummary}
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <span className={`text-[10px] font-mono font-bold uppercase px-2 py-0.5 rounded border ${
+                        dir.status === 'ratified'
+                          ? 'bg-emerald-50 text-emerald-800 border-emerald-300'
+                          : 'bg-amber-50 text-amber-900 border-amber-300'
+                      }`}>
+                        {dir.status}
+                      </span>
+                      {dir.status !== 'ratified' && (
+                        <button
+                          onClick={() => void handleUpdateDirectiveStatus(dir, 'ratified')}
+                          className="px-2.5 py-1 rounded text-[11px] font-semibold bg-[#4b4372] text-white cursor-pointer"
+                        >
+                          Ratify
+                        </button>
+                      )}
+                      {dir.status === 'proposed' && (
+                        <button
+                          onClick={() => void handleUpdateDirectiveStatus(dir, 'deferred')}
+                          className="px-2.5 py-1 rounded text-[11px] font-semibold bg-white border border-[#cfcddb] text-[#5e5c7a] cursor-pointer"
+                        >
+                          Defer
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <form onSubmit={handleCreateDirective} className="pt-3 border-t border-[#e5e3ef] grid grid-cols-1 md:grid-cols-3 gap-2">
+                <input
+                  value={newDirTitle}
+                  onChange={(e) => setNewDirTitle(e.target.value)}
+                  placeholder="New administrative directive title..."
+                  className="text-xs bg-[#faf9fd] border border-[#cfcddb] rounded px-2.5 py-1.5"
+                />
+                <input
+                  value={newDirImpact}
+                  onChange={(e) => setNewDirImpact(e.target.value)}
+                  placeholder="Operational or civic impact summary..."
+                  className="text-xs bg-[#faf9fd] border border-[#cfcddb] rounded px-2.5 py-1.5"
+                />
+                <button
+                  type="submit"
+                  className="px-3 py-1.5 rounded text-xs font-bold bg-[#4b4372] hover:bg-[#3d365d] text-white cursor-pointer"
+                >
+                  Ratify & Persist Directive
+                </button>
+              </form>
             </div>
           </div>
         )}

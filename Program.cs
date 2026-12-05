@@ -50,6 +50,7 @@ namespace MiraverseOSx
         private static SpeciesRegistryApi? _speciesRegistryApi;
         private static AiHttpHandler? _aiHttpHandler;
         private static MiraverseOSx.Ai.Mai.MaiHttpHandler? _maiHttpHandler;
+        private static MiraverseOSx.LivingWorld.Dga.DgaInstitutionalService? _dgaInstitutionalService;
         private static readonly HttpClient _httpClient = new HttpClient();
         private static readonly string _externalLaunchToken = Guid.NewGuid().ToString("N");
 
@@ -120,7 +121,8 @@ namespace MiraverseOSx
             var routerService = new AiRouterService(memoryRepo, costController, geminiProvider, openAiProvider, new OpenAiProvider(_httpClient, isGroq: true));
             _aiHttpHandler = new AiHttpHandler(routerService);
             var maiWorldBible = new MiraverseOSx.Ai.Mai.WorldBibleIndex(Directory.GetCurrentDirectory());
-            var maiGateway = new MiraverseOSx.Ai.Mai.MaiDataGateway(DatabasePaths.ResolveSourceDatabase(), _nativeLivingWorld);
+            _dgaInstitutionalService = new MiraverseOSx.LivingWorld.Dga.DgaInstitutionalService(dataDirectory, _nativeLivingWorld);
+            var maiGateway = new MiraverseOSx.Ai.Mai.MaiDataGateway(DatabasePaths.ResolveSourceDatabase(), _nativeLivingWorld, _dgaInstitutionalService);
             var maiStore = new MiraverseOSx.Ai.Mai.MaiStore(dataDirectory);
             _maiHttpHandler = new MiraverseOSx.Ai.Mai.MaiHttpHandler(routerService, maiWorldBible, maiGateway, maiStore);
             var serverOnly = Array.Exists(args, value => value == "--server-only");
@@ -221,6 +223,7 @@ namespace MiraverseOSx
                 }
                 if (_aiHttpHandler != null && await _aiHttpHandler.Handle(context, relPath)) return;
                 if (_maiHttpHandler != null && await _maiHttpHandler.Handle(context, relPath)) return;
+                if (_dgaInstitutionalService != null && await _dgaInstitutionalService.Handle(context, relPath)) return;
 
                 // --- SQLITE API ROUTE INTERCEPTOR ---
                 if (relPath.Equals("api/documents", StringComparison.OrdinalIgnoreCase))

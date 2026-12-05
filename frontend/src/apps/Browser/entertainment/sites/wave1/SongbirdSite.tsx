@@ -29,6 +29,7 @@ import {
   OrgAboutSection,
   SiteNotFoundView,
 } from '../../components/SiteStandardSections';
+import { MeridionEntertainmentDirectory } from '../../components/MeridionEntertainmentDirectory';
 import type { SiteComponentProps } from '../types';
 
 export function SongbirdSite({ site, org, resolved, data, navigate }: SiteComponentProps) {
@@ -50,6 +51,7 @@ export function SongbirdSite({ site, org, resolved, data, navigate }: SiteCompon
     { id: 'charts', path: '/charts', label: 'Charts', icon: TrendingUp },
     { id: 'releases', path: '/releases', label: 'New Releases', icon: Disc3 },
     { id: 'library', path: '/library', label: 'Your Library', icon: Library },
+    { id: 'directory', path: '/directory', label: 'Music Directory', icon: Sparkles },
     { id: 'artist-studio', path: '/artist-studio', label: 'Artist Studio', icon: Mic2 },
   ];
 
@@ -925,7 +927,12 @@ export function SongbirdSite({ site, org, resolved, data, navigate }: SiteCompon
           </AuthPortalGate>
         )}
 
-        {routeId === 'directory' && <EcosystemDirectorySection currentSite={site} data={data} navigate={navigate} />}
+        {routeId === 'directory' && (
+          <>
+            <MeridionEntertainmentDirectory initialTab="celebrities" sectorFilter="music" />
+            <EcosystemDirectorySection currentSite={site} data={data} navigate={navigate} />
+          </>
+        )}
         {routeId === 'about' && <OrgAboutSection site={site} org={org} data={data} navigate={navigate} />}
       </main>
 

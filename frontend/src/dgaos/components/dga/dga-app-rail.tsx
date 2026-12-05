@@ -21,7 +21,10 @@ import {
   Sparkles,
   Phone,
   Landmark,
-  Fingerprint
+  Fingerprint,
+  Layers,
+  Award,
+  Crown
 } from 'lucide-react';
 import { DGAAgentProfile, DGACase, DgaAlert, DGACommunication } from '@/lib/dga-types';
 
@@ -356,6 +359,75 @@ export function DgaAppRail({
             {!isCollapsed && (
               <span className="text-[8.5px] font-mono font-bold px-1 py-0.2 rounded shrink-0 whitespace-nowrap bg-amber-50 text-amber-800 border border-amber-200">
                 CABINET
+              </span>
+            )}
+          </button>
+
+          {/* JOINT DEFENSE COMMAND */}
+          <button
+            onClick={() => onNavigateTab('joint_defense')}
+            title="Joint Defense Command — Shield, Armed Forces & Eyes Coordination"
+            className={`w-full h-[38px] px-[10px] rounded-[4px] flex items-center justify-between gap-2 transition-all text-left group cursor-pointer ${
+              currentMode === 'DGA_CORE' && currentTab === 'joint_defense'
+                ? 'bg-white text-[#181628] font-bold shadow-xs border-l-2 border-[#5d5a86]'
+                : 'hover:bg-[#e4e2ee] text-[#4b4866] hover:text-[#181628] border-l-2 border-transparent'
+            }`}
+          >
+            <div className="flex items-center gap-2 min-w-0">
+              <Layers className="w-4 h-4 text-[#5d5a86] shrink-0" />
+              {!isCollapsed && (
+                <span className="text-[12px] font-semibold text-[#1f1e30] truncate">Joint Defense</span>
+              )}
+            </div>
+            {!isCollapsed && (
+              <span className="text-[8.5px] font-mono font-bold px-1 py-0.2 rounded shrink-0 whitespace-nowrap bg-[#edeaf6] text-[#4b4372] border border-[#cfcddb]">
+                JDC
+              </span>
+            )}
+          </button>
+
+          {/* ARMED FORCES */}
+          <button
+            onClick={() => onNavigateTab('armed_forces')}
+            title="DGA Armed Forces — Enlistment, Training, Duty Orders & Service Records"
+            className={`w-full h-[38px] px-[10px] rounded-[4px] flex items-center justify-between gap-2 transition-all text-left group cursor-pointer ${
+              currentMode === 'DGA_CORE' && currentTab === 'armed_forces'
+                ? 'bg-white text-[#181628] font-bold shadow-xs border-l-2 border-slate-700'
+                : 'hover:bg-[#e4e2ee] text-[#4b4866] hover:text-[#181628] border-l-2 border-transparent'
+            }`}
+          >
+            <div className="flex items-center gap-2 min-w-0">
+              <Award className="w-4 h-4 text-slate-700 shrink-0" />
+              {!isCollapsed && (
+                <span className="text-[12px] font-semibold text-[#1f1e30] truncate">Armed Forces</span>
+              )}
+            </div>
+            {!isCollapsed && (
+              <span className="text-[8.5px] font-mono font-bold px-1 py-0.2 rounded shrink-0 whitespace-nowrap bg-slate-100 text-slate-800 border border-slate-300">
+                DUTY
+              </span>
+            )}
+          </button>
+
+          {/* ROYAL & CHIVALRIC LIAISON */}
+          <button
+            onClick={() => onNavigateTab('royal_liaison')}
+            title="Federated 8-Realm Royal Guards & Chivalric Knight Order Liaison"
+            className={`w-full h-[38px] px-[10px] rounded-[4px] flex items-center justify-between gap-2 transition-all text-left group cursor-pointer ${
+              currentMode === 'DGA_CORE' && currentTab === 'royal_liaison'
+                ? 'bg-white text-[#181628] font-bold shadow-xs border-l-2 border-amber-700'
+                : 'hover:bg-[#e4e2ee] text-[#4b4866] hover:text-[#181628] border-l-2 border-transparent'
+            }`}
+          >
+            <div className="flex items-center gap-2 min-w-0">
+              <Crown className="w-4 h-4 text-amber-700 shrink-0" />
+              {!isCollapsed && (
+                <span className="text-[12px] font-semibold text-[#1f1e30] truncate">Royal Liaison</span>
+              )}
+            </div>
+            {!isCollapsed && (
+              <span className="text-[8.5px] font-mono font-bold px-1 py-0.2 rounded shrink-0 whitespace-nowrap bg-amber-50 text-amber-900 border border-amber-200">
+                8-REALM
               </span>
             )}
           </button>

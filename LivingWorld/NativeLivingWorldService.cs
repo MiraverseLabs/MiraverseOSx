@@ -61,6 +61,17 @@ internal sealed class NativeLivingWorldService : IDisposable
         catch { /* Keep hub listener resilient */ }
     }
 
+    internal void RecordInstitutionalEvent(string title, string category, string summary)
+    {
+        try
+        {
+            var runId = EnsureLiveWorld();
+            var engine = GetOrLoadEngine(runId);
+            engine.AddEvent(title, category, summary);
+        }
+        catch { /* Keep institutional logging resilient */ }
+    }
+
     public string DatabasePath => _databasePath;
     public MaiOfflineBriefing? LastBriefing => _lastBriefing;
 
@@ -555,6 +566,12 @@ internal sealed class NativeLivingWorldService : IDisposable
             {
                 string runId = req.QueryString["runId"] ?? EnsureLiveWorld();
                 await Reply(res, 200, _entertainment.GetSnapshot(runId));
+                return true;
+            }
+            if (method == "GET" && clean == "entertainment/framework")
+            {
+                string runId = req.QueryString["runId"] ?? EnsureLiveWorld();
+                await Reply(res, 200, _entertainment.GetFrameworkDirectory(runId));
                 return true;
             }
             if (method == "GET" && clean == "fame")

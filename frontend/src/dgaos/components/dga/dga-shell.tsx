@@ -57,6 +57,9 @@ import { DgaMedicalChart } from './medstat/dga-medical-chart';
 import { DgaInvestigationHub } from './investigation/dga-investigation-hub';
 import { DgaIntelligenceHub } from './intelligence/dga-intelligence-hub';
 import { DgaGovernmentHub } from './government/dga-government-hub';
+import { DgaJointDefenseWorkspace } from './defense/dga-joint-defense-workspace';
+import { DgaArmedForcesWorkspace } from './military/dga-armed-forces-workspace';
+import { DgaRoyalLiaisonWorkspace } from './liaison/dga-royal-liaison-workspace';
 import { DgaExtranetBrowser } from './research/dga-extranet-browser';
 import { DgaPhoneConsole } from './phone/dga-phone-console';
 import { DgaIncomingCallModal } from './phone/dga-incoming-call-modal';
@@ -92,6 +95,9 @@ export type DgaTab =
   | 'investigation'
   | 'intelligence'
   | 'government'
+  | 'joint_defense'
+  | 'armed_forces'
+  | 'royal_liaison'
   | 'extranet'
   | 'services'
   | 'world';
@@ -167,6 +173,10 @@ export function DgaShell({ traceWorkbenchNode, onOpenCaseNotebook }: DgaShellPro
     if (workspaceRequest.section === `process:${PROCESS_INCIDENT}`) { setActiveMode('DGA_CORE'); setActiveTab('investigation'); setProcessOpen(true); }
     else if (workspaceRequest.section === 'trace') setActiveMode('TRACE');
     else if (workspaceRequest.section === 'services') { setActiveMode('DGA_CORE'); setActiveTab('services'); }
+    else if (workspaceRequest.section === 'armed_forces') { setActiveMode('DGA_CORE'); setActiveTab('armed_forces'); }
+    else if (workspaceRequest.section === 'joint_defense') { setActiveMode('DGA_CORE'); setActiveTab('joint_defense'); }
+    else if (workspaceRequest.section === 'royal_liaison') { setActiveMode('DGA_CORE'); setActiveTab('royal_liaison'); }
+    else if (workspaceRequest.section === 'government') { setActiveMode('DGA_CORE'); setActiveTab('government'); }
     useOSStore.getState().consumeWorkspaceRequest('dgaos', workspaceRequest.revision);
   }, [workspaceRequest, dgaState?.isLocked]);
 
@@ -613,6 +623,34 @@ export function DgaShell({ traceWorkbenchNode, onOpenCaseNotebook }: DgaShellPro
                   handleNavigateTab(tab);
                   setActiveMode('DGA_CORE');
                 }}
+              />
+            )}
+
+            {effectiveTab === 'joint_defense' && (
+              <DgaJointDefenseWorkspace
+                clearanceLevel={dgaAuthority.clearanceLevel}
+                isAdmin={hasCreatorAccess(osPlayer)}
+                onNavigateTab={(tab: string) => {
+                  handleNavigateTab(tab);
+                  setActiveMode('DGA_CORE');
+                }}
+              />
+            )}
+
+            {effectiveTab === 'armed_forces' && (
+              <DgaArmedForcesWorkspace
+                citizenKey={(osPlayer as any)?.maid || (osPlayer as any)?.id || dgaState.profile.badgeNumber || 'citizen_active'}
+                citizenName={(osPlayer as any)?.name || dgaState.profile.name || 'Active Citizen'}
+                homeRealm={(osPlayer as any)?.homeRealm || 'Orynvell'}
+                clearanceLevel={dgaAuthority.clearanceLevel}
+                isAdmin={hasCreatorAccess(osPlayer)}
+              />
+            )}
+
+            {effectiveTab === 'royal_liaison' && (
+              <DgaRoyalLiaisonWorkspace
+                clearanceLevel={dgaAuthority.clearanceLevel}
+                isAdmin={hasCreatorAccess(osPlayer)}
               />
             )}
 
