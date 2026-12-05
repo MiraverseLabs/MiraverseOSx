@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Sparkles, Key, User, LogIn } from 'lucide-react';
+import { Sparkles, Key, User, LogIn, Shield } from 'lucide-react';
 import AuraCitizenCard from './AuraCitizenCard';
 import CitizenRegistrationStudio from './CitizenRegistrationStudio';
 import { useOSStore } from '../../store/useOSStore';
@@ -38,6 +38,18 @@ export default function LoginScreen({ onLoginSuccess, initialMode = 'login', onB
         name: savedPlayerName,
         isAdmin: false,
         maid: savedMaid,
+      });
+    }, 350);
+  };
+
+  const handleAdminLogin = () => {
+    if (isBooting) return;
+    setIsBooting(true);
+    setStatusMsg('Authenticating Root Administrator…');
+    setTimeout(() => {
+      onLoginSuccess?.({
+        name: 'ADMINISTRATOR',
+        isAdmin: true,
       });
     }, 350);
   };
@@ -222,6 +234,8 @@ export default function LoginScreen({ onLoginSuccess, initialMode = 'login', onB
 
             {statusMsg && (
               <div
+                role="status"
+                aria-live="polite"
                 style={{ background: 'rgba(117,201,200,0.2)', border: '1px solid #75C9C8', color: '#474272' }}
                 className="rounded-xl p-2.5 text-center text-xs font-mono font-semibold"
               >
@@ -237,11 +251,27 @@ export default function LoginScreen({ onLoginSuccess, initialMode = 'login', onB
                 color: '#ffffff',
                 border: 'none',
               }}
-              className="w-full rounded-xl py-3 font-bold text-xs shadow-lg hover:brightness-105 transition flex items-center justify-center gap-2"
+              className="w-full rounded-xl py-3 font-bold text-xs shadow-lg hover:brightness-105 transition flex items-center justify-center gap-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#474272]"
             >
               <LogIn size={15} /> Sign In with MAID
             </button>
           </form>
+
+          <div className="pt-2 border-t" style={{ borderColor: '#C0B9DD' }}>
+            <button
+              type="button"
+              disabled={isBooting}
+              onClick={handleAdminLogin}
+              style={{
+                background: 'rgba(71,66,114,0.1)',
+                color: '#474272',
+                border: '1px solid #8F7FAD',
+              }}
+              className="w-full rounded-xl py-2.5 px-4 font-bold text-xs hover:brightness-95 disabled:opacity-50 transition flex items-center justify-center gap-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#474272]"
+            >
+              <Shield size={14} /> Admin Login
+            </button>
+          </div>
         </div>
       </motion.div>
     </div>

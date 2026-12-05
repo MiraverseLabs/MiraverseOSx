@@ -52,6 +52,15 @@ import {
   validateStudioPublishPermission,
   type CreativeStudioPermissions,
 } from '../gameplay/creativeStudioModel';
+import {
+  createDefaultProject,
+  loadUnifiedProjects,
+  saveUnifiedProjects,
+  type UnifiedCreativeProject,
+} from './creative/UnifiedProjectModel';
+import MusicStudioPanel from './creative/MusicStudioPanel';
+import ChoreographyStudioPanel from './creative/ChoreographyStudioPanel';
+import DesignAndProductionPanel from './creative/DesignAndProductionPanel';
 export { evaluateCreativeStudioPermissions, validateStudioPublishPermission, type CreativeStudioPermissions };
 
 export default function CreativeStudioApp() {
@@ -66,11 +75,27 @@ export default function CreativeStudioApp() {
   const isLoggedIn = useOSStore(s => s.isLoggedIn);
   const perms = useMemo(() => evaluateCreativeStudioPermissions(player, isLoggedIn), [player, isLoggedIn]);
 
-  const [tab, setTab] = useState<'composer' | 'entertainment' | 'library' | 'palettes' | 'dynamic' | 'admin'>('composer');
+  const [tab, setTab] = useState<'composer' | 'entertainment' | 'music' | 'choreography' | 'design' | 'library' | 'palettes' | 'dynamic' | 'admin'>('composer');
+  const [unifiedProjects, setUnifiedProjects] = useState<UnifiedCreativeProject[]>(() => loadUnifiedProjects());
+  const [activeProjectId, setActiveProjectId] = useState<string>(() => loadUnifiedProjects()[0]?.id || '');
+  const activeProject = useMemo(
+    () => unifiedProjects.find(p => p.id === activeProjectId) || unifiedProjects[0],
+    [unifiedProjects, activeProjectId],
+  );
+  const updateActiveProject = (patch: Partial<UnifiedCreativeProject>) => {
+    setUnifiedProjects(prev => {
+      const next = prev.map(p => (p.id === activeProject.id ? { ...p, ...patch, updatedAt: new Date().toISOString() } : p));
+      saveUnifiedProjects(next);
+      return next;
+    });
+  };
   const workspaceReq = useOSStore(s => s.workspaceRequests.creativeStudio);
   useEffect(() => {
     if (!workspaceReq) return;
     if (workspaceReq.section === 'entertainment') setTab('entertainment');
+    else if (workspaceReq.section === 'music') setTab('music');
+    else if (workspaceReq.section === 'choreography') setTab('choreography');
+    else if (workspaceReq.section === 'design') setTab('design');
     else if (workspaceReq.section === 'admin' && hasCreatorAccess(player)) setTab('admin');
     useOSStore.getState().consumeWorkspaceRequest('creativeStudio', workspaceReq.revision);
   }, [workspaceReq]);
@@ -221,7 +246,16 @@ export default function CreativeStudioApp() {
             <Layers size={13} className="inline mr-1" /> Template Composer
           </button>
           <button type="button" onClick={() => setTab('entertainment')} className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer border ${tab === 'entertainment' ? 'bg-[#C6AE73] text-[#241620] border-[#C6AE73]' : 'bg-[#45304D] text-white border-[#D8C0CB]/40'}`}>
-            <Music size={13} className="inline mr-1" /> Entertainment & Releases
+            <Music size={13} className="inline mr-1" /> Entertainment &amp; Releases
+          </button>
+          <button type="button" onClick={() => setTab('music')} className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer border ${tab === 'music' ? 'bg-[#C6AE73] text-[#241620] border-[#C6AE73]' : 'bg-[#45304D] text-white border-[#D8C0CB]/40'}`}>
+            <Radio size={13} className="inline mr-1" /> Music Studio
+          </button>
+          <button type="button" onClick={() => setTab('choreography')} className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer border ${tab === 'choreography' ? 'bg-[#C6AE73] text-[#241620] border-[#C6AE73]' : 'bg-[#45304D] text-white border-[#D8C0CB]/40'}`}>
+            <Sparkles size={13} className="inline mr-1" /> Choreography
+          </button>
+          <button type="button" onClick={() => setTab('design')} className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer border ${tab === 'design' ? 'bg-[#C6AE73] text-[#241620] border-[#C6AE73]' : 'bg-[#45304D] text-white border-[#D8C0CB]/40'}`}>
+            <FileText size={13} className="inline mr-1" /> Design · Film · Fashion
           </button>
           <button type="button" onClick={() => setTab('library')} className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer border ${tab === 'library' ? 'bg-[#C6AE73] text-[#241620] border-[#C6AE73]' : 'bg-[#45304D] text-white border-[#D8C0CB]/40'}`}>
             <Database size={13} className="inline mr-1" /> World Asset Library
@@ -247,6 +281,61 @@ export default function CreativeStudioApp() {
             ×
           </button>
         </div>
+      )}
+
+      {/* UNIFIED INTERACTIVE PRODUCTION STUDIOS (Music, Choreography, Design/Film/Fashion) */}
+      {(tab === 'music' || tab === 'choreography' || tab === 'design') && activeProject && (
+        <section className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#483c66] bg-[#221b33] px-4 py-2.5 text-xs text-[#f4effa]">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="font-mono uppercase tracking-wider text-[10px] text-[#d8c08a]">Unified Project</span>
+              <select
+                value={activeProject.id}
+                onChange={e => setActiveProjectId(e.target.value)}
+                aria-label="Select creative project"
+                className="rounded border border-[#483c66] bg-[#140f1e] px-2.5 py-1 text-xs font-semibold text-white"
+              >
+                {unifiedProjects.map(p => (
+                  <option key={p.id} value={p.id}>{p.title} ({p.genre})</option>
+                ))}
+              </select>
+              <button
+                type="button"
+                onClick={() => {
+                  const created = createDefaultProject(`Untitled Production ${unifiedProjects.length + 1}`);
+                  const next = [created, ...unifiedProjects];
+                  setUnifiedProjects(next);
+                  saveUnifiedProjects(next);
+                  setActiveProjectId(created.id);
+                  setNotice(`Created unified project "${created.title}".`);
+                }}
+                className="rounded border border-[#67578f] bg-[#2b2240] px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-[#34294d]"
+              >
+                + New Project
+              </button>
+            </div>
+            <div className="text-[11px] text-[#a69bc2]">
+              {activeProject.lastRehearsalScore ? `Last Rehearsal: ${activeProject.lastRehearsalScore}/100 · ` : ''}
+              {activeProject.exportedCoverDataUrl ? 'Cover Attached · ' : ''}
+              {activeProject.exportedAudioUrl ? 'Master WAV Ready' : 'Draft'}
+            </div>
+          </div>
+
+          {tab === 'music' && (
+            <MusicStudioPanel project={activeProject} onChange={updateActiveProject} onStatus={setNotice} />
+          )}
+          {tab === 'choreography' && (
+            <ChoreographyStudioPanel
+              project={activeProject}
+              artistId={playerArtist?.artistId}
+              onChange={updateActiveProject}
+              onStatus={setNotice}
+            />
+          )}
+          {tab === 'design' && (
+            <DesignAndProductionPanel project={activeProject} onChange={updateActiveProject} onStatus={setNotice} />
+          )}
+        </section>
       )}
 
       {/* TAB 1: SHARED TEMPLATE COMPOSER */}

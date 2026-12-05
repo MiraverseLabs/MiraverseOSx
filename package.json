@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "prestart": "npm run build:backend",
+    "prestart": "node scripts/check_launch_ports.mjs && npm run build:backend",
     "start": "concurrently --kill-others -n \"BACKEND,FRONTEND\" -c \"blue,magenta\" \"dotnet bin/Debug/net8.0/MiraverseOSx.dll --server-only --port 5000\" \"npm run dev --prefix frontend\"",
     "dev": "npm start",
     "dev:frontend": "npm run dev --prefix frontend",

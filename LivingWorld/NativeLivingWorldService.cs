@@ -19,6 +19,9 @@ internal sealed class NativeLivingWorldService : IDisposable
 {
     private readonly string _databasePath;
     private readonly LivingWorldStore _store;
+    private readonly Entertainment.EntertainmentEngine _entertainment;
+    private readonly IWorldRealtimeSink? _realtime;
+    private int _lastEntertainmentTickDay = -1;
     private readonly ConcurrentDictionary<string, PopulationEngine> _engines = new(StringComparer.Ordinal);
     private readonly object _liveLock = new();
     private readonly CancellationTokenSource _cts = new();
@@ -26,14 +29,36 @@ internal sealed class NativeLivingWorldService : IDisposable
     private string? _liveRunId;
     private MaiOfflineBriefing? _lastBriefing;
 
-    public NativeLivingWorldService(string databasePath, bool startRealtimeWorker = false)
+    public NativeLivingWorldService(string databasePath, bool startRealtimeWorker = false, IWorldRealtimeSink? realtimeServer = null)
     {
         _databasePath = Path.GetFullPath(databasePath);
         _store = new LivingWorldStore(_databasePath);
+        _entertainment = new Entertainment.EntertainmentEngine(_databasePath);
+        _realtime = realtimeServer;
+        if (_realtime is not null)
+        {
+            _realtime.ActivityReported += HandleActivityReported;
+        }
         if (startRealtimeWorker)
         {
             StartRealtimeWorker();
         }
+    }
+
+    private void HandleActivityReported(ActivityResultNotification payload)
+    {
+        try
+        {
+            var runId = EnsureLiveWorld();
+            var engine = GetOrLoadEngine(runId);
+            engine.AddEvent(
+                $"Activity: {payload.ActivityId}",
+                "activity",
+                string.IsNullOrWhiteSpace(payload.Summary)
+                    ? $"Completed interactive activity '{payload.ActivityId}' (score {payload.Score:0.#})."
+                    : payload.Summary);
+        }
+        catch { /* Keep hub listener resilient */ }
     }
 
     public string DatabasePath => _databasePath;
@@ -57,6 +82,22 @@ internal sealed class NativeLivingWorldService : IDisposable
                     if (batch is not null)
                     {
                         _lastBriefing = NarrativeEngine.BuildOfflineBriefing(beforeMin, batch);
+                        int currentDay = (int)(engine.Coordinator.Clock.ElapsedMinutes / 1440);
+                        if (currentDay != _lastEntertainmentTickDay)
+                        {
+                            _lastEntertainmentTickDay = currentDay;
+                            try { _entertainment.AdvanceDailyTick(runId, currentDay); } catch { }
+                        }
+                        if (_realtime is not null)
+                        {
+                            await _realtime.BroadcastWorldTickAsync(new WorldTickNotification(
+                                runId,
+                                engine.Coordinator.Clock.ToState(),
+                                engine.Coordinator.CurrentDate(),
+                                engine.LivingCitizens.Count,
+                                _lastBriefing,
+                                DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()), _cts.Token);
+                        }
                     }
                 }
                 catch (OperationCanceledException) { break; }
@@ -316,6 +357,17 @@ internal sealed class NativeLivingWorldService : IDisposable
                     "civic",
                     $"Citizen {displayName} ({maid}) completed onboarding milestone '{eventKind}'.");
 
+                if (_realtime is not null)
+                {
+                    await _realtime.BroadcastWorldEventAsync(new WorldEventNotification(
+                        runId,
+                        "civic",
+                        $"Onboarding: {eventKind}",
+                        $"Citizen {displayName} ({maid}) completed onboarding milestone '{eventKind}'.",
+                        maid,
+                        DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()));
+                }
+
                 await Reply(res, 200, new { ok = true, runId, eventKind, maid });
                 return true;
             }
@@ -346,6 +398,16 @@ internal sealed class NativeLivingWorldService : IDisposable
                     if (body is { ValueKind: JsonValueKind.Object } b && b.TryGetProperty("steps", out var st) && st.TryGetInt32(out var sv))
                         steps = sv;
                     var result = engine.Step(steps);
+                    if (_realtime is not null)
+                    {
+                        await _realtime.BroadcastWorldTickAsync(new WorldTickNotification(
+                            runId,
+                            result.Clock,
+                            result.Date,
+                            engine.LivingCitizens.Count,
+                            _lastBriefing,
+                            DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()));
+                    }
                     await Reply(res, 200, new
                     {
                         runId,
@@ -473,14 +535,75 @@ internal sealed class NativeLivingWorldService : IDisposable
                     }
                     if (clean == "events")
                     {
-                        var rec = engine.AddEvent(
-                            pb.GetProperty("title").GetString() ?? "",
-                            pb.TryGetProperty("kind", out var k) ? k.GetString() ?? "personal" : "personal",
-                            pb.TryGetProperty("description", out var d) ? d.GetString() ?? "" : "");
+                        var title = pb.GetProperty("title").GetString() ?? "";
+                        var kind = pb.TryGetProperty("kind", out var k) ? k.GetString() ?? "personal" : "personal";
+                        var desc = pb.TryGetProperty("description", out var d) ? d.GetString() ?? "" : "";
+                        var rec = engine.AddEvent(title, kind, desc);
+                        if (_realtime is not null)
+                        {
+                            await _realtime.BroadcastWorldEventAsync(new WorldEventNotification(
+                                runId, kind, title, desc, null, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()));
+                        }
                         await Reply(res, 200, new { @event = rec, revision = engine.Coordinator.Revision });
                         return true;
                     }
                 }
+            }
+
+            // Entertainment Industry routes (matching livingWorldLink.ts contracts)
+            if (method == "GET" && clean == "entertainment")
+            {
+                string runId = req.QueryString["runId"] ?? EnsureLiveWorld();
+                await Reply(res, 200, _entertainment.GetSnapshot(runId));
+                return true;
+            }
+            if (method == "GET" && clean == "fame")
+            {
+                string runId = req.QueryString["runId"] ?? EnsureLiveWorld();
+                string? artistId = req.QueryString["artistId"];
+                await Reply(res, 200, _entertainment.GetFameProfile(runId, artistId));
+                return true;
+            }
+            if (method == "POST" && clean is "artists" or "music" or "releases" or "concerts" or "auditions" or "contracts" or "productions" or "tickets" or "publicity" or "entertainment/activity-result")
+            {
+                var body = await ReadJsonBodyAsync(req);
+                if (body is not JsonElement pb)
+                {
+                    await Reply(res, 400, new { error = "JSON body required." });
+                    return true;
+                }
+                string runId = pb.TryGetProperty("runId", out var rProp) && rProp.ValueKind == JsonValueKind.String
+                    ? (rProp.GetString() ?? EnsureLiveWorld())
+                    : EnsureLiveWorld();
+                var engine = GetOrLoadEngine(runId);
+                int currentDay = (int)(engine.Coordinator.Clock.ElapsedMinutes / 1440);
+
+                object result = clean switch
+                {
+                    "artists" => _entertainment.UpsertArtist(runId, pb, currentDay),
+                    "music" => _entertainment.AddTrack(runId, pb, currentDay),
+                    "releases" => _entertainment.ScheduleRelease(runId, pb, currentDay),
+                    "concerts" => _entertainment.ScheduleConcert(runId, pb, currentDay),
+                    "auditions" => _entertainment.SubmitAudition(runId, pb, currentDay),
+                    "contracts" => _entertainment.ManageContract(runId, pb, currentDay),
+                    "productions" => _entertainment.ManageProduction(runId, pb, currentDay),
+                    "tickets" => _entertainment.PurchaseTicket(runId, pb, currentDay),
+                    "entertainment/activity-result" => _entertainment.RecordActivityOutcome(new Entertainment.ActivityValidationInput(
+                        RunId: runId,
+                        ActivityId: pb.TryGetProperty("activityId", out var aid) ? (aid.GetString() ?? "activity") : "activity",
+                        ParticipationMode: pb.TryGetProperty("participationMode", out var pm) ? (pm.GetString() ?? "hands_on") : "hands_on",
+                        ArtistId: pb.TryGetProperty("artistId", out var art) ? (art.GetString() ?? "art-player") : "art-player",
+                        TargetEntityId: pb.TryGetProperty("targetEntityId", out var tid) ? tid.GetString() : null,
+                        Score: pb.TryGetProperty("score", out var sc) && sc.TryGetDouble(out var sv) ? sv : 70,
+                        Synchronization: pb.TryGetProperty("synchronization", out var sy) && sy.TryGetDouble(out var syv) ? syv : 70,
+                        StaminaRemaining: pb.TryGetProperty("staminaRemaining", out var st) && st.TryGetDouble(out var stv) ? stv : 80,
+                        Summary: pb.TryGetProperty("summary", out var sm) ? (sm.GetString() ?? "") : ""
+                    ), currentDay),
+                    _ => new { ok = true, publicityRecorded = true }
+                };
+
+                await Reply(res, 200, new { result, revision = engine.Coordinator.Revision });
+                return true;
             }
 
             return false;
@@ -524,6 +647,10 @@ internal sealed class NativeLivingWorldService : IDisposable
 
     public void Dispose()
     {
+        if (_realtime is not null)
+        {
+            _realtime.ActivityReported -= HandleActivityReported;
+        }
         try { _cts.Cancel(); } catch { }
         try { _realtimeWorker?.Wait(TimeSpan.FromSeconds(2)); } catch { }
         _cts.Dispose();

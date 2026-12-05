@@ -1,5 +1,7 @@
-import { useId, useState } from 'react';
-import { ArrowLeft, CheckSquare, Filter } from 'lucide-react';
+import { useId, useMemo, useState } from 'react';
+import { ArrowLeft, CheckSquare, Filter, Sparkles } from 'lucide-react';
+import PhaserActivityHost from '../../../../../phaser/PhaserActivityHost';
+import { PERFORMANCE_AUDITION_ACTIVITY } from '../../../../../phaser/scenes/PerformanceAuditionScene';
 import { buildSiteUrl } from '../../entertainmentRouter';
 import { crossSiteLinks } from '../../services/entertainmentDataService';
 import { AuthPortalGate } from '../../components/AuthPortalGate';
@@ -19,6 +21,15 @@ export function OpenCallCastingSite({ site, org, resolved, data, navigate }: Sit
   const [query, setQuery] = useState('');
   const [discipline, setDiscipline] = useState('all');
   const [openOnly, setOpenOnly] = useState(false);
+  const [showAuditionStage, setShowAuditionStage] = useState(false);
+  const auditionInitialData = useMemo(
+    () => ({
+      auditionTitle: data.ent.auditions[0]?.title || 'Open Call Showcase',
+      organizationName: site.name,
+      discipline: discipline === 'all' ? 'performance' : discipline,
+    }),
+    [data.ent.auditions, site.name, discipline],
+  );
 
   const filteredAuditions = data.ent.auditions.filter((aud) => {
     if (discipline !== 'all' && aud.discipline !== discipline) return false;
@@ -65,6 +76,17 @@ export function OpenCallCastingSite({ site, org, resolved, data, navigate }: Sit
         </nav>
       </header>
 
+      {routeId === 'home' && showAuditionStage && (
+        <section style={{ margin: '1rem 0' }} aria-label="Interactive Audition Room">
+          <PhaserActivityHost
+            activity={PERFORMANCE_AUDITION_ACTIVITY}
+            initialData={auditionInitialData}
+            artistId={data.playerArtist?.artistId || 'art-player'}
+            reportToEntertainmentBackend
+          />
+        </section>
+      )}
+
       {/* Angled Cobalt Hero + Sticky Checklist (PDF p. 47) */}
       {routeId === 'home' && (
         <section className="oc-hero-banner" aria-label="Open Call Casting hero">
@@ -83,6 +105,15 @@ export function OpenCallCastingSite({ site, org, resolved, data, navigate }: Sit
               <SiteLink href={buildSiteUrl(site, '/productions')} navigate={navigate} className="ent-btn-secondary" style={{ color: '#ffffff', borderColor: 'rgba(255,255,255,0.45)' }}>
                 Partner Studios
               </SiteLink>
+              <button
+                type="button"
+                onClick={() => setShowAuditionStage(v => !v)}
+                className="ent-btn-secondary"
+                style={{ color: '#ffffff', borderColor: 'rgba(255,255,255,0.65)', background: showAuditionStage ? '#8a6fd6' : 'rgba(255,255,255,0.12)' }}
+              >
+                <Sparkles size={13} style={{ display: 'inline', marginRight: 5 }} />
+                {showAuditionStage ? 'Hide Live Audition Room' : 'Live Audition Room (Phaser)'}
+              </button>
             </div>
           </div>
 

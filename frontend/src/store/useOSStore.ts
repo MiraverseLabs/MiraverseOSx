@@ -994,7 +994,7 @@ export const useOSStore = create<OSStoreState>()(persist((rawSet, get) => {
       const savedMaid = (s.gameplay.identity?.maid || s.gameplay.identity?.citizenId || '').trim().toUpperCase();
       const inputName = (userData.name || '').trim().toLowerCase();
       const inputMaid = (userData.maid || userData.name || '').trim().toUpperCase();
-      if ((savedName && savedName === inputName) || (savedMaid && savedMaid.startsWith('MAID-') && savedMaid === inputMaid)) {
+      if ((!userData.isAdmin || s.gameplay.player.isAdmin === true) && ((savedName && savedName === inputName) || (savedMaid && savedMaid.startsWith('MAID-') && savedMaid === inputMaid))) {
         return {
           isLoggedIn: true,
           gameplay: localHost ? grantLocalCredentials(s.gameplay, new Date().toISOString()) : s.gameplay,

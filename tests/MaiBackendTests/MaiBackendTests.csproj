@@ -1,0 +1,43 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="8.0.10" />
+    <PackageReference Include="MathNet.Numerics" Version="5.0.0" />
+    <Compile Include="Program.cs" />
+    <Compile Include="..\..\LivingWorld\Entertainment\EntertainmentModels.cs" Link="LivingWorld\Entertainment\EntertainmentModels.cs" />
+    <Compile Include="..\..\LivingWorld\Entertainment\EntertainmentNumerics.cs" Link="LivingWorld\Entertainment\EntertainmentNumerics.cs" />
+    <Compile Include="..\..\LivingWorld\Entertainment\EntertainmentEngine.cs" Link="LivingWorld\Entertainment\EntertainmentEngine.cs" />
+    <Compile Include="..\..\Ai\AiModels.cs" Link="Ai\AiModels.cs" />
+    <Compile Include="..\..\Ai\AiCostController.cs" Link="Ai\AiCostController.cs" />
+    <Compile Include="..\..\Ai\NpcMemoryRepository.cs" Link="Ai\NpcMemoryRepository.cs" />
+    <Compile Include="..\..\Ai\GeminiProvider.cs" Link="Ai\GeminiProvider.cs" />
+    <Compile Include="..\..\Ai\OpenAiProvider.cs" Link="Ai\OpenAiProvider.cs" />
+    <Compile Include="..\..\Ai\AiRouterService.cs" Link="Ai\AiRouterService.cs" />
+    <Compile Include="..\..\Ai\Mai\WorldBibleIndex.cs" Link="Ai\Mai\WorldBibleIndex.cs" />
+    <Compile Include="..\..\Ai\Mai\MaiStore.cs" Link="Ai\Mai\MaiStore.cs" />
+    <Compile Include="..\..\Ai\Mai\MaiDataGateway.cs" Link="Ai\Mai\MaiDataGateway.cs" />
+    <Compile Include="..\..\Ai\Mai\MaiHttpHandler.cs" Link="Ai\Mai\MaiHttpHandler.cs" />
+    <Compile Include="..\..\LivingWorld\IWorldRealtimeSink.cs" Link="LivingWorld\IWorldRealtimeSink.cs" />
+    <Compile Include="..\..\LivingWorld\WorldClock.cs" Link="LivingWorld\WorldClock.cs" />
+    <Compile Include="..\..\LivingWorld\WorldScheduler.cs" Link="LivingWorld\WorldScheduler.cs" />
+    <Compile Include="..\..\LivingWorld\WorldRuleValidator.cs" Link="LivingWorld\WorldRuleValidator.cs" />
+    <Compile Include="..\..\LivingWorld\Citizen.cs" Link="LivingWorld\Citizen.cs" />
+    <Compile Include="..\..\LivingWorld\CitizenSchedules.cs" Link="LivingWorld\CitizenSchedules.cs" />
+    <Compile Include="..\..\LivingWorld\DecisionEngine.cs" Link="LivingWorld\DecisionEngine.cs" />
+    <Compile Include="..\..\LivingWorld\InstitutionEngine.cs" Link="LivingWorld\InstitutionEngine.cs" />
+    <Compile Include="..\..\LivingWorld\LocationEngine.cs" Link="LivingWorld\LocationEngine.cs" />
+    <Compile Include="..\..\LivingWorld\MemoryEngine.cs" Link="LivingWorld\MemoryEngine.cs" />
+    <Compile Include="..\..\LivingWorld\NarrativeEngine.cs" Link="LivingWorld\NarrativeEngine.cs" />
+    <Compile Include="..\..\LivingWorld\SocialNetworkEngine.cs" Link="LivingWorld\SocialNetworkEngine.cs" />
+    <Compile Include="..\..\LivingWorld\LivingWorldStore.cs" Link="LivingWorld\LivingWorldStore.cs" />
+    <Compile Include="..\..\LivingWorld\PopulationEngine.cs" Link="LivingWorld\PopulationEngine.cs" />
+    <Compile Include="..\..\LivingWorld\SimulationCoordinator.cs" Link="LivingWorld\SimulationCoordinator.cs" />
+    <Compile Include="..\..\LivingWorld\NativeLivingWorldService.cs" Link="LivingWorld\NativeLivingWorldService.cs" />
+  </ItemGroup>
+</Project>

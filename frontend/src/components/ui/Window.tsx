@@ -16,9 +16,10 @@ export interface WindowProps {
   workspaceRef?: any;
   isFocusMode?: boolean;
   windowIndex?: number;
+  taskbarCollapsed?: boolean;
 }
 
-export default function Window({ win, isFocusMode = false, windowIndex = 0 }: WindowProps) {
+export default function Window({ win, isFocusMode = false, windowIndex = 0, taskbarCollapsed = false }: WindowProps) {
   const focusWindow = useOSStore((s) => s.focusWindow);
   const closeWindow = useOSStore((s) => s.closeWindow);
   const toggleMinimize = useOSStore((s) => s.toggleMinimize);
@@ -71,7 +72,7 @@ export default function Window({ win, isFocusMode = false, windowIndex = 0 }: Wi
       const screenW = frameEl?.clientWidth || window.innerWidth || 1920;
       const screenH = frameEl?.clientHeight || window.innerHeight || 1080;
 
-      const { width, height, left, top } = fitWindow(screenW, screenH, windowIndex);
+      const { width, height, left, top } = fitWindow(screenW, screenH, windowIndex, false, taskbarCollapsed);
 
       setWindowGeometry({ width, height, left, top, screenW, screenH });
     };
@@ -82,7 +83,7 @@ export default function Window({ win, isFocusMode = false, windowIndex = 0 }: Wi
     if (frame) observer.observe(frame);
     window.addEventListener('resize', calculateGeometry);
     return () => { observer.disconnect(); window.removeEventListener('resize', calculateGeometry); };
-  }, [windowIndex]);
+  }, [windowIndex, taskbarCollapsed]);
 
   const startDrag = (e: React.PointerEvent) => {
     if (win.isMaximized || isFullscreen) return;
@@ -97,9 +98,9 @@ export default function Window({ win, isFocusMode = false, windowIndex = 0 }: Wi
     moveWindow(win.id, boundWindowOffset({ x: safeOffset.x + info.offset.x, y: safeOffset.y + info.offset.y }, normalFrame, windowGeometry.screenW, windowGeometry.screenH));
   };
 
-  const normalFrame = fitWindow(windowGeometry.screenW, windowGeometry.screenH, windowIndex);
+  const normalFrame = fitWindow(windowGeometry.screenW, windowGeometry.screenH, windowIndex, false, taskbarCollapsed);
   const safeOffset = boundWindowOffset(windowOffset, normalFrame, windowGeometry.screenW, windowGeometry.screenH);
-  const maximizedFrame = fitWindow(windowGeometry.screenW, windowGeometry.screenH, windowIndex, true);
+  const maximizedFrame = fitWindow(windowGeometry.screenW, windowGeometry.screenH, windowIndex, true, taskbarCollapsed);
   const maximizedStyle = { top: maximizedFrame.top, left: maximizedFrame.left, width: maximizedFrame.width, height: maximizedFrame.height };
 
   const normalStyle = {

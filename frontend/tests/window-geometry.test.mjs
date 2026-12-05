@@ -1,6 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { fitWindow, boundWindowOffset, WINDOW_RATIO } from '../src/components/ui/windowGeometry.ts';
+import {
+  fitWindow,
+  boundWindowOffset,
+  WINDOW_RATIO,
+  DESKTOP_MENU_HEIGHT,
+  DESKTOP_DOCK_HEIGHT,
+} from '../src/components/ui/windowGeometry.ts';
 
 test('normal windows keep 16:9 and fit between the menu and dock', () => {
   for (const [w, h] of [[1920, 1080], [1571.5, 884], [1366, 768.375], [1024, 576], [768, 432], [390, 219.375]]) {
@@ -14,17 +20,20 @@ test('normal windows keep 16:9 and fit between the menu and dock', () => {
   }
 });
 
-test('maximized windows reserve system controls and restore returns the original normal geometry', () => {
+test('maximized windows reserve topbar and taskbar when visible, and expand when taskbar is collapsed', () => {
   for (const [w, h] of [[1920, 1080], [1864, 884], [1280, 720], [390, 844]]) {
     const original = fitWindow(w, h, 2);
-    const fullscreen = fitWindow(w, h, 2, true);
-    assert.equal(fullscreen.left, 0);
-    assert.equal(fullscreen.top, fullscreen.menu);
-    assert.equal(fullscreen.width, w);
-    assert.equal(fullscreen.height, h - fullscreen.menu - fullscreen.dock);
-    assert.equal(fullscreen.top, 36);
-    assert.equal(fullscreen.top + fullscreen.height, h, 'The floating dock must not reserve a strip below the app');
+    const maximized = fitWindow(w, h, 2, true);
+    assert.equal(maximized.left, 0);
+    assert.equal(maximized.top, DESKTOP_MENU_HEIGHT);
+    assert.equal(maximized.width, w);
+    assert.equal(maximized.dock, DESKTOP_DOCK_HEIGHT);
+    assert.equal(maximized.height, h - DESKTOP_MENU_HEIGHT - DESKTOP_DOCK_HEIGHT);
     assert.deepEqual(fitWindow(w, h, 2, false), original);
+
+    const collapsedMax = fitWindow(w, h, 2, true, true);
+    assert.equal(collapsedMax.dock, 0);
+    assert.equal(collapsedMax.top + collapsedMax.height, h);
   }
 });
 

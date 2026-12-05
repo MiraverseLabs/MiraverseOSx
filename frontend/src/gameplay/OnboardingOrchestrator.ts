@@ -8,6 +8,7 @@ export interface CitizenOnboardingInput {
   settlement?: string;
   speciesLabel?: string;
   residentialAddress?: string | null;
+  preferredPhoneNumber?: string;
 }
 
 export interface GeneratedCitizenContacts {
@@ -115,7 +116,11 @@ export const ORYN_FINANCIAL_WELCOME_MANIFEST: string[] = [
  * Idempotent per MAID so restarting MiraverseOSx never duplicates correspondence or packages.
  */
 export function triggerCitizenOnboarding(input: CitizenOnboardingInput): GeneratedCitizenContacts {
-  const contacts = generateCitizenContacts(input.displayName, input.homeRealm, input.maid);
+  const generated = generateCitizenContacts(input.displayName, input.homeRealm, input.maid);
+  const contacts: GeneratedCitizenContacts = {
+    phoneNumber: input.preferredPhoneNumber?.trim() || generated.phoneNumber,
+    personalEmail: generated.personalEmail,
+  };
   const flagKey = `miraverse_onboarding_v2_${input.maid}`;
   const alreadyIssued = typeof localStorage !== 'undefined' && localStorage.getItem(flagKey) === '1';
 

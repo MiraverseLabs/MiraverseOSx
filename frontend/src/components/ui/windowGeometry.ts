@@ -1,13 +1,27 @@
 export const WINDOW_RATIO = 16 / 9;
-export const DESKTOP_MENU_HEIGHT = 36;
-// The dock floats above the desktop and collapses while applications are open.
-export function desktopInsets(_width:number,_height:number){return {menu:DESKTOP_MENU_HEIGHT,dock:0};}
+export const DESKTOP_MENU_HEIGHT = 44;
+export const DESKTOP_DOCK_HEIGHT = 44;
 
-export function fitWindow(screenW: number, screenH: number, index = 0, maximized = false) {
-  const insets=desktopInsets(screenW,screenH);
-  if (maximized) return { width: screenW, height: Math.max(0,screenH-insets.menu-insets.dock), left: 0, top: insets.menu, menu: insets.menu, dock: insets.dock, margin: 0 };
+// The topbar and flat bottom taskbar reserve 44px each unless the taskbar is manually collapsed.
+export function desktopInsets(_width: number, _height: number, dockCollapsed = false) {
+  return { menu: DESKTOP_MENU_HEIGHT, dock: dockCollapsed ? 0 : DESKTOP_DOCK_HEIGHT };
+}
+
+export function fitWindow(screenW: number, screenH: number, index = 0, maximized = false, dockCollapsed = false) {
+  const insets = desktopInsets(screenW, screenH, dockCollapsed);
+  if (maximized) {
+    return {
+      width: screenW,
+      height: Math.max(0, screenH - insets.menu - insets.dock),
+      left: 0,
+      top: insets.menu,
+      menu: insets.menu,
+      dock: insets.dock,
+      margin: 0,
+    };
+  }
   const margin = screenW < 768 ? 8 : 24;
-  const {menu,dock}=insets;
+  const { menu, dock } = insets;
   const availableWidth = Math.max(0, screenW - margin * 2);
   const availableHeight = Math.max(0, screenH - menu - dock);
   const width = Math.min(1120, availableWidth, availableHeight * WINDOW_RATIO);

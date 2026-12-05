@@ -1,0 +1,283 @@
+/* Full-width Flat Desktop Taskbar (44px) — light theme-matched surface using --studio-* tokens */
+
+.mira-desktop {
+  --desktop-dock-height: 44px;
+}
+
+.mira-desktop[data-app-open='true'] {
+  --desktop-dock-height: 44px;
+}
+
+.mira-desktop[data-taskbar-collapsed='true'] {
+  --desktop-dock-height: 0px;
+}
+
+html .mira-desktop .desktop-taskbar.flat-taskbar {
+  position: absolute;
+  z-index: 20001;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: block;
+  pointer-events: none;
+}
+
+html .mira-desktop .desktop-taskbar.flat-taskbar[data-collapsed='true'] {
+  left: auto;
+  right: 10px;
+  bottom: 8px;
+}
+
+.flat-taskbar-bar {
+  pointer-events: auto;
+  box-sizing: border-box;
+  height: 44px;
+  padding: 0 12px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  background: var(--studio-paper, #faf6f9);
+  border-top: 1px solid var(--studio-line, #e2d5de);
+  color: var(--studio-ink, #302733);
+  font-family: var(--font-ui);
+}
+
+.flat-tb-zone {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.flat-tb-left {
+  justify-content: flex-start;
+}
+
+.flat-tb-center {
+  justify-content: center;
+  gap: 3px;
+  max-width: min(680px, 72vw);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.flat-tb-center::-webkit-scrollbar {
+  display: none;
+}
+
+.flat-tb-right {
+  justify-content: flex-end;
+  gap: 3px;
+}
+
+.flat-tb-sep {
+  display: inline-block;
+  block-size: 16px;
+  inline-size: 0;
+  border-inline-start: 1px solid var(--studio-line, #e2d5de);
+  flex-shrink: 0;
+  margin: 0 3px;
+}
+
+.flat-taskbar button {
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.flat-taskbar button:focus-visible {
+  outline: 2px solid var(--studio-accent, #654b60);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .flat-tb-orbit,
+  .flat-tb-app,
+  .flat-tb-util,
+  .flat-taskbar-corner-btn {
+    transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+  }
+}
+
+/* LEFT: Orbit Launcher */
+.flat-tb-orbit {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-block-size: 30px;
+  padding: 0 10px;
+  border-radius: 5px;
+  border: 1px solid var(--studio-line, #e2d5de);
+  background: var(--studio-soft, #f0d9e4);
+  color: var(--studio-ink, #302733);
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.flat-tb-orbit[aria-expanded='true'] {
+  background: var(--studio-accent, #654b60);
+  border-color: var(--studio-accent, #654b60);
+  color: var(--studio-paper, #faf6f9);
+}
+
+/* CENTER: App Icons */
+.flat-tb-app {
+  position: relative;
+  flex: 0 0 auto;
+  min-inline-size: 34px;
+  min-block-size: 34px;
+  padding: 0;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 5px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--studio-muted, #746573);
+}
+
+.flat-tb-app.is-running {
+  color: var(--studio-ink, #302733);
+}
+
+.flat-tb-app[aria-pressed='true'] {
+  background: var(--studio-soft, #f0d9e4);
+  border-color: var(--studio-line, #e2d5de);
+  color: var(--studio-ink, #302733);
+}
+
+.flat-tb-indicator {
+  position: absolute;
+  bottom: 2px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 4px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--studio-muted, #746573);
+}
+
+.flat-tb-indicator.is-active {
+  width: 14px;
+  background: var(--studio-accent, #654b60);
+}
+
+/* RIGHT: Utilities */
+.flat-tb-util {
+  min-inline-size: 30px;
+  min-block-size: 30px;
+  padding: 0;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 5px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--studio-ink, #302733);
+}
+
+.flat-tb-util[aria-pressed='true'] {
+  background: var(--studio-accent, #654b60);
+  border-color: var(--studio-accent, #654b60);
+  color: var(--studio-paper, #faf6f9);
+}
+
+/* Collapsed Bottom-Right Corner Tab */
+.flat-taskbar-corner {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 5px;
+  background: var(--studio-paper, #faf6f9);
+  border: 1px solid var(--studio-line, #e2d5de);
+  color: var(--studio-ink, #302733);
+}
+
+.flat-taskbar-corner-btn {
+  min-inline-size: 28px;
+  min-block-size: 28px;
+  padding: 0;
+  display: inline-grid;
+  place-items: center;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+}
+
+/* Flat Tooltip */
+.flat-taskbar-tooltip {
+  position: fixed;
+  z-index: 99999;
+  transform: translate(-50%, -100%);
+  padding: 4px 8px;
+  background: var(--studio-paper, #faf6f9);
+  color: var(--studio-ink, #302733);
+  border: 1px solid var(--studio-line, #e2d5de);
+  border-radius: 4px;
+  font: 11px/1.35 var(--font-ui);
+  white-space: nowrap;
+  max-width: 200px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+
+/* Hover feedback gated to hover-capable pointers */
+@media (hover: hover) {
+  .flat-tb-orbit:hover,
+  .flat-tb-app:hover,
+  .flat-tb-util:hover,
+  .flat-taskbar-corner-btn:hover {
+    background: var(--studio-soft, #f0d9e4);
+    border-color: var(--studio-line, #e2d5de);
+    color: var(--studio-ink, #302733);
+  }
+
+  .flat-tb-orbit[aria-expanded='true']:hover,
+  .flat-tb-util[aria-pressed='true']:hover {
+    background: var(--studio-accent, #654b60);
+    border-color: var(--studio-accent, #654b60);
+    color: var(--studio-paper, #faf6f9);
+  }
+}
+
+/* Coarse pointer touch-target sizing */
+@media (pointer: coarse) {
+  .flat-tb-orbit,
+  .flat-tb-app,
+  .flat-tb-util,
+  .flat-taskbar-corner-btn {
+    min-inline-size: 36px;
+    min-block-size: 36px;
+  }
+}
+
+/* Forced colors mode */
+@media (forced-colors: active) {
+  .flat-taskbar button {
+    border: 1px solid ButtonText;
+    color: ButtonText;
+  }
+  .flat-taskbar button[aria-pressed='true'],
+  .flat-taskbar button[aria-expanded='true'] {
+    background: Highlight;
+    color: HighlightText;
+  }
+}
+
+/* Responsive */
+@media (max-width: 720px) {
+  .flat-taskbar-bar {
+    padding: 0 8px;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+  .flat-tb-orbit {
+    padding: 0;
+    min-inline-size: 30px;
+    justify-content: center;
+  }
+  .flat-tb-orbit-label {
+    display: none;
+  }
+}

@@ -1,13 +1,23 @@
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Sparkles, ArrowRight, UserPlus, LogIn, ShieldCheck } from 'lucide-react';
+import { Sparkles, ArrowRight, UserPlus, LogIn, ShieldCheck, Shield } from 'lucide-react';
 import AuraCitizenCard from './AuraCitizenCard';
 import { useOSStore } from '../../store/useOSStore';
 import maiSpeech from '../../services/maiSpeechService';
 import meridionWorld from '../../assets/images/meridion_world.jpg';
 import videoLandscape from '../../assets/videos/mixkit-flying-over-a-relaxing-creek-full-of-rock-on-the-51585-hd-ready.mp4';
 
-export default function MeridionLandingPage({ onSignIn, onEnroll, onResume }: { onSignIn: () => void; onEnroll: () => void; onResume?: () => void }) {
+export default function MeridionLandingPage({
+  onSignIn,
+  onEnroll,
+  onResume,
+  onAdminLogin,
+}: {
+  onSignIn: () => void;
+  onEnroll: () => void;
+  onResume?: () => void;
+  onAdminLogin?: () => void;
+}) {
   const [useVideoMode, setUseVideoMode] = useState(true);
   const gameplay = useOSStore(s => s.gameplay);
   const savedName = gameplay?.player?.name || '';
@@ -177,7 +187,7 @@ export default function MeridionLandingPage({ onSignIn, onEnroll, onResume }: { 
                     type="button"
                     onClick={onSignIn}
                     style={{ background: '#DED9E2', color: '#474272', border: '1px solid #C0B9DD' }}
-                    className="rounded-xl py-2.5 px-3 text-xs font-bold hover:brightness-95 transition flex items-center justify-center gap-1.5"
+                    className="rounded-xl py-2.5 px-3 text-xs font-bold hover:brightness-95 transition flex items-center justify-center gap-1.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#474272]"
                   >
                     <LogIn size={13} /> Sign In with MAID
                   </button>
@@ -185,11 +195,22 @@ export default function MeridionLandingPage({ onSignIn, onEnroll, onResume }: { 
                     type="button"
                     onClick={onEnroll}
                     style={{ background: '#ffffff', color: '#474272', border: '1px solid #C0B9DD' }}
-                    className="rounded-xl py-2.5 px-3 text-xs font-bold hover:brightness-95 transition flex items-center justify-center gap-1.5"
+                    className="rounded-xl py-2.5 px-3 text-xs font-bold hover:brightness-95 transition flex items-center justify-center gap-1.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#474272]"
                   >
                     <UserPlus size={13} /> New Citizen
                   </button>
                 </div>
+
+                {onAdminLogin && (
+                  <button
+                    type="button"
+                    onClick={onAdminLogin}
+                    style={{ background: 'rgba(71,66,114,0.1)', color: '#474272', border: '1px solid #8F7FAD' }}
+                    className="w-full rounded-xl py-2.5 px-3 text-xs font-bold hover:brightness-95 transition flex items-center justify-center gap-1.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#474272]"
+                  >
+                    <Shield size={13} /> Admin Login
+                  </button>
+                )}
               </div>
             </div>
           </div>
@@ -246,11 +267,23 @@ export default function MeridionLandingPage({ onSignIn, onEnroll, onResume }: { 
                   type="button"
                   onClick={onSignIn}
                   style={{ background: '#DED9E2', color: '#474272', border: '1px solid #C0B9DD' }}
-                  className="w-full rounded-2xl py-3.5 px-6 font-bold text-sm hover:brightness-95 transition flex items-center justify-center gap-2"
+                  className="w-full rounded-2xl py-3.5 px-6 font-bold text-sm hover:brightness-95 transition flex items-center justify-center gap-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#474272]"
                 >
                   <LogIn size={16} />
                   <span>Sign In with MAID</span>
                 </button>
+
+                {onAdminLogin && (
+                  <button
+                    type="button"
+                    onClick={onAdminLogin}
+                    style={{ background: 'rgba(71,66,114,0.1)', color: '#474272', border: '1px solid #8F7FAD' }}
+                    className="w-full rounded-2xl py-3 px-6 font-bold text-xs hover:brightness-95 transition flex items-center justify-center gap-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#474272]"
+                  >
+                    <Shield size={15} />
+                    <span>Admin Login</span>
+                  </button>
+                )}
               </div>
             </div>
           </div>

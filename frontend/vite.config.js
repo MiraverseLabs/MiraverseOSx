@@ -66,6 +66,15 @@ export default defineConfig({
           }
           if (id.includes('node_modules')) {
             if (id.includes('/phaser/')) return 'phaser-runtime';
+            if (id.includes('/tone/') || id.includes('/standardized-audio-context/') || id.includes('/wavesurfer.js/')) {
+              return 'audio-studio-runtime';
+            }
+            if (id.includes('/fabric/')) {
+              return 'canvas-studio-runtime';
+            }
+            if (id.includes('/gsap/')) {
+              return 'motion-studio-runtime';
+            }
             if (id.includes('framer-motion')) {
               return 'framer-motion';
             }
@@ -91,6 +100,12 @@ export default defineConfig({
         target: 'http://localhost:5000',
         changeOrigin: true,
         secure: false,
+      },
+      '/hubs': {
+        target: 'http://localhost:5005',
+        changeOrigin: true,
+        secure: false,
+        ws: true,
       },
     },
   },

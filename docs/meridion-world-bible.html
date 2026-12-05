@@ -705,12 +705,14 @@
             <li><a href="#ch-15">XV. Orynvell Public Records</a></li>
             <li><a href="#ch-16">XVI. DGAOS, TRACE &amp; Operations</a></li>
             <li><a href="#ch-17">XVII. Media Ecosystem &amp; Glassline</a></li>
+            <li><a href="#ch-17b">XVII-B. Onboarding, Admissions &amp; BioScan</a></li>
           </ul>
         </div>
         <div class="toc-group">
           <div class="toc-book">Book IV · Architecture &amp; Status</div>
           <ul class="toc-list">
             <li><a href="#ch-18">XVIII. Living World &amp; Observatory</a></li>
+            <li><a href="#ch-18b">XVIII-B. Realtime Hub, Shell &amp; MAI Voice</a></li>
             <li><a href="#ch-19">XIX. SQLite &amp; Data Architecture</a></li>
             <li><a href="#ch-20">XX. Visual Assets &amp; Resource Policy</a></li>
             <li><a href="#ch-21">XXI. Implementation &amp; QA Ledger</a></li>
@@ -1254,6 +1256,36 @@ And guard what must never be forgotten.</div>
         </ul>
       </section>
 
+      <section id="ch-17b" class="chapter">
+        <h3>XVII-B. Citizen Onboarding, University Admissions &amp; Interactive BioScan</h3>
+        <p class="lead">End-to-end citizen creation, boot authentication, university admissions, and Phaser 4 clinical activities tie player identity directly into the living world, postal network, medical records, and academic portals.</p>
+
+        <div class="card-grid">
+          <div class="card">
+            <strong class="card-title">Boot Gate, MAID Sign-In &amp; Admin Login</strong>
+            <p><code>MeridionLandingPage.tsx</code> presents either a returning citizen’s live physical <strong>AURA Citizen Card</strong> (for one-click Resume) or a first-boot enrollment screen. Both the landing page and <code>LoginScreen.tsx</code> provide MAID Sign-In, New Citizen Registration, and a direct <strong>Admin Login</strong> button (<code>ADMINISTRATOR</code>, Clearance 5, all apps unlocked, full creator authority).</p>
+          </div>
+          <div class="card">
+            <strong class="card-title">5-Step AURA Registration Studio</strong>
+            <p><code>CitizenRegistrationStudio.tsx</code>, <code>RegistrationStations.tsx</code>, and <code>registrationAudio.ts</code> guide new citizens through identity &amp; lineage/species selection (including Angelic Choirs &amp; provisional species), Primary/Secondary Color Houses, a Biometric Laboratory &amp; Magical Resonance Demo, Signature &amp; Personal Seal SVG crafting, procedural portrait generation (<code>portraitService.ts</code>), and security/accessibility setup.</p>
+          </div>
+          <div class="card">
+            <strong class="card-title">Fresh Save &amp; Onboarding Orchestrator</strong>
+            <p><code>FreshPlayerSave.ts</code> and <code>OnboardingOrchestrator.ts</code> archive prior sessions and deterministically provision realm-coded phone numbers (<code>+1 (OR) …</code>), personal AureMail addresses (<code>@auremail.aure</code>), Faith Medical Patient IDs (<code>FM-PAT-…</code>), a 10-item <strong>Citizen Welcome Packet</strong> via Meridion Post, and a <code>POST /api/livingworld/onboarding</code> sync.</p>
+          </div>
+        </div>
+
+        <h4>University Admissions &amp; Term Enrollment (<code>EnrollmentCatalog.ts</code> &amp; <code>EduAdmissionsFlow.tsx</code>)</h4>
+        <p>Prospective students apply directly inside VerseNet university portals (<code>cyberium.edu</code>, <code>dawn.edu</code>, Regent Hall) through a multi-step admissions flow backed by <code>academicActions.ts</code> and <code>CampusApp.tsx</code>:</p>
+        <ul>
+          <li><strong>Canonical Colleges &amp; Pathways:</strong> Maps Cyberium Academy (<em>Astral Nexus Collegium</em>, <em>Mechanis Arcana</em>, <em>Cryptalis Athenaeum</em>), Dawn University (<em>Sterling College of Law</em>, etc.), and Regent Hall University (including Regent pathways and aristocratic-consent tracks).</li>
+          <li><strong>Entrance Exams, Tuition &amp; Housing:</strong> Applicants complete discipline entrance questions, choose tuition &amp; scholarship options (settled via ORYN Credits), select campus or town housing, and build a conflict-checked weekly class schedule capped at <code>MAX_CREDITS_PER_TERM = 18</code>.</li>
+        </ul>
+
+        <h4>Phaser 4 Interactive Bio-Aura Scanner (<code>BioScanActivityScene.ts</code>)</h4>
+        <p>Hosted via <code>PhaserActivityHost.tsx</code> inside Faith Medical (<code>FaithMedSite.tsx</code>), the <strong>Bio-Aura Resonance Scanner</strong> (<code>faith-medical-bio-scan</code>) lets citizens guide an optical scanner reticle across three harmonic bio-nodes until resonance locks. Completion produces structured clinical telemetry and reports the outcome to the C# SignalR <code>WorldHub</code> (<code>ReportActivityResult</code>), recording the event directly into the live Living World.</p>
+      </section>
+
       <!-- ================= BOOK IV ================= -->
       <div class="book-banner">
         <div class="eyebrow">Book IV</div>
@@ -1261,22 +1293,64 @@ And guard what must never be forgotten.</div>
       </div>
 
       <section id="ch-18" class="chapter">
-        <h3>XVIII. Living World Engine &amp; Solara Observatory</h3>
-        <p>The Living World Engine (<code>simulation/</code>) simulates a bounded population of citizens, households, workplaces, schedules, entertainment careers, and balances independently of any single player save.</p>
+        <h3>XVIII. Native Living World Engine &amp; Observatory</h3>
+        <p class="lead">MiraverseOSx now runs a <strong>Native C# / .NET 8 Living World Engine</strong> (<code>LivingWorld/</code>) directly inside the primary host, removing any hard Python dependency for core live simulation while preserving the Python/Mesa research engine and Solara Observatory as optional deep-analytics tools.</p>
         <div class="card-grid">
           <div class="card">
-            <strong class="card-title">Simulation Boundary &amp; Citizen Link</strong>
-            <p>Each run spawns from <code>miraverse.db</code> with revision-guarded checkpoints. Players may explicitly bind via <code>gameplay.livingWorldLink</code>: <strong>WorldClock</strong> is authoritative for world time (1 segment = 360 min); player credits remain authoritative via a one-way idempotent credit mirror (<code>LivingWorldTransactions.RequestId</code>).</p>
+            <strong class="card-title">Native .NET 8 Living World (16 Modules)</strong>
+            <p><code>NativeLivingWorldService.cs</code> coordinates <code>PopulationEngine</code>, <code>SimulationCoordinator</code>, <code>WorldClock</code>, <code>WorldScheduler</code>, <code>Citizen</code>, <code>CitizenSchedules</code>, <code>DecisionEngine</code>, <code>InstitutionEngine</code>, <code>LocationEngine</code>, <code>MemoryEngine</code>, <code>NarrativeEngine</code>, <code>SocialNetworkEngine</code>, <code>LivingWorldStore</code>, and <code>WorldRuleValidator</code>. A 15-second background worker advances offline catch-up batches, generates <strong>MAI Offline Briefings</strong>, and broadcasts ticks over SignalR.</p>
           </div>
           <div class="card">
-            <strong class="card-title">13 Integrated Python Libraries</strong>
-            <p><code>npc_intelligence.py</code> (NetworkX asymmetric social graphs, py-trees behavior trees, NumPy stats, Faker bounded citizens, Scikit-learn recommendations), <code>institutions.py</code> (OR-Tools CP-SAT scheduler, Transitions 6-domain workflows, ReportLab official PDFs), <code>reliability.py</code> (Pydantic v2 + DeepDiff), backed by Hypothesis property tests.</p>
+            <strong class="card-title">Native Observatory (<code>/api/observatory/*</code>)</strong>
+            <p><code>ObservatoryApi.cs</code> exposes read-only localhost endpoints backed by <code>miraverse.db</code> (<code>overview</code>, <code>runs</code>, etc., reporting <code>engine: "dotnet-native"</code>, <code>pythonRequired: false</code>) paired with the lightweight <code>frontend/public/observatory.html</code> console. Verified by <code>tests/LivingWorldEngineTests/</code>.</p>
           </div>
           <div class="card">
-            <strong class="card-title">Solara Observatory (:8768)</strong>
-            <p>Interactive web dashboard (<code>simulation/dashboard.py</code>) exposing World Overview, Living World Engine, Entertainment &amp; Fame, Citizen Registry, Data Integrity, Population Editor, and Systems Diagnostics alongside the C# host (:5000), Python API (:5010), and Vite frontend (:3000).</p>
+            <strong class="card-title">Optional Python Simulation &amp; Solara (:8768)</strong>
+            <p><code>simulation/</code> remains available for advanced graph/optimization analytics across 13 Python libraries (NetworkX, py-trees, OR-Tools CP-SAT, Transitions, ReportLab, Pydantic v2, DeepDiff, Hypothesis) and the Solara dashboard (<code>simulation/dashboard.py</code>).</p>
           </div>
         </div>
+        <details class="panel">
+          <summary>Native C# Living World Module Map (<code>LivingWorld/*.cs</code>)</summary>
+          <div class="details-inner">
+            <div tabindex="0" role="region" aria-labelledby="tbl-lw-native-cap" class="table-wrapper">
+              <table style="--label-1:&quot;Module&quot;;--label-2:&quot;Responsibility&quot;">
+                <caption id="tbl-lw-native-cap">Native .NET 8 Living World Engine Modules</caption>
+                <thead><tr><th scope="col">Module</th><th scope="col">Responsibility</th></tr></thead>
+                <tbody>
+                  <tr><th scope="row"><code>NativeLivingWorldService.cs</code></th><td>HTTP API handler, 15s background realtime tick worker, SignalR broadcast sink, and onboarding/activity event ingestion.</td></tr>
+                  <tr><th scope="row"><code>SimulationCoordinator.cs</code> &amp; <code>WorldClock.cs</code></th><td>Authoritative world clock (1 segment = 360 min), realtime anchor alignment, and offline catch-up batch execution.</td></tr>
+                  <tr><th scope="row"><code>PopulationEngine.cs</code> &amp; <code>Citizen.cs</code></th><td>Bounded living citizen population, attributes, household links, employment, and balances seeded from <code>miraverse.db</code>.</td></tr>
+                  <tr><th scope="row"><code>DecisionEngine.cs</code> &amp; <code>CitizenSchedules.cs</code></th><td>Autonomous daily routines, need/goal arbitration, and schedule-driven movement across districts.</td></tr>
+                  <tr><th scope="row"><code>InstitutionEngine.cs</code> &amp; <code>LocationEngine.cs</code></th><td>Institutional workplaces, civic operations, and spatial district/venue tracking.</td></tr>
+                  <tr><th scope="row"><code>MemoryEngine.cs</code>, <code>NarrativeEngine.cs</code> &amp; <code>SocialNetworkEngine.cs</code></th><td>Asymmetric citizen relationships, episodic memories, and structured MAI offline briefing synthesis.</td></tr>
+                  <tr><th scope="row"><code>LivingWorldStore.cs</code> &amp; <code>WorldRuleValidator.cs</code></th><td>SQLite persistence for runs, revisions, and checkpoints with invariant validation.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </details>
+      </section>
+
+      <section id="ch-18b" class="chapter">
+        <h3>XVIII-B. SignalR Realtime Hub, Desktop Shell &amp; MAI Voice</h3>
+        <div class="card-grid">
+          <div class="card">
+            <strong class="card-title">SignalR WorldHub (<code>/hubs/world</code>)</strong>
+            <p><code>Realtime/WorldHub.cs</code> and <code>WorldRealtimeBridge.tsx</code> stream live world ticks, civic events, notifications, incoming institutional AureMail correspondence, and Phaser activity results directly into desktop stores and toasts without polling.</p>
+          </div>
+          <div class="card">
+            <strong class="card-title">MAI Local Voice &amp; TTS Proxy (:5015)</strong>
+            <p><code>MaiTtsProxyApi.cs</code> proxies localhost speech synthesis to <code>mai_tts/server.py</code> (decoupled from simulation ticks), powering <code>maiSpeechService.ts</code>, prerecorded boot greetings, <code>maiMouthSignal.ts</code> lip-sync signals, and mute/stop controls in <code>MAIDock</code>.</p>
+          </div>
+          <div class="card">
+            <strong class="card-title">Desktop Shell &amp; Window Geometry</strong>
+            <p>Reworked into two crisp <strong>44px flat edge-to-edge bars</strong>: a flat dark command topbar (<code>DesktopTopbar.tsx</code>) and a light theme-matched bottom taskbar (<code>DesktopTaskbar.tsx</code>), coordinated with <code>windowGeometry.ts</code> (<code>DESKTOP_MENU_HEIGHT = 44</code>, <code>DESKTOP_DOCK_HEIGHT = 44</code>).</p>
+          </div>
+        </div>
+        <ul>
+          <li><strong>Flat Dark Command Topbar (<code>DesktopTopbar.tsx</code> / <code>DesktopTopbar.css</code>):</strong> 3-zone 44px bar — <em>Left:</em> Citizen Identity button (opens Citizen Hub), Quick Search pill (<code>Ctrl+Space</code> → Orbit App Launcher), and Active Window / Context indicator; <em>Center:</em> Celestial Clock, Radiance/Echo moon phases, Cycle &amp; Weather (opens Chronology); <em>Right:</em> Credits (→ ORYN Treasury), Bio-Aura % (→ VITALS), Live/Local SignalR status, Admin/Creator badge, and a keyboard-roving <code>role="toolbar"</code> System Tray (MAI, Casebook, Phone, Audio, Logout).</li>
+          <li><strong>Flat Light Bottom Taskbar (<code>DesktopTaskbar.tsx</code> / <code>DesktopTaskbar.css</code>):</strong> Full-width 44px bar using the active desktop theme’s light tokens (<code>--studio-paper</code>, <code>--studio-ink</code>, <code>--studio-soft</code>, <code>--studio-accent</code>). Always visible by default with <em>Orbit</em> (left), pinned &amp; running apps with active underline (center), and <em>Customize Desktop</em>, <em>Show Desktop</em>, and a manual <em>Hide Taskbar</em> toggle (right) that collapses to a bottom-right reveal tab and expands maximized windows to the full bottom edge.</li>
+        </ul>
       </section>
 
       <section id="ch-19" class="chapter">
@@ -1321,21 +1395,22 @@ And guard what must never be forgotten.</div>
 
       <section id="ch-21" class="chapter">
         <h3>XXI. Implementation Status &amp; Verification Ledger</h3>
-        <p>Consolidated milestone status reflecting the latest verified builds, architecture cleanups (circular dependency resolution via <code>osHost.ts</code>, Knip cleanup, 7 entertainment fixes), and test suites.</p>
+        <p>Consolidated milestone status reflecting the latest verified builds, native .NET 8 Living World &amp; SignalR rollout, AURA Registration Studio, University Admissions, MAI Voice proxy, and reworked flat Desktop Shell.</p>
         <div tabindex="0" role="region" aria-labelledby="tbl-milestones-cap" class="table-wrapper">
-  <table style="--label-1:"Milestone";--label-2:"Status";--label-3:"Verified Implementation Summary"">
+  <table style="--label-1:&quot;Milestone&quot;;--label-2:&quot;Status&quot;;--label-3:&quot;Verified Implementation Summary&quot;">
     <caption id="tbl-milestones-cap">MiraverseOSx Implementation Status &amp; Verification Ledger (Updated Dec 2026)</caption>
     <thead><tr><th scope="col">Milestone</th><th scope="col">Status</th><th scope="col">Verified Implementation Summary</th></tr></thead>
-    <tbody><tr><th scope="row">1. Repo Audit & DB Consolidation</th><td><span class="badge ok">Verified</span></td><td>Active checkout at <code>D:\MiraverseOSx</code>; <code>miraverse.db</code> tracked (WAL checkpointed before commits) with 82 tables, 24 views, <code>PRAGMA integrity_check = ok</code>.</td></tr><tr><th scope="row">2. Living World Engine</th><td><span class="badge ok">Verified</span></td><td>Authoritative Python/Mesa source in <code>simulation/</code> with 13 integrated libraries (NetworkX, py-trees, OR-Tools, Transitions, ReportLab, Pydantic, DeepDiff, Hypothesis, etc.), revision-guarded checkpoints, and C# proxy auto-start.</td></tr><tr><th scope="row">3. Economy, Careers & Relationships</th><td><span class="badge warn">Active / Partial</span></td><td>Shared citizen balances, atomic <code>LivingWorldTransactions.RequestId</code> ledger, active employment, schedules, and asymmetric relationship graph.</td></tr><tr><th scope="row">4. Entertainment & Celebrity Ecosystem</th><td><span class="badge ok">Verified</span></td><td>All 25 Section XIX organizations in DB, autonomous <code>simulation/entertainment.py</code>, 8-axis fame + community reception, 11 creative disciplines, Creative Studio, playable Songbird audio, and 25 VerseNet portals.</td></tr><tr><th scope="row">5. Professional & Institutional Gameplay</th><td><span class="badge ok">Verified</span></td><td>WORKNET assignments, 6-stage validation, 5-dimension Career Record, OR-Tools/Transitions/Scikit-learn controls, Orynvell Public Records (<code>records.orynvell.gov</code>), and DGAOS/TRACE Batches 1–8.</td></tr><tr><th scope="row">6. VerseNet & Digital Life</th><td><span class="badge ok">Verified</span></td><td>VerseNet portals, Glassline public-service pilot, Dynamic Media Desk, Fylo archiving + ReportLab PDF save in Document Studio, MAI.SPACE, and public-source filtering.</td></tr><tr><th scope="row">7. NPC Intelligence & AI Router</th><td><span class="badge ok">Verified</span></td><td>C# server-side AI router (<code>Ai/</code>) with scoped memory isolation, cost ceilings, and deterministic local fallback (cloud provider availability depends on local keys).</td></tr><tr><th scope="row">8. Solara Observatory</th><td><span class="badge ok">Verified</span></td><td>World Overview, Living World Engine, Entertainment & Fame, Citizen Registry, Data Integrity, Population Editor, and Systems Diagnostics views verified.</td></tr><tr><th scope="row">9. Full Game Integration</th><td><span class="badge warn">Active / Partial</span></td><td>Player↔Living World link (<code>gameplay.livingWorldLink</code>), 360-min WorldClock sync, one-way credit mirror, and WORKNET→run workflow active.</td></tr><tr><th scope="row">10. Testing & Packaging</th><td><span class="badge ok">Verified</span></td><td>422/422 frontend unit tests, 49/49 Playwright E2E tests, 38/38 Python simulation tests, zero-warning .NET 8 build, and self-contained <code>wwwroot</code> packaging.</td></tr></tbody>
+    <tbody><tr><th scope="row">1. Repo Audit &amp; DB Consolidation</th><td><span class="badge ok">Verified</span></td><td>Active checkout at <code>D:\MiraverseOSx</code>; <code>miraverse.db</code> tracked (WAL checkpointed before commits) with 82 tables, 24 views, <code>PRAGMA integrity_check = ok</code>.</td></tr><tr><th scope="row">2. Native Living World &amp; SignalR Hub</th><td><span class="badge ok">Verified</span></td><td>16-module native .NET 8 engine in <code>LivingWorld/</code> with 15s background realtime worker, MAI offline briefings, SignalR <code>/hubs/world</code> (<code>Realtime/WorldHub.cs</code>), and <code>LivingWorldEngineTests</code>; Python/Mesa analytics in <code>simulation/</code> remain optional.</td></tr><tr><th scope="row">3. Onboarding, Admissions &amp; BioScan</th><td><span class="badge ok">Verified</span></td><td>5-step AURA Citizen Registration Studio, <code>OnboardingOrchestrator</code> (phone, AureMail, Patient ID, 10-item Welcome Packet), Admin Login on boot/sign-in, multi-step University Admissions (<code>EnrollmentCatalog.ts</code>, <code>EduAdmissionsFlow.tsx</code>), and Phaser 4 Faith Medical Bio-Aura Scanner.</td></tr><tr><th scope="row">4. Entertainment &amp; Celebrity Ecosystem</th><td><span class="badge ok">Verified</span></td><td>All 25 Section XIX organizations in DB, autonomous <code>simulation/entertainment.py</code>, 8-axis fame + community reception, 11 creative disciplines, Creative Studio, playable Songbird audio, and 25 VerseNet portals.</td></tr><tr><th scope="row">5. Professional &amp; Institutional Gameplay</th><td><span class="badge ok">Verified</span></td><td>WORKNET assignments, 6-stage validation, 5-dimension Career Record, Orynvell Public Records (<code>records.orynvell.gov</code>), and DGAOS/TRACE Batches 1–8.</td></tr><tr><th scope="row">6. Desktop Shell &amp; Window Geometry</th><td><span class="badge ok">Verified</span></td><td>44px flat dark Command Topbar (<code>DesktopTopbar.tsx</code>), 44px full-width light theme-matched Taskbar (<code>DesktopTaskbar.tsx</code>) with manual collapse, and inset-aware <code>windowGeometry.ts</code> (verified by <code>window-geometry.test.mjs</code>).</td></tr><tr><th scope="row">7. NPC Intelligence, AI Router &amp; MAI Voice</th><td><span class="badge ok">Verified</span></td><td>C# server-side AI router (<code>Ai/</code>) with scoped memory isolation + localhost MAI TTS proxy (<code>MaiTtsProxyApi.cs</code> on <code>:5015</code>), prerecorded greetings, and lip-sync mouth signals.</td></tr><tr><th scope="row">8. Native &amp; Solara Observatory</th><td><span class="badge ok">Verified</span></td><td>Native read-only <code>ObservatoryApi.cs</code> (<code>/api/observatory/*</code>) + <code>observatory.html</code> (no Python required), alongside optional Solara Observatory (<code>:8768</code>).</td></tr><tr><th scope="row">9. Full Game Integration</th><td><span class="badge warn">Active / Partial</span></td><td>Player↔Living World link (<code>gameplay.livingWorldLink</code>), 360-min WorldClock sync, one-way credit mirror, onboarding &amp; Phaser activity ingestion, and WORKNET→run workflow active.</td></tr><tr><th scope="row">10. Testing &amp; Packaging</th><td><span class="badge ok">Verified</span></td><td>Frontend unit &amp; geometry suites, Playwright E2E tests, .NET 8 <code>LivingWorldEngineTests</code> &amp; <code>AiRoutingTests</code>, Python simulation tests, and self-contained <code>wwwroot</code> Vite packaging.</td></tr></tbody>
   </table>
 </div>
         <details class="panel">
           <summary>Quick Playtest &amp; Verification Commands</summary>
           <div class="details-inner">
             <ul>
-              <li><strong>Launch Dev Stack:</strong> <code>npm start</code> (C# .NET 8 host <code>:5000</code> + Vite <code>:3000</code>; Python Living World API <code>:5010</code> auto-starts).</li>
-              <li><strong>Frontend Checks:</strong> <code>npm run typecheck --prefix frontend</code> &amp; <code>npm test --prefix frontend</code> (422 unit tests) &amp; Playwright E2E (49 tests).</li>
-              <li><strong>Simulation Checks:</strong> <code>.venv\Scripts\python.exe -m pytest simulation/tests</code> (38 tests including Hypothesis invariants).</li>
+              <li><strong>Launch Dev Stack:</strong> <code>npm start</code> (C# .NET 8 host <code>:5000</code> with Native Living World + SignalR <code>/hubs/world</code> + Observatory <code>/api/observatory/*</code>, and Vite <code>:3000</code>; MAI TTS proxy <code>:5015</code> auto-starts on demand).</li>
+              <li><strong>Frontend Checks:</strong> <code>npm run typecheck</code>, <code>npm run build:frontend</code>, <code>npm test --prefix frontend</code>, and <code>node --test frontend/tests/window-geometry.test.mjs</code>.</li>
+              <li><strong>.NET Engine Tests:</strong> <code>dotnet run --project tests/LivingWorldEngineTests/LivingWorldEngineTests.csproj</code> &amp; <code>npm run test:ai-routing</code>.</li>
+              <li><strong>Optional Python / Solara Checks:</strong> <code>.venv\Scripts\python.exe -m pytest simulation/tests</code> and <code>npm run observatory:solara</code>.</li>
               <li><strong>Data Audits:</strong> <code>node scripts/audit_characters.mjs --check</code>, <code>node --test tests/design-assets.test.mjs</code>, and <code>.venv\Scripts\python.exe scripts/migrate_content_to_sqlite.py --check</code>.</li>
             </ul>
           </div>

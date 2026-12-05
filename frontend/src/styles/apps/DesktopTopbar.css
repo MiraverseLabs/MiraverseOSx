@@ -1,0 +1,527 @@
+/* Flat Desktop Command Bar (44px) — clean hairline surface, subtle squared controls, no glows or gradients */
+
+.mira-desktop {
+  --desktop-menu-height: 44px;
+}
+
+html .mira-desktop .desktop-menubar.hud-topbar {
+  box-sizing: border-box;
+  height: var(--desktop-menu-height);
+  min-height: var(--desktop-menu-height);
+  flex-shrink: 0;
+  padding: 0 12px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  position: relative;
+  z-index: 20002;
+  background: color-mix(in srgb, var(--studio-accent, #474272) 8%, #16141d);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  color: #e8e5f0;
+  font-family: var(--font-ui);
+}
+
+.hud-zone {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.hud-zone-left {
+  justify-content: flex-start;
+}
+
+.hud-zone-center {
+  justify-content: center;
+}
+
+.hud-zone-right {
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+/* Vertical hairline separators using border so forced-colors mode preserves them */
+.hud-sep {
+  display: inline-block;
+  block-size: 16px;
+  inline-size: 0;
+  border-inline-start: 1px solid rgba(255, 255, 255, 0.12);
+  flex-shrink: 0;
+  margin: 0 2px;
+}
+
+.hud-pill-divider {
+  display: inline-block;
+  block-size: 12px;
+  inline-size: 0;
+  border-inline-start: 1px solid rgba(255, 255, 255, 0.14);
+  flex-shrink: 0;
+}
+
+/* Shared button base */
+.hud-topbar button {
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.hud-topbar button:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--studio-accent, #a89fd4) 70%, #ffffff);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hud-citizen-pill,
+  .hud-search-pill,
+  .hud-celestial-hub,
+  .hud-stat-chip,
+  .hud-admin-badge,
+  .hud-topbar .hud-tray-btn,
+  .hud-topbar .mai-toggle {
+    transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+  }
+}
+
+/* LEFT: Citizen Identity */
+.hud-citizen-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-block-size: 28px;
+  padding: 2px 8px 2px 4px;
+  border-radius: 5px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #f0edf7;
+  flex-shrink: 0;
+  max-width: 190px;
+}
+
+.hud-avatar {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 4px;
+  overflow: hidden;
+  background: #272334;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  flex-shrink: 0;
+}
+
+.hud-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.hud-avatar img.hud-avatar-logo {
+  width: 15px;
+  height: 15px;
+  object-fit: contain;
+}
+
+.hud-citizen-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.hud-citizen-name {
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hud-citizen-sub {
+  font-family: var(--font-mono, monospace);
+  font-size: 10px;
+  font-weight: 600;
+  padding: 1px 5px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.07);
+  color: #bcb6cf;
+  white-space: nowrap;
+}
+
+/* LEFT: Quick Search / Launcher */
+.hud-search-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-block-size: 28px;
+  padding: 0 8px;
+  border-radius: 5px;
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  background: rgba(255, 255, 255, 0.04);
+  color: #b7b1c9;
+  font-size: 11.5px;
+  flex-shrink: 0;
+}
+
+.hud-search-pill[aria-expanded='true'] {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.24);
+  color: #ffffff;
+}
+
+.hud-search-label {
+  white-space: nowrap;
+}
+
+.hud-kbd {
+  font-family: var(--font-mono, monospace);
+  font-size: 9.5px;
+  padding: 1px 4px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: #9e97b4;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+/* LEFT: Active Window / Context Indicator */
+.hud-context-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-size: 11.5px;
+  color: #a9a2be;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.hud-context-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #8e87a8;
+  flex-shrink: 0;
+}
+
+.hud-context-pill[data-editing='true'] {
+  color: #e6c677;
+}
+
+.hud-context-pill[data-editing='true'] .hud-context-dot {
+  background: #e6c677;
+}
+
+.hud-context-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 500;
+}
+
+/* CENTER: Celestial Clock & Weather */
+.hud-celestial-hub {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-block-size: 28px;
+  padding: 0 10px;
+  border-radius: 5px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #edeaf5;
+  font-size: 11.5px;
+  white-space: nowrap;
+}
+
+.hud-clock {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 7px;
+  font-size: 11.5px;
+}
+
+.hud-clock-date {
+  color: #b4aec6;
+  font-weight: 500;
+}
+
+.hud-clock-time {
+  color: #f5f3fa;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.hud-moons {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.hud-moons .moon-icon {
+  font-size: 12.5px;
+  line-height: 1;
+}
+
+.hud-moon-echo {
+  opacity: 0.8;
+}
+
+.hud-cycle {
+  font-family: var(--font-mono, monospace);
+  font-size: 10.5px;
+  font-weight: 600;
+  color: #c2bcd4;
+}
+
+.hud-weather {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #c2bcd4;
+  font-size: 11px;
+}
+
+.hud-weather svg {
+  color: #a9a2be;
+  flex-shrink: 0;
+}
+
+/* RIGHT: Inline Telemetry */
+.hud-telemetry-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.hud-stat-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-block-size: 26px;
+  padding: 0 7px;
+  border-radius: 4px;
+  border: 1px solid transparent;
+  background: rgba(255, 255, 255, 0.04);
+  color: #e4e0ef;
+  font-family: var(--font-mono, monospace);
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.hud-stat-credits svg,
+.hud-stat-unit {
+  color: #d6ba78;
+}
+
+.hud-stat-unit {
+  font-size: 10px;
+}
+
+.hud-stat-aura[data-tone='good'] svg {
+  color: #84b8a8;
+}
+
+.hud-stat-aura[data-tone='warn'] svg {
+  color: #d6ba78;
+}
+
+.hud-stat-aura[data-tone='low'] {
+  background: rgba(217, 108, 134, 0.14);
+  color: #f3bcc8;
+}
+
+.hud-stat-aura[data-tone='low'] svg {
+  color: #e3869c;
+}
+
+/* Flatten WorldRealtimeBridge pill inside topbar */
+.hud-topbar > .hud-zone-right > span[title*='SignalR'] {
+  border-radius: 4px !important;
+  padding: 2px 6px !important;
+  background: rgba(255, 255, 255, 0.04) !important;
+  border-color: rgba(255, 255, 255, 0.1) !important;
+  color: #b4aec6 !important;
+}
+
+/* RIGHT: Admin / Creator Badge */
+.hud-admin-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-block-size: 26px;
+  padding: 0 7px;
+  border-radius: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.06);
+  color: #e8e5f0;
+  font-size: 10px;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* RIGHT: System Tray Toolbar */
+.hud-topbar .hud-system-tray {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  position: relative;
+}
+
+.hud-topbar .hud-tray-btn,
+.hud-topbar .mai-toggle {
+  min-inline-size: 28px;
+  min-block-size: 28px;
+  padding: 0;
+  border-radius: 5px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #cfc9df;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+
+.hud-topbar .mai-toggle {
+  padding: 0 7px;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.hud-topbar .hud-tray-btn[aria-pressed='true'],
+.hud-topbar .mai-toggle[aria-expanded='true'] {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+}
+
+.hud-topbar .hud-tray-btn .desktop-call-count {
+  top: -2px;
+  right: -2px;
+  background: #d8d1eb;
+  color: #16141d;
+  font-weight: 700;
+  min-width: 14px;
+  height: 14px;
+  padding: 0 3px;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 3px;
+}
+
+/* Hover feedback gated to hover-capable pointers */
+@media (hover: hover) {
+  .hud-citizen-pill:hover,
+  .hud-search-pill:hover,
+  .hud-celestial-hub:hover,
+  .hud-stat-chip:hover,
+  .hud-admin-badge:hover,
+  .hud-topbar .hud-tray-btn:hover,
+  .hud-topbar .mai-toggle:hover {
+    background: rgba(255, 255, 255, 0.09);
+    border-color: rgba(255, 255, 255, 0.12);
+    color: #ffffff;
+  }
+
+  .hud-topbar .hud-tray-logout:hover {
+    background: rgba(217, 108, 134, 0.16);
+    border-color: rgba(217, 108, 134, 0.3);
+    color: #f3bcc8;
+  }
+}
+
+/* Coarse pointer touch-target sizing */
+@media (pointer: coarse) {
+  .hud-topbar .hud-tray-btn,
+  .hud-topbar .mai-toggle {
+    min-inline-size: 36px;
+    min-block-size: 36px;
+  }
+}
+
+/* High-contrast / Forced Colors support */
+@media (forced-colors: active) {
+  .hud-topbar button {
+    border: 1px solid ButtonText;
+    color: ButtonText;
+  }
+  .hud-topbar button[aria-pressed='true'],
+  .hud-topbar button[aria-expanded='true'] {
+    background: Highlight;
+    color: HighlightText;
+  }
+}
+
+/* Graceful Responsive Collapse */
+@media (max-width: 1280px) {
+  .hud-kbd,
+  .hud-weather-label,
+  .hud-weather-divider {
+    display: none;
+  }
+}
+
+@media (max-width: 1080px) {
+  .hud-context-pill,
+  .hud-context-sep,
+  .hud-search-label,
+  .hud-citizen-sub {
+    display: none;
+  }
+  .hud-search-pill {
+    padding: 0;
+    min-inline-size: 28px;
+    justify-content: center;
+  }
+  .hud-clock-date {
+    display: none;
+  }
+}
+
+@media (max-width: 820px) {
+  html .mira-desktop .desktop-menubar.hud-topbar {
+    padding: 0 8px;
+    gap: 6px;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+  .hud-citizen-name,
+  .hud-telemetry-group,
+  .hud-admin-badge,
+  .hud-weather {
+    display: none;
+  }
+  .hud-citizen-pill {
+    padding: 2px;
+  }
+  .hud-celestial-hub {
+    padding: 0 8px;
+    gap: 6px;
+  }
+  .hud-topbar .mai-label {
+    display: none;
+  }
+  .hud-topbar .mai-toggle {
+    padding: 0;
+    min-inline-size: 28px;
+  }
+}
+
+@media (max-width: 480px) {
+  .hud-moons,
+  .hud-pill-divider {
+    display: none;
+  }
+}

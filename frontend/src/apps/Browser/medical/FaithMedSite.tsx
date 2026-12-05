@@ -1,7 +1,7 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
-  Activity, ArrowRight, ArrowUpRight, Calendar, CheckCircle2, FileText,
-  HeartPulse, MapPin, Package, Pill, ShieldCheck, Stethoscope,
+  Activity, ArrowRight, ArrowUpRight, Calendar, CheckCircle2, Download, FileText,
+  HeartPulse, MapPin, Package, Pill, ShieldCheck, Sparkles, Stethoscope, Volume2,
 } from 'lucide-react';
 import {
   FAITH_DEPARTMENTS,
@@ -10,6 +10,11 @@ import {
 } from '../../../gameplay/Medical';
 import { useMedicalStore } from '../../../store/useMedicalStore';
 import { useOSStore } from '../../../store/useOSStore';
+import { useCommsStore } from '../../../store/useCommsStore';
+import maiSpeech from '../../../services/maiSpeechService';
+import PhaserActivityHost from '../../../phaser/PhaserActivityHost';
+import { BIO_SCAN_ACTIVITY } from '../../../phaser/scenes/BioScanActivityScene';
+import type { PhaserActivityOutcome } from '../../../phaser/types';
 import { faithMedUrl, parseFaithMedUrl, type FaithMedSection } from './faithMedRouter';
 import './faithmed.css';
 
@@ -63,6 +68,100 @@ export default function FaithMedSite({
   const [slot, setSlot] = useState(SLOTS[0]);
   const [reason, setReason] = useState('');
   const [notice, setNotice] = useState('');
+  const [scannerOpen, setScannerOpen] = useState(false);
+  const [scanOutcome, setScanOutcome] = useState<PhaserActivityOutcome | null>(null);
+  const [maiExplaining, setMaiExplaining] = useState(false);
+
+  const scanInitialData = useMemo(
+    () => ({
+      citizenName: os.gameplay.identity?.profileDisplayName || player?.name || 'Meridion Citizen',
+      speciesName: os.gameplay.characterProfile?.speciesId || 'Standard Lineage',
+    }),
+    [os.gameplay.identity?.profileDisplayName, player?.name, os.gameplay.characterProfile?.speciesId],
+  );
+
+  const handlePhaserScanComplete = (outcome: PhaserActivityOutcome) => {
+    setScanOutcome(outcome);
+    if (!scannedThisCycle) {
+      os.runFaithDiagnosticScan?.();
+    }
+    const freq = outcome.metrics.auraFrequencyHz ?? 432.8;
+    const clarity = outcome.metrics.cellularClarity ?? 'Healthy Baseline';
+    const stability = outcome.metrics.stabilityPct ?? outcome.score;
+    const citizenName = scanInitialData.citizenName;
+    const maid = os.gameplay.identity?.maid || os.gameplay.identity?.citizenId || 'MAID-ACTIVE';
+
+    try {
+      useCommsStore.getState().deliverInstitutionalEmail?.({
+        id: `FMED-BIOSCAN-${cycle}-${Date.now()}`,
+        sender: 'Faith Medical Telemetry Lab',
+        senderAddress: 'telemetry@faithmed.aure',
+        recipientAddress: `${citizenName.toLowerCase().replace(/[^a-z0-9]+/g, '.')}@auremail.aure`,
+        faction: 'Faith Medical Group',
+        subject: `Bio-Aura Resonance Report — Cycle ${cycle} (${clarity})`,
+        body: [
+          `FAITH MEDICAL GROUP · CLINICAL TELEMETRY REPORT`,
+          `Patient: ${citizenName} (${maid})`,
+          `Cycle: ${cycle}`,
+          ``,
+          `• Harmonic Frequency: ${freq} Hz`,
+          `• Resonance Stability: ${stability}%`,
+          `• Cellular Clarity: ${clarity}`,
+          `• Nodes Verified: ${outcome.metrics.nodesVerified ?? 3}/3`,
+          ``,
+          `Summary: ${outcome.summary}`,
+          `This record has been synced to your AURA Patient Portal and Living World log.`,
+        ].join('\n'),
+        time: 'Just now',
+        read: false,
+        folder: 'inbox',
+        accountType: 'institutional',
+        category: 'institution',
+        linkedApp: 'vitals',
+        verifiedSender: true,
+        institutionalSeal: 'FAITH-MEDICAL-TELEMETRY',
+        attachment: null,
+      });
+    } catch {
+      /* Non-fatal if comms store unavailable */
+    }
+
+    setNotice(`Interactive Bio-Aura Scan complete (${freq} Hz · ${clarity}). Clinical report delivered to AureMail and synced via SignalR.`);
+  };
+
+  const handleDownloadReport = () => {
+    if (!scanOutcome) return;
+    const lines = [
+      'FAITH MEDICAL GROUP — BIO-AURA CLINICAL REPORT',
+      `Patient: ${scanInitialData.citizenName}`,
+      `Cycle: ${cycle}`,
+      `Score: ${scanOutcome.score}/100`,
+      `Summary: ${scanOutcome.summary}`,
+      `Harmonic Frequency: ${scanOutcome.metrics.auraFrequencyHz} Hz`,
+      `Stability: ${scanOutcome.metrics.stabilityPct}%`,
+      `Cellular Clarity: ${scanOutcome.metrics.cellularClarity}`,
+    ].join('\n');
+    const blob = new Blob([lines], { type: 'text/plain;charset=utf-8' });
+    const dlUrl = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = dlUrl;
+    a.download = `FaithMed_BioScan_Cycle_${cycle}.txt`;
+    a.click();
+    URL.revokeObjectURL(dlUrl);
+  };
+
+  const handleMaiExplain = async () => {
+    if (!scanOutcome || maiExplaining) return;
+    setMaiExplaining(true);
+    const text = `Your Faith Medical Bio-Aura scan is complete. Harmonic frequency measured at ${scanOutcome.metrics.auraFrequencyHz} hertz with ${scanOutcome.metrics.stabilityPct} percent stability, rated ${scanOutcome.metrics.cellularClarity}. Your full clinical report has been delivered to AureMail.`;
+    try {
+      await maiSpeech.speak(text, { priority: 'high' });
+    } catch {
+      /* Fallback silently if local TTS server is offline */
+    } finally {
+      setMaiExplaining(false);
+    }
+  };
 
   const handleBook = (e: React.FormEvent) => {
     e.preventDefault();
@@ -368,14 +467,60 @@ export default function FaithMedSite({
             <section className="fmed-card" style={{ background: '#edf8f6', borderColor: '#98d6ce' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 14 }}>
                 <div>
-                  <span className="fmed-eyebrow">Cycle {cycle} Telemetry Calibration</span>
+                  <span className="fmed-eyebrow">Cycle {cycle} Telemetry Calibration · Phaser + SignalR</span>
                   <h3>Personal Baseline Bio-Aura Scan</h3>
-                  <p>Free routine diagnostic scan restoring +20% Aura Integrity and +10 Stamina once per cycle.</p>
+                  <p>Run the interactive Bio-Aura scanner to restore +20% Aura Integrity, deliver a verified AureMail clinical report, and log telemetry to the Living World.</p>
                 </div>
-                <button className="fmed-btn-primary" disabled={scannedThisCycle} onClick={handleBaselineScan}>
-                  {scannedThisCycle ? <><CheckCircle2 size={14} /> Scanned This Cycle</> : 'Run Baseline Aura Scan (0 ₡)'}
-                </button>
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                  <button className="fmed-btn-primary" onClick={() => setScannerOpen(o => !o)}>
+                    <Sparkles size={14} /> {scannerOpen ? 'Hide Interactive Scanner' : 'Launch Interactive Scanner'}
+                  </button>
+                  <button className="fmed-btn-secondary" disabled={scannedThisCycle} onClick={handleBaselineScan}>
+                    {scannedThisCycle ? <><CheckCircle2 size={14} /> Scanned This Cycle</> : 'Quick Scan (0 ₡)'}
+                  </button>
+                </div>
               </div>
+
+              {scannerOpen && (
+                <div style={{ marginTop: 16 }}>
+                  <PhaserActivityHost
+                    activity={BIO_SCAN_ACTIVITY}
+                    initialData={scanInitialData}
+                    characterId={os.gameplay.identity?.maid || os.gameplay.identity?.citizenId || null}
+                    broadcastToSignalR={true}
+                    onOutcome={handlePhaserScanComplete}
+                  />
+                </div>
+              )}
+
+              {scanOutcome && (
+                <div
+                  style={{
+                    marginTop: 14,
+                    padding: 14,
+                    borderRadius: 12,
+                    background: '#ffffff',
+                    border: '1px solid #98d6ce',
+                    display: 'flex',
+                    flexWrap: 'wrap',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: 12,
+                  }}
+                >
+                  <div style={{ fontSize: 12.5, color: '#0f3f42' }}>
+                    <strong>Clinical Telemetry Verified:</strong> {scanOutcome.metrics.auraFrequencyHz} Hz · Stability {scanOutcome.metrics.stabilityPct}% · <em>{String(scanOutcome.metrics.cellularClarity)}</em>
+                  </div>
+                  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                    <button className="fmed-btn-secondary" onClick={handleMaiExplain} disabled={maiExplaining}>
+                      <Volume2 size={13} /> {maiExplaining ? 'MAI Speaking…' : 'Have MAI Explain'}
+                    </button>
+                    <button className="fmed-btn-primary" onClick={handleDownloadReport}>
+                      <Download size={13} /> Download Report
+                    </button>
+                  </div>
+                </div>
+              )}
             </section>
 
             <section className="fmed-card">

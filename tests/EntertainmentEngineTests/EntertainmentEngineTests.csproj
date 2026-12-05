@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="8.0.10" />
+    <PackageReference Include="MathNet.Numerics" Version="5.0.0" />
+    <Compile Include="Program.cs" />
+    <Compile Include="..\..\LivingWorld\Entertainment\EntertainmentModels.cs" Link="LivingWorld\Entertainment\EntertainmentModels.cs" />
+    <Compile Include="..\..\LivingWorld\Entertainment\EntertainmentNumerics.cs" Link="LivingWorld\Entertainment\EntertainmentNumerics.cs" />
+    <Compile Include="..\..\LivingWorld\Entertainment\EntertainmentEngine.cs" Link="LivingWorld\Entertainment\EntertainmentEngine.cs" />
+  </ItemGroup>
+</Project>

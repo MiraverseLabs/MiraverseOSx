@@ -12,6 +12,7 @@ using Dapper;
 using Photino.NET;
 using DotNetEnv;
 using MiraverseOSx.Ai;
+using MiraverseOSx.Realtime;
 
 namespace MiraverseOSx
 {
@@ -41,18 +42,28 @@ namespace MiraverseOSx
         private static MediaAssetApi? _mediaApi;
         private static LivingWorldApi? _livingWorldApi;
         private static MiraverseOSx.LivingWorld.NativeLivingWorldService? _nativeLivingWorld;
+        private static WorldRealtimeServer? _worldRealtimeServer;
         private static MaiTtsProxyApi? _maiTtsApi;
         private static Process? _livingWorldProcess;
         private static ObservatoryApi? _observatoryApi;
         private static CanonicalDataApi? _canonicalDataApi;
         private static SpeciesRegistryApi? _speciesRegistryApi;
         private static AiHttpHandler? _aiHttpHandler;
+        private static MiraverseOSx.Ai.Mai.MaiHttpHandler? _maiHttpHandler;
         private static readonly HttpClient _httpClient = new HttpClient();
         private static readonly string _externalLaunchToken = Guid.NewGuid().ToString("N");
 
         [STAThread]
         static void Main(string[] args)
         {
+            using var instanceGuard = new System.Threading.Mutex(true, "MiraverseOSx.LivingWorld.Host", out bool isFirstInstance);
+            if (!isFirstInstance)
+            {
+                Console.Error.WriteLine("MiraverseOSx is already running. Stop the existing backend before starting another instance.");
+                Environment.ExitCode = 1;
+                return;
+            }
+
             // 1. Load .env environment variables immediately
             try
             {
@@ -77,6 +88,10 @@ namespace MiraverseOSx
             var dataDirectory = Argument("--data-dir") ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "MiraverseOSx");
             _worldApi = new WorldSaveApi(dataDirectory);
             _mediaApi = new MediaAssetApi(dataDirectory);
+            var signalRPort = int.TryParse(Environment.GetEnvironmentVariable("MIRAVERSE_SIGNALR_PORT"), out var configuredSignalRPort) ? configuredSignalRPort : 5005;
+            _worldRealtimeServer = new WorldRealtimeServer(signalRPort);
+            _worldRealtimeServer.StartInBackground();
+
             var livingWorldPort = int.TryParse(Environment.GetEnvironmentVariable("MIRAVERSE_LIVINGWORLD_PORT"), out var configuredPort) ? configuredPort : 5010;
             var usePythonLivingWorld = Environment.GetEnvironmentVariable("MIRAVERSE_USE_PYTHON_LIVINGWORLD") == "1";
             if (!usePythonLivingWorld)
@@ -84,8 +99,8 @@ namespace MiraverseOSx
                 var sourceDb = DatabasePaths.ResolveSourceDatabase();
                 if (File.Exists(sourceDb))
                 {
-                    _nativeLivingWorld = new MiraverseOSx.LivingWorld.NativeLivingWorldService(sourceDb, startRealtimeWorker: true);
-                    Console.WriteLine("[LivingWorld] Running native C# / .NET Living World Engine (no Python/Solara required).");
+                    _nativeLivingWorld = new MiraverseOSx.LivingWorld.NativeLivingWorldService(sourceDb, startRealtimeWorker: true, realtimeServer: _worldRealtimeServer);
+                    Console.WriteLine("[LivingWorld] Running native C# / .NET Living World Engine + SignalR WorldHub.");
                 }
             }
             _livingWorldApi = new LivingWorldApi(livingWorldPort, _nativeLivingWorld is not null ? _nativeLivingWorld.TryHandleAsync : null);
@@ -104,6 +119,10 @@ namespace MiraverseOSx
             var openAiProvider = new OpenAiProvider(_httpClient);
             var routerService = new AiRouterService(memoryRepo, costController, geminiProvider, openAiProvider, new OpenAiProvider(_httpClient, isGroq: true));
             _aiHttpHandler = new AiHttpHandler(routerService);
+            var maiWorldBible = new MiraverseOSx.Ai.Mai.WorldBibleIndex(Directory.GetCurrentDirectory());
+            var maiGateway = new MiraverseOSx.Ai.Mai.MaiDataGateway(DatabasePaths.ResolveSourceDatabase(), _nativeLivingWorld);
+            var maiStore = new MiraverseOSx.Ai.Mai.MaiStore(dataDirectory);
+            _maiHttpHandler = new MiraverseOSx.Ai.Mai.MaiHttpHandler(routerService, maiWorldBible, maiGateway, maiStore);
             var serverOnly = Array.Exists(args, value => value == "--server-only");
             int requestedPort = int.TryParse(Argument("--port"), out var parsedPort) && parsedPort is >= 1024 and <= 65535 ? parsedPort : 5000;
             // Native windows use their server's own origin; Vite targets the fixed development port.
@@ -201,6 +220,7 @@ namespace MiraverseOSx
                     if (await _speciesRegistryApi.HandleRoute(context, sub)) return;
                 }
                 if (_aiHttpHandler != null && await _aiHttpHandler.Handle(context, relPath)) return;
+                if (_maiHttpHandler != null && await _maiHttpHandler.Handle(context, relPath)) return;
 
                 // --- SQLITE API ROUTE INTERCEPTOR ---
                 if (relPath.Equals("api/documents", StringComparison.OrdinalIgnoreCase))
@@ -351,6 +371,7 @@ namespace MiraverseOSx
         private static void StopLocalWebServer()
         {
             try { _nativeLivingWorld?.Dispose(); _nativeLivingWorld = null; } catch { }
+            try { _worldRealtimeServer?.Dispose(); _worldRealtimeServer = null; } catch { }
             try { _maiTtsApi?.Dispose(); } catch { }
             try
             {
