@@ -7,11 +7,13 @@ import { fetchRoyalLiaison, type RoyalLiaisonResponse } from '@/lib/dga-institut
 interface DgaRoyalLiaisonWorkspaceProps {
   clearanceLevel: number;
   isAdmin: boolean;
+  citizenKey?: string;
 }
 
 export function DgaRoyalLiaisonWorkspace({
   clearanceLevel,
   isAdmin,
+  citizenKey,
 }: DgaRoyalLiaisonWorkspaceProps) {
   const [data, setData] = useState<RoyalLiaisonResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -21,7 +23,7 @@ export function DgaRoyalLiaisonWorkspace({
     setLoading(true);
     setError(null);
     try {
-      const res = await fetchRoyalLiaison({ clearance: clearanceLevel, isAdmin });
+      const res = await fetchRoyalLiaison({ clearance: clearanceLevel, isAdmin, citizenKey });
       setData(res);
     } catch (err: any) {
       setError(err?.message || 'Unable to reach Royal & Chivalric Liaison backend.');
@@ -32,7 +34,7 @@ export function DgaRoyalLiaisonWorkspace({
 
   useEffect(() => {
     void load();
-  }, [clearanceLevel, isAdmin]);
+  }, [clearanceLevel, isAdmin, citizenKey]);
 
   return (
     <div className="flex-1 flex flex-col h-full bg-[#f0eff5] text-[#1f1e30] overflow-hidden font-sans">

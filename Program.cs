@@ -51,6 +51,7 @@ namespace MiraverseOSx
         private static AiHttpHandler? _aiHttpHandler;
         private static MiraverseOSx.Ai.Mai.MaiHttpHandler? _maiHttpHandler;
         private static MiraverseOSx.LivingWorld.Dga.DgaInstitutionalService? _dgaInstitutionalService;
+        private static MiraverseOSx.LivingWorld.Dga.Scenario.DgaScenarioEngine? _dgaScenarioEngine;
         private static readonly HttpClient _httpClient = new HttpClient();
         private static readonly string _externalLaunchToken = Guid.NewGuid().ToString("N");
 
@@ -122,6 +123,7 @@ namespace MiraverseOSx
             _aiHttpHandler = new AiHttpHandler(routerService);
             var maiWorldBible = new MiraverseOSx.Ai.Mai.WorldBibleIndex(Directory.GetCurrentDirectory());
             _dgaInstitutionalService = new MiraverseOSx.LivingWorld.Dga.DgaInstitutionalService(dataDirectory, _nativeLivingWorld);
+            _dgaScenarioEngine = new MiraverseOSx.LivingWorld.Dga.Scenario.DgaScenarioEngine(dataDirectory, _nativeLivingWorld);
             var maiGateway = new MiraverseOSx.Ai.Mai.MaiDataGateway(DatabasePaths.ResolveSourceDatabase(), _nativeLivingWorld, _dgaInstitutionalService);
             var maiStore = new MiraverseOSx.Ai.Mai.MaiStore(dataDirectory);
             _maiHttpHandler = new MiraverseOSx.Ai.Mai.MaiHttpHandler(routerService, maiWorldBible, maiGateway, maiStore);
@@ -223,6 +225,7 @@ namespace MiraverseOSx
                 }
                 if (_aiHttpHandler != null && await _aiHttpHandler.Handle(context, relPath)) return;
                 if (_maiHttpHandler != null && await _maiHttpHandler.Handle(context, relPath)) return;
+                if (_dgaScenarioEngine != null && await _dgaScenarioEngine.Handle(context, relPath)) return;
                 if (_dgaInstitutionalService != null && await _dgaInstitutionalService.Handle(context, relPath)) return;
 
                 // --- SQLITE API ROUTE INTERCEPTOR ---

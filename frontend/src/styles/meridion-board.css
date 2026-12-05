@@ -1,0 +1,122 @@
+/* MiraverseOSx core visual board: fantasy realism, crafted materials, restrained motion. */
+:root {
+  --meridion-gold: #b58b49;
+  --meridion-gold-light: #f0d59a;
+  --meridion-plum: #291e35;
+  --font-editorial-masthead: 'Fraunces', Georgia, serif;
+  --font-editorial-body: 'Crimson Text', Georgia, serif;
+  --font-editorial-luxury: 'Bodoni Moda', Georgia, serif;
+  --mira-ink: #2c2633;
+  --mira-muted: #716354;
+  --mira-paper: #fff5e8;
+  --mira-canvas: #f4e9d9;
+  --mira-line: #d6c3a4;
+  --color-canvas-bg: #f4e9d9;
+  --color-surface-card: #fff8ef;
+  --color-surface-subtle: #f0e5d5;
+  --color-text-primary: #2c2633;
+  --color-text-secondary: #504452;
+  --color-text-muted: #716354;
+  --color-border-subtle: #dfcfb8;
+  --color-border-strong: #bca47f;
+}
+html:not([data-mira-appearance=dark]) {
+  --os-canvas: #f4e9d9;
+  --os-surface: #fff7ec;
+  --os-raised: #eee1ce;
+  --os-text: #2c2633;
+  --os-secondary: #706052;
+  --os-border: #d2bb98;
+  --os-accent: #604079;
+  --os-focus: #79548f;
+}
+.mira-desktop {
+  --shell-ink: var(--studio-ink);
+  --shell-line: var(--studio-line);
+  background: #211829;
+}
+/* The city remains a place to inhabit; the gold border is quiet enough for daily use. */
+html .mira-desktop .purple-wallpaper {
+  background: linear-gradient(180deg, #21182933, #21182922 40%, #211829b8), url('/images/wallpapers/aureline-city-beneath-the-heavens.png') center / cover;
+}
+html .mira-desktop .purple-ribbon, html .mira-desktop .purple-glitter { display: none; }
+html .mira-desktop .purple-star { opacity: .16; }
+html .mira-desktop .desktop-surface { background: linear-gradient(90deg, #21182933, transparent 30%, transparent 70%, #21182933); }
+html .mira-desktop .desktop-menubar.hud-topbar {
+  background: linear-gradient(110deg, #211829, color-mix(in srgb, var(--studio-end) 48%, #211829));
+  border-bottom: 1px solid #b58b4980;
+  box-shadow: 0 2px 12px #160d2333;
+  color: #fff0d7;
+}
+html .mira-desktop .hud-citizen-name { color: #fff0d7; }
+html .mira-desktop .hud-search-pill, html .mira-desktop .hud-celestial-hub { border-color: #b58b494d; background: #fff0d709; }
+html .mira-desktop .flat-taskbar-bar {
+  background: linear-gradient(#fff8ed, var(--studio-paper));
+  border-top: 1px solid var(--meridion-gold);
+  box-shadow: 0 -3px 18px #21182925;
+}
+html .mira-desktop .desktop-widget-group, html .mira-desktop .desktop-house-widget {
+  background: linear-gradient(135deg, color-mix(in srgb, var(--studio-paper) 96%, transparent), color-mix(in srgb, var(--studio-soft) 93%, transparent));
+  border: 1px solid var(--studio-line);
+  border-radius: 10px;
+  box-shadow: inset 0 1px #fff8ebd9, 0 8px 24px #21182930;
+  color: var(--studio-ink);
+}
+html .mira-desktop .desktop-widget-group > header { border-bottom: 1px solid var(--studio-line); background: transparent; }
+html .mira-desktop .desktop-widget-group > header h2 { font: 600 11px 'Cinzel', Georgia, serif; letter-spacing: .09em; color: var(--studio-ink); }
+html .mira-desktop .desktop-widget-group :is(p, small, label) { color: var(--studio-muted); }
+html .mira-desktop .personal-shortcut { color: var(--studio-ink); text-shadow: none; }
+html .mira-desktop .personal-shortcut-icon { background: transparent; border: 0; box-shadow: none; width: 54px; height: 54px; }
+html .mira-desktop .personal-shortcut-icon img { width: 50px; height: 50px; }
+html .mira-desktop .personal-shortcut:hover .personal-shortcut-icon { background: color-mix(in srgb, var(--studio-soft) 65%, transparent); }
+html .mira-desktop .os-window[data-app] {
+  border: 1px solid var(--meridion-gold);
+  box-shadow: 0 20px 65px #160d2359, 0 0 0 1px #f0d59a33;
+  border-radius: 10px;
+}
+html .mira-desktop .os-window[data-app] .os-window__titlebar {
+  background: linear-gradient(100deg, var(--os-surface), var(--os-raised));
+  border-bottom: 1px solid var(--os-border);
+  box-shadow: inset 0 1px #fff7e85c;
+}
+html .mira-desktop .os-window[data-app][data-active=false] { border-color: var(--os-border); box-shadow: 0 10px 35px #160d2338; }
+html .mira-desktop .os-window[data-app] .os-window__name strong { font: 600 12px 'Cinzel', Georgia, serif; letter-spacing: .04em; }
+html .mira-desktop .os-window[data-app] .os-window__body :is(h1,h2) { font-family: 'Fraunces', Georgia, serif; font-weight: 500; letter-spacing: -.02em; }
+html .mira-desktop .os-window[data-app] :is(.lore-entry,.archive-text,.dialogue-box) { font-family: var(--font-lore); }
+html .mira-desktop .os-window[data-app][data-maximized=true] { border-radius: 0; }
+html .mira-desktop .app-drawer {
+  --orbit-forest: var(--studio-ink);
+  --orbit-wood: var(--studio-soft);
+  --orbit-fog: var(--studio-paper);
+  --orbit-wisteria: var(--studio-accent);
+  --orbit-rose: var(--studio-line);
+  background: var(--studio-paper);
+  border: 1px solid var(--meridion-gold);
+  box-shadow: 0 30px 100px #160d2380, inset 0 1px #fff8ef;
+}
+html .mira-desktop .drawer-header { background: linear-gradient(110deg, #291e35, var(--studio-end)); border-bottom: 1px solid var(--meridion-gold); }
+html .mira-desktop .drawer-heading h1 { font: 400 29px 'Cinzel', Georgia, serif; color: #fff0d7; letter-spacing: .05em; }
+html .mira-desktop .drawer-header .shell-eyebrow, html .mira-desktop .drawer-header button { color: #ead2a4; }
+html .mira-desktop .drawer-sidebar, html .mira-desktop .drawer-inspector { background: color-mix(in srgb, var(--studio-soft) 40%, var(--studio-paper)); }
+html .mira-desktop .drawer-app { border-radius: 9px; }
+html .mira-desktop .drawer-app:is(:hover,.is-selected) { background: var(--studio-soft); border-color: var(--studio-line); }
+html .mira-desktop .drawer-app .app-tile-icon, html .mira-desktop .drawer-inspector .drawer-feature-icon[data-size=large] { background: transparent; border: 0; box-shadow: none; }
+html .mira-desktop .drawer-app .app-tile-icon { width: 62px; height: 62px; }
+html .mira-desktop .drawer-app .app-tile-icon img { width: 60px; height: 60px; }
+html .mira-desktop .drawer-inspector .drawer-feature-icon[data-size=large] { width: 96px; height: 96px; }
+html .mira-desktop .drawer-inspector .drawer-feature-icon img { width: 94px; height: 94px; }
+html .mira-desktop .drawer-inspector h2 { font-family: 'Fraunces', Georgia, serif; }
+html .mira-desktop .drawer-launch { background: var(--studio-accent); color: #fff8ef; border: 1px solid var(--studio-accent); }
+html .mira-desktop .drawer-footer { border-color: var(--studio-line); }
+.meridion-boot { font-family: var(--font-ui); }
+.meridion-boot h1, .meridion-boot .font-serif { font-family: 'Cinzel', Georgia, serif; }
+.meridion-boot > .relative.z-10 { background: #fff5e8f5; border: 1px solid #b58b49; box-shadow: 0 28px 80px #160d2370; }
+/* Focus and reduced motion remain explicit across every palette. */
+html .mira-desktop :is(.personal-shortcut,.drawer-app,.desktop-widget-group button):focus-visible { outline: 2px solid var(--studio-accent); outline-offset: 3px; }
+html .mira-desktop :is(.personal-shortcut-icon,.drawer-app) { transition: background 160ms ease, border-color 160ms ease; }
+@media (prefers-reduced-motion: reduce) {
+  .mira-desktop .purple-star { animation: none; }
+  html .mira-desktop :is(.personal-shortcut-icon,.drawer-app) { transition: none; }
+}
+html[data-mira-reduced-motion=reduce] .mira-desktop .purple-star { animation: none; }
+html[data-mira-reduced-motion=reduce] .mira-desktop :is(.personal-shortcut-icon,.drawer-app) { transition: none; }

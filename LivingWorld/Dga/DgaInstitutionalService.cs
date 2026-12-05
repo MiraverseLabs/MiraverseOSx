@@ -25,6 +25,10 @@ public sealed class DgaInstitutionalService
         PropertyNameCaseInsensitive = true
     };
 
+    // Server-side acting identity for the local solo session; clearance/isAdmin are always
+    // derived from this citizen's stored service record, never from request parameters.
+    public const string DefaultActingCitizenKey = "citizen_dga_liaison";
+
     public DgaInstitutionalService(string dataDirectory) : this(dataDirectory, null) { }
 
     internal DgaInstitutionalService(string dataDirectory, NativeLivingWorldService? livingWorld)
@@ -320,6 +324,35 @@ public sealed class DgaInstitutionalService
     // -------------------------------------------------------------------------
     // Public C# API (used by HTTP routes, MAI Data Gateway, and automated tests)
     // -------------------------------------------------------------------------
+
+    /// <summary>
+    /// Resolves the acting citizen's authorization strictly from their stored service record.
+    /// Client-supplied clearance/administrator values are never trusted. An unknown identity
+    /// receives least-privilege (L1, non-admin) and never inherits another citizen's clearance.
+    /// </summary>
+    public ActingAuthorization ResolveActingAuthorization(string? requestedCitizenKey)
+    {
+        if (string.IsNullOrWhiteSpace(requestedCitizenKey))
+        {
+            var defaultRecord = GetPersonnel(5, true, DefaultActingCitizenKey).FirstOrDefault();
+            return defaultRecord is null
+                ? new ActingAuthorization(DefaultActingCitizenKey, 1, false)
+                : BuildAuthorization(defaultRecord);
+        }
+
+        var candidate = requestedCitizenKey.Trim();
+        var record = GetPersonnel(5, true, candidate).FirstOrDefault();
+        return record is null
+            ? new ActingAuthorization(candidate, 1, false)
+            : BuildAuthorization(record);
+    }
+
+    private static ActingAuthorization BuildAuthorization(CitizenServiceRecord record)
+    {
+        var isAdmin = string.Equals(record.Status, "active", StringComparison.OrdinalIgnoreCase)
+            && record.ClearanceLevel >= 5;
+        return new ActingAuthorization(record.CitizenKey, Math.Clamp(record.ClearanceLevel, 1, 5), isAdmin);
+    }
 
     public List<CitizenServiceRecord> GetPersonnel(int clearanceLevel, bool isAdmin, string? citizenKey = null, string? division = null)
     {
@@ -731,13 +764,18 @@ public sealed class DgaInstitutionalService
         var sub = relPath.Length > "api/dga".Length ? relPath["api/dga".Length..].TrimStart('/').ToLowerInvariant() : "overview";
         var method = context.Request.HttpMethod.ToUpperInvariant();
         var query = context.Request.QueryString;
-        int clearance = int.TryParse(query["clearance"], out var parsedCl) ? Math.Clamp(parsedCl, 1, 5) : 2;
-        bool isAdmin = string.Equals(query["isAdmin"], "true", StringComparison.OrdinalIgnoreCase) || query["isAdmin"] == "1";
         string? citizenKey = query["citizenKey"];
         string? division = query["division"];
 
         try
         {
+            // Authorization is derived from the acting citizen's stored service record.
+            // Query-supplied clearance/isAdmin values are ignored so the backend can
+            // independently enforce restricted information and progression.
+            var authorization = ResolveActingAuthorization(citizenKey);
+            int clearance = authorization.ClearanceLevel;
+            bool isAdmin = authorization.IsAdmin;
+
             switch (sub)
             {
                 case "overview":

@@ -1,0 +1,346 @@
+{
+  "schemaVersion": 1,
+  "packages": [
+    {
+      "packageId": "pkg-municipal-archive-v1",
+      "version": 1,
+      "title": "Municipal Archive Access Inquiry",
+      "category": "Institutional Security & Archive Audit",
+      "tags": ["Shield/RRB", "Eyes/CIIS", "Orynvell", "TRACE"],
+      "originatingDivision": "Shield",
+      "originatingSubunit": "RRB",
+      "supportingSubunit": "CIIS",
+      "minClearance": 2,
+      "classification": "CONFIDENTIAL",
+      "location": "Orynvell Municipal Archive — Vault Wing B, Aureline",
+      "realm": "Orynvell",
+      "incidentClockLabel": "Cycle 42 · 22:15",
+      "initialReport": {
+        "reportingParty": "Archivist Lena Voss",
+        "callerNumber": "+1 (OR) 555-0194",
+        "priority": "Priority",
+        "summary": "After-hours automated vault perimeter alert at Orynvell Municipal Archive. Initial telemetry does not confirm unauthorized entry or missing records.",
+        "initialObservations": [
+          "Automated badge sensor triggered at 22:14 inside Vault Wing B.",
+          "Archive perimeter cameras show exterior courtyard clear."
+        ]
+      },
+      "privateTruth": {
+        "canonicalSummary": "An off-shift technician performed an approved humidity sensor calibration under a legacy maintenance billing code. No municipal records were accessed or removed, though witness accounts differ on whether the outer vestibule door stood ajar.",
+        "causalChronology": [
+          "21:55 — Facility Maintenance Technician Mika Arden checked out calibration kit at West Annex.",
+          "22:14 — Technician swiped legacy badge token in Vault Wing B for sensor recalibration.",
+          "22:15 — Automated perimeter alert fired and notified on-duty Archivist Lena Voss."
+        ],
+        "expectedOutcomeCode": "authorized_calibration_no_loss",
+        "answerPropositions": {
+          "prop-unauthorized-entry": "denied",
+          "prop-records-removed": "denied",
+          "prop-vault-door-ajar": "conflicted"
+        }
+      },
+      "propositions": [
+        {
+          "propositionId": "prop-unauthorized-entry",
+          "subject": "Vault Wing B Badge Event (22:14)",
+          "relation": "was_caused_by",
+          "obj": "Unauthorized Intrusion",
+          "label": "The 22:14 badge swipe represents an unauthorized intrusion into the municipal archive."
+        },
+        {
+          "propositionId": "prop-records-removed",
+          "subject": "Sealed Municipal Ledger Volumes",
+          "relation": "status",
+          "obj": "Removed or Tampered",
+          "label": "Sealed municipal records were altered or removed from Vault Wing B."
+        },
+        {
+          "propositionId": "prop-vault-door-ajar",
+          "subject": "Inner Vault Door (22:15)",
+          "relation": "physical_state",
+          "obj": "Standing Ajar",
+          "label": "The inner vault door stood visibly ajar when the 22:15 alarm sounded."
+        }
+      ],
+      "actors": [
+        {
+          "actorId": "actor-lena-voss",
+          "name": "Archivist Lena Voss",
+          "role": "Reporting Party & Night Archivist",
+          "initialDemeanor": "Alert, methodical, concerned for archive seal integrity",
+          "knownFacts": [
+            {
+              "id": "fact-lena-location",
+              "text": "The alarm sounded inside Vault Wing B at the Orynvell Municipal Archive in Aureline at 22:14.",
+              "intentKeywords": ["location", "archive", "vault", "place", "time"],
+              "unlockCondition": "always"
+            },
+            {
+              "id": "fact-lena-alert",
+              "text": "My console flagged an unrecognized maintenance prefix on badge token MNT-09, which does not prove records were taken.",
+              "intentKeywords": ["alert", "badge", "alarm", "removed", "stolen", "missing"],
+              "unlockCondition": "always"
+            },
+            {
+              "id": "fact-lena-door-ajar",
+              "text": "From the east corridor monitor at 22:15, I observed the inner vault door standing approximately four inches ajar.",
+              "intentKeywords": ["door", "ajar", "open", "seal", "see", "witness", "vault"],
+              "unlockCondition": "always",
+              "assertsPropositionId": "prop-vault-door-ajar",
+              "assertsPolarity": "affirm"
+            },
+            {
+              "id": "fact-lena-sealed-intact",
+              "text": "Reviewing the physical manifest alongside the access log confirms zero sealed folios are missing from the racks.",
+              "intentKeywords": ["manifest", "inventory", "confirm", "foliolist", "present", "calibration", "intact"],
+              "unlockCondition": "record:rec-calibration-workorder",
+              "assertsPropositionId": "prop-records-removed",
+              "assertsPolarity": "deny"
+            }
+          ]
+        },
+        {
+          "actorId": "actor-mika-arden",
+          "name": "Technician Mika Arden",
+          "role": "Archive Environmental Systems Technician",
+          "initialDemeanor": "Candid, slightly flustered about legacy maintenance paperwork",
+          "knownFacts": [
+            {
+              "id": "fact-mika-calibration",
+              "text": "I entered Vault Wing B at 22:14 under approved humidity-sensor calibration work order WO-4418 using an older legacy badge token.",
+              "intentKeywords": ["badge", "calibration", "maintenance", "work order", "enter", "work"],
+              "unlockCondition": "unit_on_scene",
+              "assertsPropositionId": "prop-unauthorized-entry",
+              "assertsPolarity": "deny"
+            },
+            {
+              "id": "fact-mika-door-latched",
+              "text": "The inner vault latch clicked shut behind me at 22:14; the door was never left ajar during the sensor check.",
+              "intentKeywords": ["door", "ajar", "open", "latch", "shut", "closed"],
+              "unlockCondition": "unit_on_scene",
+              "assertsPropositionId": "prop-vault-door-ajar",
+              "assertsPolarity": "deny"
+            },
+            {
+              "id": "fact-mika-no-records",
+              "text": "I only accessed the environmental sensor manifold near the threshold and never touched the sealed ledger stacks.",
+              "intentKeywords": ["records", "ledger", "stacks", "touch", "removed", "calibration", "access"],
+              "unlockCondition": "unit_on_scene"
+            }
+          ]
+        }
+      ],
+      "records": [
+        {
+          "recordId": "rec-archive-access-log",
+          "title": "Vault Wing B Automated Badge Telemetry Log",
+          "kind": "terminal_log",
+          "provenance": "Archive Security Terminal #OR-ARC-02 · Chain of Custody Verified",
+          "unlockCondition": "unit_on_scene",
+          "summary": "Digital access log showing badge token MNT-09 activated at 22:14:08. Door contact sensor shows 4-second chime delay before settling.",
+          "mediaType": "terminal",
+          "simulatedContent": "22:14:08 [BADGE] TOKEN=MNT-09 ZONE=VAULT_B\n22:14:12 [SENSOR] HUMIDITY_PORT_04=CAL_MODE\n22:15:01 [ALERT] LEGACY_PREFIX_AUDIT -> RRB_NOTIFY",
+          "assertsPropositionId": "prop-unauthorized-entry",
+          "assertsPolarity": "deny"
+        },
+        {
+          "recordId": "rec-calibration-workorder",
+          "title": "Signed Maintenance Work Order WO-4418",
+          "kind": "document",
+          "provenance": "Orynvell Facilities Registry · Countersigned by Archive Desk",
+          "unlockCondition": "unit_on_scene",
+          "summary": "Pre-authorized work order scheduling humidity calibration in Vault Wing B between 22:00 and 22:30, noting legacy token MNT-09 assignment.",
+          "mediaType": "document",
+          "simulatedContent": "WORK ORDER: WO-4418\nASSIGNEE: Mika Arden (Tech)\nWINDOW: 22:00-22:30\nSCOPE: Environmental Sensor #4 Calibration (No Ledger Handling)",
+          "assertsPropositionId": "prop-records-removed",
+          "assertsPolarity": "deny"
+        },
+        {
+          "recordId": "rec-trace-badge-audit",
+          "title": "TRACE Cryptographic Badge & Seal Audit",
+          "kind": "trace_report",
+          "provenance": "TRACE Central Forensic Laboratory · Certified Receipt",
+          "unlockCondition": "trace_completed",
+          "summary": "Forensic verification confirming token MNT-09 matches issued hardware key and vault document seals show zero physical disturbances.",
+          "mediaType": "forensic",
+          "simulatedContent": "TRACE LAB RECEIPT: SEAL_INTEGRITY=100% · TOKEN_MATCH=CONFIRMED (WO-4418) · TAMPER_EVIDENCE=NONE",
+          "assertsPropositionId": "prop-records-removed",
+          "assertsPolarity": "deny"
+        }
+      ],
+      "outcomeCriteria": {
+        "requiredDiscoveredRecords": ["rec-archive-access-log", "rec-calibration-workorder"],
+        "acceptedOutcomeCodes": ["authorized_calibration_no_loss"],
+        "summaryGuidance": "Substantiate findings with the Badge Telemetry Log and Work Order WO-4418, explicitly note the conflicting witness accounts regarding the vault door, and confirm zero archive loss."
+      }
+    },
+    {
+      "packageId": "pkg-missing-delivery-v1",
+      "version": 1,
+      "title": "Missing Courier Delivery — Transit Corridor 7",
+      "category": "Field & Logistics Inquiry",
+      "tags": ["Shield/ETG", "Orynvell", "Courier"],
+      "originatingDivision": "Shield",
+      "originatingSubunit": "ETG",
+      "supportingSubunit": "RRB",
+      "minClearance": 2,
+      "classification": "UNCLASSIFIED // FOUO",
+      "location": "Glassline Transit Hub — Bay 4, Aureline",
+      "realm": "Orynvell",
+      "incidentClockLabel": "Cycle 42 · 14:20",
+      "initialReport": {
+        "reportingParty": "Dispatcher Corin Hale",
+        "callerNumber": "+1 (OR) 555-0142",
+        "priority": "Routine",
+        "summary": "Scheduled medical supply crate failed to check in at Glassline Bay 4 within its 20-minute window.",
+        "initialObservations": [
+          "Courier beacon last pinged near East Gate Checkpoint.",
+          "No distress signal transmitted."
+        ]
+      },
+      "privateTruth": {
+        "canonicalSummary": "A customs manifest typo held the crate at East Gate secondary screening; contents arrived intact once cleared.",
+        "causalChronology": [
+          "13:55 — Crate scanned at East Gate with misprinted dock code.",
+          "14:20 — Automated late-manifest alert dispatched to Shield ETG."
+        ],
+        "expectedOutcomeCode": "customs_hold_resolved",
+        "answerPropositions": {
+          "prop-theft-occurred": "denied"
+        }
+      },
+      "propositions": [
+        {
+          "propositionId": "prop-theft-occurred",
+          "subject": "Medical Supply Crate #ETG-71",
+          "relation": "disposition",
+          "obj": "Stolen in Transit",
+          "label": "The delayed supply crate was stolen prior to reaching Glassline Bay 4."
+        }
+      ],
+      "actors": [
+        {
+          "actorId": "actor-corin-hale",
+          "name": "Dispatcher Corin Hale",
+          "role": "Transit Hub Coordinator",
+          "initialDemeanor": "Calm, logistical",
+          "knownFacts": [
+            {
+              "id": "fact-corin-hub",
+              "text": "Crate #ETG-71 was bound for Glassline Bay 4 and last checked at East Gate Checkpoint.",
+              "intentKeywords": ["location", "crate", "last", "missing"],
+              "unlockCondition": "always"
+            },
+            {
+              "id": "fact-corin-intact",
+              "text": "The security seal barcode matched intact on East Gate's hold manifest.",
+              "intentKeywords": ["seal", "intact", "stolen", "gate", "manifest"],
+              "unlockCondition": "unit_on_scene",
+              "assertsPropositionId": "prop-theft-occurred",
+              "assertsPolarity": "deny"
+            }
+          ]
+        }
+      ],
+      "records": [
+        {
+          "recordId": "rec-gate-hold-slip",
+          "title": "East Gate Customs Hold Manifest",
+          "kind": "document",
+          "provenance": "East Gate Logistics Terminal · Signed Release",
+          "unlockCondition": "unit_on_scene",
+          "summary": "Confirms crate was held solely due to a dock digit transposition and released intact.",
+          "mediaType": "document",
+          "simulatedContent": "CRATE #ETG-71 · SEAL VERIFIED · HOLD REASON: DOCK DIGIT TYPO -> CLEARED",
+          "assertsPropositionId": "prop-theft-occurred",
+          "assertsPolarity": "deny"
+        }
+      ],
+      "outcomeCriteria": {
+        "requiredDiscoveredRecords": ["rec-gate-hold-slip"],
+        "acceptedOutcomeCodes": ["customs_hold_resolved"],
+        "summaryGuidance": "Attach the East Gate Customs Hold Manifest to document the intact recovery."
+      }
+    },
+    {
+      "packageId": "pkg-roadside-collision-v1",
+      "version": 1,
+      "title": "Roadside Collision — Marlie Causeway",
+      "category": "Emergency Response & Scene Clearance",
+      "tags": ["Shield/RRB", "Marlowe", "Traffic"],
+      "originatingDivision": "Shield",
+      "originatingSubunit": "RRB",
+      "supportingSubunit": "Medical",
+      "minClearance": 1,
+      "classification": "UNCLASSIFIED // FOUO",
+      "location": "Marlie Causeway Milepost 12, Marlowe",
+      "realm": "Marlowe",
+      "incidentClockLabel": "Cycle 42 · 17:45",
+      "initialReport": {
+        "reportingParty": "Bystander Nadia Vermeer",
+        "callerNumber": "+1 (MA) 555-0187",
+        "priority": "High",
+        "summary": "Two-vehicle utility collision blocking northbound lane at Causeway Milepost 12; minor injuries reported.",
+        "initialObservations": [
+          "Coastal mist reduced visibility along Milepost 12.",
+          "One driver requests medical triage on scene."
+        ]
+      },
+      "privateTruth": {
+        "canonicalSummary": "Low visibility in coastal mist caused a low-speed fender impact; minor bruise treated by medical unit with no foul play.",
+        "causalChronology": [
+          "17:42 — Utility van braked late in coastal fog.",
+          "17:45 — Caller requested RRB traffic & Medical unit assistance."
+        ],
+        "expectedOutcomeCode": "scene_cleared_medical_ok",
+        "answerPropositions": {
+          "prop-foul-play": "denied"
+        }
+      },
+      "propositions": [
+        {
+          "propositionId": "prop-foul-play",
+          "subject": "Causeway Collision Milepost 12",
+          "relation": "intent",
+          "obj": "Deliberate Ramming",
+          "label": "The collision involved deliberate sabotage or foul play."
+        }
+      ],
+      "actors": [
+        {
+          "actorId": "actor-nadia-vermeer",
+          "name": "Nadia Vermeer",
+          "role": "On-Scene Bystander",
+          "initialDemeanor": "Steady, helpful",
+          "knownFacts": [
+            {
+              "id": "fact-nadia-loc",
+              "text": "We are at Marlie Causeway Milepost 12 northbound; thick fog rolled in off the estuary.",
+              "intentKeywords": ["location", "milepost", "fog", "injured"],
+              "unlockCondition": "always"
+            }
+          ]
+        }
+      ],
+      "records": [
+        {
+          "recordId": "rec-causeway-telemetry",
+          "title": "Causeway Signal & Weather Telemetry Log",
+          "kind": "terminal_log",
+          "provenance": "Marlowe Coastal Transit Authority",
+          "unlockCondition": "unit_on_scene",
+          "summary": "Confirms dense estuary mist and standard braking telemetry prior to low-speed impact.",
+          "mediaType": "terminal",
+          "simulatedContent": "VISIBILITY=18M · SPEED_PRE_BRAKE=32KMH · ABS_ACTIVE=TRUE",
+          "assertsPropositionId": "prop-foul-play",
+          "assertsPolarity": "deny"
+        }
+      ],
+      "outcomeCriteria": {
+        "requiredDiscoveredRecords": ["rec-causeway-telemetry"],
+        "acceptedOutcomeCodes": ["scene_cleared_medical_ok"],
+        "summaryGuidance": "Dispatch response/medical unit, collect causeway telemetry log, and clear the incident."
+      }
+    }
+  ]
+}

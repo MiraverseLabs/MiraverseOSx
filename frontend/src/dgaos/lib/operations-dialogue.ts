@@ -1,6 +1,7 @@
 import { getDGAState, runOperationsCommand } from "./dga-store";
 import type { DGAAuthorityContext } from "./dga-permissions";
 import { hasRequiredClearance } from "./dga-permissions";
+import { selectGroundedDialogueFacts } from "./dialogue-selection";
 import {
   dialogueContext,
   localFactSelection,
@@ -16,65 +17,29 @@ export async function selectKnownFacts(
   memory: unknown,
   connected = true,
 ): Promise<{ factIds: string[]; source: string }> {
-  const fallback = {
-    factIds: localFactSelection(facts, question),
-    source: "Local record engine",
+  const parts = scope.split(':');
+  const result = await selectGroundedDialogueFacts({
+    worldScope: 'dga-operations',
+    targetId: parts[0] || scope,
+    characterId: parts[1] || name,
+    characterName: name,
+    question,
+    facts,
+    memory: Array.isArray(memory) ? memory : [],
+    knowledgeSignature: facts.map((f) => f.id).sort().join('|'),
+    connected,
+  });
+  if (result.factIds.length > 0) {
+    return { factIds: result.factIds, source: result.source };
+  }
+  return {
+    factIds: localFactMatchFallback(facts, question),
+    source: result.source || "Local record engine",
   };
-  if (
-    /again|repeat|earlier|remember|previous/i.test(question) &&
-    Array.isArray(memory)
-  ) {
-    const previous = [...memory]
-      .reverse()
-      .find((t) => Array.isArray(t.factIds) || t.speaker === "Caller");
-    if (previous)
-      fallback.factIds = Array.isArray(previous.factIds)
-        ? previous.factIds
-            .filter((id: string) => facts.some((f) => f.id === id))
-            .slice(0, 3)
-        : facts.filter((f) => f.text === previous.text).map((f) => f.id);
-  }
-  if (!connected || !facts.length) return fallback;
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 12000);
-  try {
-    const response = await fetch("/api/ai/chat", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      signal: controller.signal,
-      body: JSON.stringify({
-        npc: name,
-        prompt: question,
-        activeApp: "dga-operations",
-        contextScope: scope,
-        context: JSON.stringify({ facts, memory }),
-        maxTokens: 180,
-      }),
-    });
-    if (!response.ok) return fallback;
-    const data = await response.json();
-    if (!["openai", "google-gemini", "groq"].includes(data.provider)) return fallback;
-    const decoded = JSON.parse(
-      String(data.text || "").replace(/^```(?:json)?\s*|\s*```$/g, ""),
-    );
-    if (
-      !Array.isArray(decoded.factIds) ||
-      decoded.factIds.length > 3 ||
-      decoded.factIds.some(
-        (id: unknown) =>
-          typeof id !== "string" || !facts.some((f) => f.id === id),
-      )
-    )
-      return fallback;
-    return {
-      factIds: [...new Set(decoded.factIds)] as string[],
-      source: `${data.provider} · grounded in character records`,
-    };
-  } catch {
-    return fallback;
-  } finally {
-    clearTimeout(timer);
-  }
+}
+
+function localFactMatchFallback(facts: KnowledgeFact[], question: string): string[] {
+  return localFactSelection(facts, question);
 }
 export async function askCaseCharacter(
   caseId: string,

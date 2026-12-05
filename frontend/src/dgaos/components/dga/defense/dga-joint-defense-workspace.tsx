@@ -7,12 +7,14 @@ import { fetchDgaOverview, type DgaOverviewResponse } from '@/lib/dga-institutio
 interface DgaJointDefenseWorkspaceProps {
   clearanceLevel: number;
   isAdmin: boolean;
+  citizenKey?: string;
   onNavigateTab?: (tab: string) => void;
 }
 
 export function DgaJointDefenseWorkspace({
   clearanceLevel,
   isAdmin,
+  citizenKey,
   onNavigateTab,
 }: DgaJointDefenseWorkspaceProps) {
   const [overview, setOverview] = useState<DgaOverviewResponse | null>(null);
@@ -23,7 +25,7 @@ export function DgaJointDefenseWorkspace({
     setLoading(true);
     setError(null);
     try {
-      const data = await fetchDgaOverview({ clearance: clearanceLevel, isAdmin });
+      const data = await fetchDgaOverview({ clearance: clearanceLevel, isAdmin, citizenKey });
       setOverview(data);
     } catch (err: any) {
       setError(err?.message || 'Unable to reach Joint Defense Command backend.');
@@ -34,7 +36,7 @@ export function DgaJointDefenseWorkspace({
 
   useEffect(() => {
     void load();
-  }, [clearanceLevel, isAdmin]);
+  }, [clearanceLevel, isAdmin, citizenKey]);
 
   const shieldUnits = (overview?.subunits ?? []).filter((s) => s.parentDivision === 'Shield');
   const eyesUnits = (overview?.subunits ?? []).filter((s) => s.parentDivision === 'Eyes');

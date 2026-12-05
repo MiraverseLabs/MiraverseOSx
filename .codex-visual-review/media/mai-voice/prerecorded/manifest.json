@@ -1,0 +1,86 @@
+[
+  {
+    "id": "welcome-back-operational",
+    "filename": "welcome-back-operational.wav",
+    "url": "/media/mai-voice/prerecorded/welcome-back-operational.wav",
+    "text": "Welcome back. Your system is fully operational. All services are available, and your records are up to date.",
+    "category": "boot"
+  },
+  {
+    "id": "workplace-new-message",
+    "filename": "workplace-new-message.wav",
+    "url": "/media/mai-voice/prerecorded/workplace-new-message.wav",
+    "text": "You have a new message from your workplace.",
+    "category": "notification"
+  },
+  {
+    "id": "supervisor-attention",
+    "filename": "supervisor-attention.wav",
+    "url": "/media/mai-voice/prerecorded/supervisor-attention.wav",
+    "text": "Your supervisor has requested your attention.",
+    "category": "notification"
+  },
+  {
+    "id": "keep-that-in-mind",
+    "filename": "keep-that-in-mind.wav",
+    "url": "/media/mai-voice/prerecorded/keep-that-in-mind.wav",
+    "text": "I'll keep that in mind.",
+    "category": "conversation"
+  },
+  {
+    "id": "good-morning-overview",
+    "filename": "good-morning-overview.wav",
+    "url": "/media/mai-voice/prerecorded/good-morning-overview.wav",
+    "text": "Good morning. I've prepared an overview of your day.",
+    "category": "boot"
+  },
+  {
+    "id": "identity-verified-proceed",
+    "filename": "identity-verified-proceed.wav",
+    "url": "/media/mai-voice/prerecorded/identity-verified-proceed.wav",
+    "text": "Your identity has been successfully verified. We may now proceed.",
+    "category": "registration"
+  },
+  {
+    "id": "pleasure-accompanying-today",
+    "filename": "pleasure-accompanying-today.wav",
+    "url": "/media/mai-voice/prerecorded/pleasure-accompanying-today.wav",
+    "text": "It's been a pleasure accompanying you today.",
+    "category": "conversation"
+  },
+  {
+    "id": "artist-new-release",
+    "filename": "artist-new-release.wav",
+    "url": "/media/mai-voice/prerecorded/artist-new-release.wav",
+    "text": "There's a new release from an artist you follow.",
+    "category": "notification"
+  },
+  {
+    "id": "upcoming-event-invitation",
+    "filename": "upcoming-event-invitation.wav",
+    "url": "/media/mai-voice/prerecorded/upcoming-event-invitation.wav",
+    "text": "You've received an invitation to an upcoming event.",
+    "category": "notification"
+  },
+  {
+    "id": "additional-authorization-notice",
+    "filename": "additional-authorization-notice.wav",
+    "url": "/media/mai-voice/prerecorded/additional-authorization-notice.wav",
+    "text": "This action requires additional authorization. Before we proceed, I need to bring something to your attention.",
+    "category": "notification"
+  },
+  {
+    "id": "world-moves-quickly",
+    "filename": "world-moves-quickly.wav",
+    "url": "/media/mai-voice/prerecorded/world-moves-quickly.wav",
+    "text": "The world moves quickly. Fortunately, so do I.",
+    "category": "conversation"
+  },
+  {
+    "id": "welcome-miraverse-authenticated",
+    "filename": "welcome-miraverse-authenticated.wav",
+    "url": "/media/mai-voice/prerecorded/welcome-miraverse-authenticated.wav",
+    "text": "Welcome to Miraverse OS. Your citizen identity has been successfully authenticated. Please prepare your MAID for verification. The realms of Meridion await you.",
+    "category": "boot"
+  }
+]

@@ -20,6 +20,9 @@ import {
   type InputSpec,
 } from "./operations-ui";
 import { DgaResponseWorkspace } from "./dga-response-workspace";
+import { DgaScenarioCasePanel } from "./investigation/dga-scenario-case-panel";
+import { hasCreatorAccess } from "../../../gameplay/localCredentials";
+import { useOSStore } from "../../../store/useOSStore";
 import { askEmergencyCaller } from "@/lib/operations-dialogue";
 import { exportInvestigation } from "@/lib/response-operations";
 function download(name: string, value: unknown) {
@@ -44,8 +47,9 @@ export function DgaOperationsWorkspace({
   authority: DGAAuthorityContext;
   onOpenCase: (id: string) => void;
   onOpenTrace: (id: string) => void;
-  initialTab?: "investigation" | "records" | "calls" | "response";
+  initialTab?: "investigation" | "records" | "calls" | "response" | "scenarios";
 }) {
+  const osPlayer = useOSStore((s) => s.gameplay.player);
   const [tab, setTab] = useState(initialTab);
   const [caseId, setCaseId] = useState(state.activeCaseId || "");
   const [personId, setPersonId] = useState("");
@@ -219,6 +223,7 @@ export function DgaOperationsWorkspace({
           {(
             [
               ["investigation", "Connected cases", FolderSearch],
+              ["scenarios", "Scenario Desk", FolderSearch],
               ["records", "Records & legal", Scale],
               ["calls", "Emergency calls", PhoneIncoming],
               ["response", "Dispatch & radio", FolderSearch],
@@ -244,7 +249,7 @@ export function DgaOperationsWorkspace({
         </div>
       )}
       <div className="overflow-auto flex-1 p-5 space-y-4 select-text">
-        {tab !== "calls" && tab !== "response" && (
+        {tab !== "calls" && tab !== "response" && tab !== "scenarios" && (
           <div className="flex gap-3 flex-wrap items-end">
             <label className="text-[11px] flex-1 min-w-48">
               Active case
@@ -281,6 +286,14 @@ export function DgaOperationsWorkspace({
               </button>
             )}
           </div>
+        )}
+        {tab === "scenarios" && (
+          <DgaScenarioCasePanel
+            authority={authority}
+            operatorKey={(osPlayer as any)?.maid || (osPlayer as any)?.id || state.profile.badgeNumber || 'citizen_active'}
+            isAdmin={hasCreatorAccess(osPlayer)}
+            onLaunchTrace={() => onOpenTrace(c?.id || '')}
+          />
         )}
         {tab === "response" && (
           <DgaResponseWorkspace

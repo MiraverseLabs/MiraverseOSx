@@ -164,7 +164,7 @@ export async function fetchDgaOverview(opts: {
 
 export async function enrollPersonnel(
   record: Partial<CitizenServiceRecord>,
-  auth: { clearance: number; isAdmin: boolean }
+  auth: { clearance: number; isAdmin: boolean; citizenKey?: string }
 ): Promise<CitizenServiceRecord> {
   const res = await fetch(`/api/dga/personnel${buildQuery(auth)}`, {
     method: 'POST',
@@ -178,7 +178,7 @@ export async function enrollPersonnel(
 
 export async function patchPersonnel(
   payload: Record<string, unknown>,
-  auth: { clearance: number; isAdmin: boolean }
+  auth: { clearance: number; isAdmin: boolean; citizenKey?: string }
 ): Promise<CitizenServiceRecord> {
   const res = await fetch(`/api/dga/personnel${buildQuery(auth)}`, {
     method: 'PATCH',
@@ -192,7 +192,7 @@ export async function patchPersonnel(
 
 export async function createDutyAssignment(
   assignment: Partial<DutyAssignmentRecord>,
-  auth: { clearance: number; isAdmin: boolean }
+  auth: { clearance: number; isAdmin: boolean; citizenKey?: string }
 ): Promise<DutyAssignmentRecord> {
   const res = await fetch(`/api/dga/assignments${buildQuery(auth)}`, {
     method: 'POST',
@@ -212,7 +212,7 @@ export async function advanceDutyAssignment(
     supervisorNotes?: string;
     meritAwarded?: number;
   },
-  auth: { clearance: number; isAdmin: boolean }
+  auth: { clearance: number; isAdmin: boolean; citizenKey?: string }
 ): Promise<DutyAssignmentRecord> {
   const res = await fetch(`/api/dga/assignments${buildQuery(auth)}`, {
     method: 'PATCH',
@@ -247,6 +247,7 @@ export async function saveGovernmentDirective(
 export async function fetchRoyalLiaison(opts: {
   clearance: number;
   isAdmin: boolean;
+  citizenKey?: string;
 }): Promise<RoyalLiaisonResponse> {
   const res = await fetch(`/api/dga/liaison/royal${buildQuery(opts)}`);
   if (!res.ok) throw new Error(`Royal liaison directory failed (${res.status})`);

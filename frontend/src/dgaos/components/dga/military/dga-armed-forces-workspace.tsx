@@ -78,13 +78,13 @@ export function DgaArmedForcesWorkspace({
   const [knightOrderInput, setKnightOrderInput] = useState('Order of the Silver Vow');
   const [knightRankInput, setKnightRankInput] = useState('Knight-Errant');
 
-  const auth = { clearance: clearanceLevel, isAdmin };
+  const auth = { clearance: clearanceLevel, isAdmin, citizenKey };
 
   const load = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const data = await fetchDgaOverview({ clearance: clearanceLevel, isAdmin });
+      const data = await fetchDgaOverview({ clearance: clearanceLevel, isAdmin, citizenKey });
       setOverview(data);
       setSelectedRecordId((prev) => {
         if (prev && data.personnel.some((p) => p.id === prev)) return prev;

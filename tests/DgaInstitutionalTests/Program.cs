@@ -23,6 +23,62 @@ try
 {
     var service = new DgaInstitutionalService(tempDir);
 
+    // 0. Canon lock: established DGA subunit names, mandates, and clearances
+    var subunits = DgaInstitutionalCatalog.DgaSubunits;
+    Assert(subunits.Length == 9, "Catalog exposes 8 subunits plus Blackout");
+    Assert(subunits.Single(s => s.Code == "SOC").Name == "Strategic Operations Command", "SOC canon name");
+    Assert(subunits.Single(s => s.Code == "SOC").Mandate == "Mission planning and cross-realm defense coordination.", "SOC canon mandate");
+    Assert(subunits.Single(s => s.Code == "RRB").Name == "Rapid Response Bureau", "RRB canon name");
+    Assert(subunits.Single(s => s.Code == "RRB").Mandate == "Mobile strike units for containment breaches and active hazards.", "RRB canon mandate");
+    Assert(subunits.Single(s => s.Code == "PSD").Name == "Protective Security Detail", "PSD canon name");
+    Assert(subunits.Single(s => s.Code == "PSD").Mandate == "VIP escort, convoy security, and institutional asset defense.", "PSD canon mandate");
+    Assert(subunits.Single(s => s.Code == "ETG").Name == "Experimental Tactics Group", "ETG canon name");
+    Assert(subunits.Single(s => s.Code == "ETG").Mandate == "Prototype tech integration and non-standard combat protocols.", "ETG canon mandate");
+    Assert(subunits.Single(s => s.Code == "SIGINT").Name == "Signals Intelligence", "SIGINT canon name");
+    Assert(subunits.Single(s => s.Code == "SIGINT").Mandate == "Terminal traffic decryption and anomaly monitoring.", "SIGINT canon mandate");
+    Assert(subunits.Single(s => s.Code == "HUMINT").Name == "Human Intelligence / Cultural Intelligence (HUMINT / CIVINT)", "HUMINT canon name");
+    Assert(subunits.Single(s => s.Code == "HUMINT").Mandate == "Deep-cover operatives and cultural sentiment surveillance.", "HUMINT canon mandate");
+    Assert(subunits.Single(s => s.Code == "RGA").Name == "Research & Analysis", "RGA canon name");
+    Assert(subunits.Single(s => s.Code == "RGA").Mandate == "Strategic threat modeling and cross-realm predictive analysis.", "RGA canon mandate");
+    Assert(subunits.Single(s => s.Code == "CIIS").Name == "Counter Intelligence & Internal Security", "CIIS canon name");
+    Assert(subunits.Single(s => s.Code == "CIIS").Mandate == "Treason suppression and institutional integrity enforcement.", "CIIS canon mandate");
+    Assert(subunits.Single(s => s.Code == "SOC").ParentDivision == "Shield"
+        && subunits.Single(s => s.Code == "RRB").ParentDivision == "Shield"
+        && subunits.Single(s => s.Code == "PSD").ParentDivision == "Shield"
+        && subunits.Single(s => s.Code == "ETG").ParentDivision == "Shield"
+        && subunits.Single(s => s.Code == "SIGINT").ParentDivision == "Eyes"
+        && subunits.Single(s => s.Code == "HUMINT").ParentDivision == "Eyes"
+        && subunits.Single(s => s.Code == "RGA").ParentDivision == "Eyes"
+        && subunits.Single(s => s.Code == "CIIS").ParentDivision == "Eyes",
+        "Shield/Eyes parent divisions preserved");
+    Assert(subunits.Single(s => s.Code == "SOC").MinClearance == 3
+        && subunits.Single(s => s.Code == "RRB").MinClearance == 2
+        && subunits.Single(s => s.Code == "PSD").MinClearance == 2
+        && subunits.Single(s => s.Code == "ETG").MinClearance == 2
+        && subunits.Single(s => s.Code == "SIGINT").MinClearance == 3
+        && subunits.Single(s => s.Code == "HUMINT").MinClearance == 3
+        && subunits.Single(s => s.Code == "RGA").MinClearance == 2
+        && subunits.Single(s => s.Code == "CIIS").MinClearance == 4,
+        "Subunit minimum clearances preserved");
+    var blackout = subunits.Single(s => s.Code == "Blackout");
+    Assert(blackout.IsRestricted && !blackout.IsWorkingName, "Blackout remains restricted and non-working-name");
+
+    // 0b. Authorization is derived from the stored service record, not request parameters
+    var defaultAuth = service.ResolveActingAuthorization(null);
+    Assert(defaultAuth.CitizenKey == DgaInstitutionalService.DefaultActingCitizenKey,
+        "Default acting citizen is the server-side liaison record");
+    Assert(defaultAuth.ClearanceLevel == 4 && !defaultAuth.IsAdmin,
+        "Default liaison authorization comes from its record (L4, non-admin)");
+    var blackoutAuth = service.ResolveActingAuthorization("citizen_blackout_lead");
+    Assert(blackoutAuth.ClearanceLevel == 5 && blackoutAuth.IsAdmin,
+        "Active L5 citizen resolves to admin from record");
+    var psdAuth = service.ResolveActingAuthorization("citizen_shield_psd");
+    Assert(psdAuth.ClearanceLevel == 3 && !psdAuth.IsAdmin,
+        "Shield PSD citizen resolves to its own L3 record");
+    var unknownAuth = service.ResolveActingAuthorization("citizen_does_not_exist");
+    Assert(unknownAuth.CitizenKey == "citizen_does_not_exist" && unknownAuth.ClearanceLevel == 1 && !unknownAuth.IsAdmin,
+        "Unknown citizen gets least-privilege L1 and never inherits another record");
+
     // 1. Clearance gate: Level 3 must NOT see Blackout personnel or Blackout assignments
     var l3Personnel = service.GetPersonnel(clearanceLevel: 3, isAdmin: false);
     var l3Assignments = service.GetAssignments(clearanceLevel: 3, isAdmin: false);

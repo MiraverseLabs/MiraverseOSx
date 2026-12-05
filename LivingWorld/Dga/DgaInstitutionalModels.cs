@@ -42,6 +42,12 @@ public sealed class CitizenServiceRecord
     public string UpdatedAt { get; set; } = string.Empty;
 }
 
+public sealed record ActingAuthorization(
+    string CitizenKey,
+    int ClearanceLevel,
+    bool IsAdmin
+);
+
 public sealed class DutyAssignmentRecord
 {
     public string Id { get; set; } = string.Empty;
@@ -146,14 +152,14 @@ public static class DgaInstitutionalCatalog
 
     public static readonly SubunitCatalogEntry[] DgaSubunits =
     {
-        new("SOC", "Special Operations & Crisis Containment", "Shield", "Tactical response, high-risk containment, and emergency deployments across realms.", 3),
-        new("RRB", "Rapid Response Brigade", "Shield", "Immediate civic defense, disaster stabilization, and perimeter security.", 2),
-        new("PSD", "Protective Services Division", "Shield", "Diplomatic protection, summit security, and cooperative liaison with Realm Royal Guards.", 2),
-        new("ETG", "Emergency & Tactical Logistics Group", "Shield", "Transport, medical evacuation, field engineering, and surge supply chains.", 2),
-        new("SIGINT", "Signals & Aetheric Telemetry Intelligence", "Eyes", "Communications intercept, cryptographic analysis, and network anomaly tracking.", 3),
-        new("HUMINT", "Human & Civic Intelligence (HUMINT / CIVINT)", "Eyes", "Diplomatic field reporting, open-source civic synthesis, and counter-subversion.", 3),
-        new("RGA", "Realm Geopolitical Analysis", "Eyes", "Cross-realm strategic forecasting, treaty compliance monitoring, and threat assessments.", 2),
-        new("CIIS", "Counter-Intelligence & Internal Security", "Eyes", "Clearance vetting, anti-espionage, and institutional integrity audits.", 4),
+        new("SOC", "Strategic Operations Command", "Shield", "Mission planning and cross-realm defense coordination.", 3),
+        new("RRB", "Rapid Response Bureau", "Shield", "Mobile strike units for containment breaches and active hazards.", 2),
+        new("PSD", "Protective Security Detail", "Shield", "VIP escort, convoy security, and institutional asset defense.", 2),
+        new("ETG", "Experimental Tactics Group", "Shield", "Prototype tech integration and non-standard combat protocols.", 2),
+        new("SIGINT", "Signals Intelligence", "Eyes", "Terminal traffic decryption and anomaly monitoring.", 3),
+        new("HUMINT", "Human Intelligence / Cultural Intelligence (HUMINT / CIVINT)", "Eyes", "Deep-cover operatives and cultural sentiment surveillance.", 3),
+        new("RGA", "Research & Analysis", "Eyes", "Strategic threat modeling and cross-realm predictive analysis.", 2),
+        new("CIIS", "Counter Intelligence & Internal Security", "Eyes", "Treason suppression and institutional integrity enforcement.", 4),
         new("Blackout", "Blackout Team (Joint Shield + Eyes Special Unit)", "Blackout", "Five-agent joint special operations unit operating under strict compartmentalized authorization.", 5, IsWorkingName: false, IsRestricted: true)
     };
 

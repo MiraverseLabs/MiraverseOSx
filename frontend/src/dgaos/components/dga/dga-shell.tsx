@@ -630,6 +630,7 @@ export function DgaShell({ traceWorkbenchNode, onOpenCaseNotebook }: DgaShellPro
               <DgaJointDefenseWorkspace
                 clearanceLevel={dgaAuthority.clearanceLevel}
                 isAdmin={hasCreatorAccess(osPlayer)}
+                citizenKey={(osPlayer as any)?.maid || (osPlayer as any)?.id || dgaState.profile.badgeNumber || 'citizen_active'}
                 onNavigateTab={(tab: string) => {
                   handleNavigateTab(tab);
                   setActiveMode('DGA_CORE');
@@ -651,6 +652,7 @@ export function DgaShell({ traceWorkbenchNode, onOpenCaseNotebook }: DgaShellPro
               <DgaRoyalLiaisonWorkspace
                 clearanceLevel={dgaAuthority.clearanceLevel}
                 isAdmin={hasCreatorAccess(osPlayer)}
+                citizenKey={(osPlayer as any)?.maid || (osPlayer as any)?.id || dgaState.profile.badgeNumber || 'citizen_active'}
               />
             )}
 

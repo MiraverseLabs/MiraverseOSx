@@ -51,13 +51,10 @@ html body { font-family: var(--font-body); }
 html .mira-desktop .desktop-menubar { height: var(--os-titlebar-height); font-family: var(--font-body); }
 .os-window__body { font-family: var(--font-body); font-size: 15px; line-height: 1.45; }
 .os-window:fullscreen { inset: 0 !important; width: 100vw !important; height: 100dvh !important; transform: none !important; border: 0; border-radius: 0; }
-/* Unified Times New Roman typography across all applications, including MAI.SPACE. */
+/* UI foundations; publications and document content keep their authored type. */
 .os-window__body,
-.os-window__body :where(*),
 .mai-space-root,
-.mai-space-root :where(*),
-.app-drawer,
-.app-drawer :where(*) {
+.app-drawer {
   font-family: var(--font-body);
 }
 .os-window :where(button, input, select, textarea, nav, [role=tablist], label),
