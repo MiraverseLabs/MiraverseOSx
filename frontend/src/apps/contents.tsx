@@ -14,7 +14,7 @@ export const APPS = [
   { id: 'documentStudio', title: 'Document Studio', icon: FileText, category: 'Civic Records' },
   { id: 'creativeStudio', title: 'Creative Studio', icon: Sparkles, category: 'Culture & Media' },
   { id: 'meridionRegistry', title: 'AURA Citizen Registry', icon: UserCheck, category: 'Civic Records' },
-  { id: 'jobs', title: 'WORKNET // Federal Access', icon: Briefcase, category: 'Workplace Portals' },
+  { id: 'jobs', title: 'WorkNet', icon: Briefcase, category: 'Workplace Portals' },
   { id: 'process', title: 'Process Monitor', icon: Cpu, category: 'Security' },
   { id: 'housing', title: 'My Home · Suite 4B', icon: Home, category: 'Personal Apps' },
   { id: 'finance', title: 'ORYN // Personal Treasury', icon: Shield, category: 'Personal Apps' },

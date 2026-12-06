@@ -34,7 +34,8 @@ INSERT OR IGNORE INTO ProfileCollectionCategories VALUES
 ('story-bible','story'),('DGA_26_194_STARTING_PAYLOAD','investigation'),
 ('FORMAL_INVESTIGATION_CASES','investigation'),('INV_26_402_STARTING_PAYLOAD','investigation'),
 ('INITIAL_MEDICAL_CHART','medical'),('MOTORCYCLE_CRASH_MEDICAL_CHART','medical'),
-('OVERDOSE_TOXICOLOGY_MEDICAL_CHART','medical'),('PATIENT_CARE_ASSIGNMENTS','medical');
+('OVERDOSE_TOXICOLOGY_MEDICAL_CHART','medical'),('PATIENT_CARE_ASSIGNMENTS','medical'),
+('ENTERTAINMENT_CITIZENS','background');
 
 CREATE TABLE IF NOT EXISTS WorldCategoryMappings (
     Domain TEXT NOT NULL,

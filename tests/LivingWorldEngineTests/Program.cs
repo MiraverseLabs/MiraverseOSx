@@ -366,6 +366,63 @@ internal static class Program
             }
         });
 
+        RunTest("Unified DB Integration: idempotent initialization, run preservation, profiles, unresolved species & no invented housing", () =>
+        {
+            var repoRoot = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", ".."));
+            var sourceDb = Path.Combine(repoRoot, "miraverse.db");
+            Assert(File.Exists(sourceDb), $"Expected canonical database at {sourceDb}");
+
+            var isolatedDb = Path.Combine(Path.GetTempPath(), $"miraverse_unified_init_{Guid.NewGuid():N}.db");
+            File.Copy(sourceDb, isolatedDb, overwrite: true);
+            try
+            {
+                using var svc = new NativeLivingWorldService(isolatedDb, startRealtimeWorker: false);
+                var rep1 = svc.LastInitializationReport;
+                Assert(rep1 is not null && rep1.IntegrityOk && rep1.ForeignKeyViolations == 0, "Integrity and FK checks must pass.");
+                Assert(rep1!.ActiveRunId == "8d8f19e4-2dde-48ee-aa80-677138e4d9c3", $"Expected existing live run preserved, got {rep1.ActiveRunId}");
+                Assert(rep1.CharactersCount == 203 && rep1.GeneratedCitizensCount == 141 && rep1.CombinedIdentitiesCount == 344,
+                    $"Unexpected identity counts: chars={rep1.CharactersCount}, gen={rep1.GeneratedCitizensCount}");
+                Assert(rep1.LivingCitizensLoaded == 343, $"Expected 343 living citizens (202 person + 141 generated), got {rep1.LivingCitizensLoaded}");
+
+                // Repeat initialization must be strictly idempotent (zero duplicate citizens/events/migrations)
+                var rep2 = UnifiedWorldInitializer.Initialize(isolatedDb, svc);
+                Assert(rep2.ReconciledProfileCategories == 0 && rep2.ReconciledEntertainmentOrgs == 0, "Repeated reconciliation must be a no-op.");
+                Assert(rep2.LivingCitizensLoaded == 343, $"Repeated init must not duplicate citizens (got {rep2.LivingCitizensLoaded}).");
+
+                var engine = svc.GetOrLoadEngine(rep1.ActiveRunId!);
+                Assert(engine.Citizens.Select(c => c.CharacterId).Distinct().Count() == engine.Citizens.Count,
+                    "Every eligible character must participate exactly once.");
+
+                // Entertainment citizen loaded with age, unresolved species preserved, and NO invented residential address
+                var aissatou = engine.RequireCitizen("char-ent-a-ssatou-sarr");
+                Assert(aissatou.Age == 33, $"Expected Aïssatou Sarr age 33, got {aissatou.Age}");
+                Assert(aissatou.SpeciesUnresolved, "New entertainment citizen without resolved species must remain SpeciesUnresolved=true.");
+                Assert(aissatou.ProvisionalRealmPlacement && !aissatou.HasEstablishedHousing,
+                    "Canonical citizen missing HomeRealm/housing must use provisional placement and NOT receive an invented residential address.");
+                var loc = engine.Locations.GetPresence(aissatou.CharacterId);
+                Assert(loc is not null && loc.CurrentLocation.District != "Residential",
+                    "Citizen without established housing must not be assigned a Residential location.");
+
+                // Anonymous artist privacy boundary preserved
+                var novaya = engine.Citizens.FirstOrDefault(c => c.StageName == "NØVAYA");
+                Assert(novaya is not null && novaya.PrivacyBoundary == "anonymous" && novaya.PublicDisplayName == "NØVAYA",
+                    "Anonymous artist privacy boundary must be preserved.");
+
+                // Institutional entities resolve properly
+                Assert(engine.Institutions.Get("dawn")!.CampusLocation.District.Contains("Dry Land"), "Dawn must stay dry land.");
+                Assert(engine.Institutions.Get("regent")!.CampusLocation.Settlement == "Angel Bay", "Regent Hall must stay at Angel Bay.");
+                Assert(engine.Institutions.Get("cyberium")!.Name == "Cyberium Academy", "Cyberium Academy canonical name must resolve.");
+                Assert(engine.Institutions.Get("dgaos") is not null && engine.Institutions.Get("armed-forces") is not null
+                    && engine.Institutions.Get("royal-guards") is not null && engine.Institutions.Get("joint-defense") is not null,
+                    "DGAOS, Armed Forces Command, Royal Guards, and Joint Defense Command must all resolve as distinct entities.");
+            }
+            finally
+            {
+                Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+                if (File.Exists(isolatedDb)) File.Delete(isolatedDb);
+            }
+        });
+
         Console.WriteLine($"All {_passed} Stage 2, 3, 4 & 5 tests passed!");
         return 0;
     }

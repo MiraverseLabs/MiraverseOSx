@@ -56,14 +56,14 @@ function loadPrefs(): { enabled: boolean; muted: boolean; volume: number } {
       const parsed = JSON.parse(raw);
       return {
         enabled: typeof parsed.enabled === 'boolean' ? parsed.enabled : true,
-        muted: typeof parsed.muted === 'boolean' ? parsed.muted : false,
+        muted: typeof parsed.muted === 'boolean' ? parsed.muted : true,
         volume: typeof parsed.volume === 'number' ? Math.max(0, Math.min(1, parsed.volume)) : 0.85,
       };
     }
   } catch {
     // Ignore storage errors
   }
-  return { enabled: true, muted: false, volume: 0.85 };
+  return { enabled: true, muted: true, volume: 0.85 };
 }
 
 class MaiSpeechController {
@@ -200,7 +200,7 @@ class MaiSpeechController {
    */
   speak(text: string, options: MaiSpeakOptions = {}): void {
     const clean = (text || '').replace(/\s+/g, ' ').trim();
-    if (!clean || !this.prefs.enabled || typeof window === 'undefined' || typeof Audio === 'undefined') {
+    if (!clean || !this.prefs.enabled || this.prefs.muted || typeof window === 'undefined' || typeof Audio === 'undefined') {
       return;
     }
     if (options.interrupt) {
@@ -220,7 +220,7 @@ class MaiSpeechController {
 
   /** Play a specific prerecorded clip ID directly (e.g. boot or verification lines). */
   async playPrerecordedById(id: string, interrupt = true): Promise<void> {
-    if (!this.prefs.enabled || typeof window === 'undefined' || typeof Audio === 'undefined') return;
+    if (!this.prefs.enabled || this.prefs.muted || typeof window === 'undefined' || typeof Audio === 'undefined') return;
     await this.ensurePrerecordedLoaded();
     if (!this.prerecordedMap) return;
     for (const item of this.prerecordedMap.values()) {

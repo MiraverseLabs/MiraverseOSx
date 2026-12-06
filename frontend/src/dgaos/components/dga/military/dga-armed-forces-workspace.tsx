@@ -13,7 +13,9 @@ import {
   AlertCircle,
   Sparkles,
   FileText,
+  Compass,
 } from 'lucide-react';
+import { DgaMilitaryBranchHub } from './dga-military-branch-hub';
 import {
   fetchDgaOverview,
   enrollPersonnel,
@@ -54,7 +56,7 @@ export function DgaArmedForcesWorkspace({
   clearanceLevel,
   isAdmin,
 }: DgaArmedForcesWorkspaceProps) {
-  const [tab, setTab] = useState<'service' | 'enlist' | 'orders' | 'training'>('service');
+  const [tab, setTab] = useState<'service' | 'branches' | 'orders' | 'training' | 'enlist'>('service');
   const [overview, setOverview] = useState<DgaOverviewResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -203,31 +205,34 @@ export function DgaArmedForcesWorkspace({
   const selectedBranchObj = branches.find((b) => b.code === selectedBranch) ?? branches[0];
 
   return (
-    <div className="flex-1 flex flex-col h-full bg-[#f0eff5] text-[#1f1e30] overflow-hidden font-sans">
+    <div data-dga-theme="armed-forces" className="flex-1 flex flex-col h-full bg-[#252C25] text-[#E1DDD1] overflow-hidden dga-font-ui">
       {/* Header */}
-      <div className="h-12 bg-white border-b border-[#cfcddb] px-4 flex items-center justify-between shrink-0">
+      <div className="min-h-12 bg-[#1D231D] border-b border-[#465444] px-4 py-2 flex flex-wrap items-center justify-between gap-2 shrink-0">
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-8 h-8 rounded-[4px] bg-[#edeaf6] border border-[#cfcddb] flex items-center justify-center text-[#4b4372] shrink-0">
-            <Shield className="w-4 h-4" />
-          </div>
+          <img
+            src="/media/dgaos/armed-forces-emblem.png"
+            alt="Armed Forces emblem"
+            className="w-8 h-8 rounded-[4px] object-cover border border-[#78846B] shrink-0"
+          />
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <span className="text-[13px] font-bold tracking-wide truncate">
-                DGA ARMED FORCES // SERVICE, TRAINING & DUTY ORDERS
+              <span className="text-[13px] font-bold tracking-wide truncate text-[#E1DDD1]">
+                ARMED FORCES COMMAND // SERVICE, BRANCHES &amp; DUTY ORDERS
               </span>
-              <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[#edeaf6] text-[#4b4372] border border-[#cfcddb]">
-                MODERN-FANTASY CAREER
+              <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[#333E32] text-[#B7AE94] border border-[#78846B]">
+                INDEPENDENT PILLAR
               </span>
             </div>
-            <div className="text-[11px] text-[#5e5c7a] truncate">
-              Professional military careers • Optional arcane integration • Independent multi-affiliation records
+            <div className="text-[11px] text-[#B7AE94] truncate">
+              Land • Naval • Air • Cyber • Cross-Service Support • Optional Arcane Integration
             </div>
           </div>
         </div>
 
-        <div className="flex items-center gap-1 bg-[#eae8f2] p-1 rounded border border-[#cfcddb] shrink-0">
+        <div className="flex flex-wrap items-center gap-1 bg-[#252C25] p-1 rounded border border-[#465444] shrink-0">
           {[
             { id: 'service', label: 'Service Record', icon: FileText },
+            { id: 'branches', label: 'Branch Commands & Life', icon: Compass },
             { id: 'orders', label: 'Duty Orders', icon: ClipboardCheck },
             { id: 'training', label: 'Qualifications', icon: BookOpen },
             { id: 'enlist', label: 'Enlist / Commission', icon: UserPlus },
@@ -239,8 +244,8 @@ export function DgaArmedForcesWorkspace({
                 onClick={() => setTab(item.id as any)}
                 className={`px-2.5 py-1 rounded-[3px] text-xs font-semibold flex items-center gap-1.5 cursor-pointer ${
                   tab === item.id
-                    ? 'bg-white text-[#1f1e30] border border-[#cfcddb]'
-                    : 'text-[#5e5c7a] hover:text-[#1f1e30]'
+                    ? 'bg-[#465444] text-[#E1DDD1] border border-[#B7AE94]'
+                    : 'text-[#B7AE94] hover:text-[#E1DDD1]'
                 }`}
               >
                 <Icon className="w-3.5 h-3.5" />
@@ -250,7 +255,7 @@ export function DgaArmedForcesWorkspace({
           })}
           <button
             onClick={() => void load()}
-            className="p-1.5 rounded-[3px] text-[#5e5c7a] hover:text-[#1f1e30] hover:bg-white cursor-pointer"
+            className="p-1.5 rounded-[3px] text-[#B7AE94] hover:text-[#E1DDD1] hover:bg-[#333E32] cursor-pointer"
             title="Refresh records"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
@@ -259,20 +264,29 @@ export function DgaArmedForcesWorkspace({
       </div>
 
       {notice && (
-        <div className="bg-[#edeaf6] border-b border-[#cfcddb] px-4 py-2 text-xs flex items-center gap-2 text-[#2d2654]">
-          <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" />
+        <div className="bg-[#333E32] border-b border-[#78846B] px-4 py-2 text-xs flex items-center gap-2 text-[#E1DDD1]">
+          <CheckCircle2 className="w-4 h-4 text-[#B7AE94] shrink-0" />
           <span>{notice}</span>
         </div>
       )}
       {error && (
-        <div className="bg-rose-50 border-b border-rose-200 px-4 py-2 text-xs flex items-center gap-2 text-rose-800">
+        <div className="bg-[#4B252B] border-b border-[#824858] px-4 py-2 text-xs flex items-center gap-2 text-[#F4EDE2]">
           <AlertCircle className="w-4 h-4 shrink-0" />
           <span>{error}</span>
         </div>
       )}
 
       {/* Body */}
-      <div className="flex-1 overflow-y-auto p-4 max-w-6xl mx-auto w-full space-y-4">
+      <div className="flex-1 overflow-y-auto dga-scroll p-4 max-w-6xl mx-auto w-full space-y-4 text-[#1f1e30]">
+        {tab === 'branches' && (
+          <DgaMilitaryBranchHub
+            branches={branches}
+            enlistedRanks={overview?.enlistedRanks ?? []}
+            officerRanks={overview?.officerRanks ?? []}
+            currentRank={activeRecord?.rank}
+            currentBranch={activeRecord?.subunit}
+          />
+        )}
         {tab === 'service' && (
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
             {/* Roster selector */}

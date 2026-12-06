@@ -463,6 +463,133 @@ export const INSTITUTIONAL_REGISTRY: Record<WorkplaceStationId, InstitutionalThe
     externalApps: [
       { id: 'browser', title: 'VerseNet // Services', description: 'Public services and community trade boards.', appId: 'browser' }
     ]
+  },
+  'armed-forces': {
+    id: 'armed-forces',
+    proceduralTier: 'Tier 3: Multi-Stage Technical',
+    name: 'Armed Forces Command',
+    fullName: 'Meridion Armed Forces Command (Independent Defense Services)',
+    shortOrg: 'Armed Forces',
+    tagline: 'Army, Naval, Air, Cyber & Cross-Service Defense Operations',
+    focus: 'Military logistics, defense readiness, tactical operations',
+    accentColor: '#334155',
+    secondaryColor: '#1e293b',
+    badgeBg: '#f1f5f9',
+    badgeBorder: '#cbd5e1',
+    badgeText: '#0f172a',
+    headerBg: '#0f172a',
+    headerBorder: '#475569',
+    cardBorder: '#cbd5e1',
+    icon: Shield,
+    clearanceRequired: 2,
+    divisions: [
+      { id: 'army', name: 'Army Service Branch', head: 'Command Directorate', description: 'Ground defense, territorial security, and disaster mobilization.', staffCount: 48 },
+      { id: 'naval', name: 'Naval Service Branch', head: 'Maritime Command', description: 'Coastal patrol, Angel Bay maritime defense, and sealane security.', staffCount: 32 },
+      { id: 'air', name: 'Air Service Branch', head: 'Aerospace Directorate', description: 'Airspace defense, rapid transport, and high-altitude relay.', staffCount: 28 },
+      { id: 'cyber', name: 'Military Cyber Service', head: 'Signals Command', description: 'Defensive network integrity and cryptographic communications.', staffCount: 24 },
+      { id: 'support', name: 'Cross-Service Military Support', head: 'Logistics Command', description: 'Supply chains, engineering corps, and medical logistics.', staffCount: 30 }
+    ],
+    supervisor: INSTITUTIONAL_REGISTRYProfile("sup-dga"),
+    coworkers: [],
+    routineDuties: [
+      { id: 'rd-af-1', title: 'Readiness & Logistics Roll Check', frequency: 'Daily Shift', estUnits: 1, description: 'Verify cross-service supply manifests and regional garrison readiness status.', rewardCredits: 35, rewardXP: 20, get rewardDesc() { return formatDutyReward(this); } }
+    ],
+    externalApps: [
+      { id: 'dgaos', title: 'Joint Defense Coordination', description: 'Coordinate shared operational briefs with Joint Defense Command.', appId: 'dgaos' }
+    ]
+  },
+  'royal-service': {
+    id: 'royal-service',
+    proceduralTier: 'Tier 2: Field Synthesis & Sampling',
+    name: 'Royal Household & Protocol',
+    fullName: 'Royal Household Service & Sovereign Protocol Administration',
+    shortOrg: 'Royal Household',
+    tagline: 'Court Administration, Diplomatic Protocol & Sovereign Stewardship',
+    focus: 'Royal household administration, state protocol, sovereign correspondence',
+    accentColor: '#7c3aed',
+    secondaryColor: '#5b21b6',
+    badgeBg: '#f5f3ff',
+    badgeBorder: '#ddd6fe',
+    badgeText: '#4c1d95',
+    headerBg: '#2e1065',
+    headerBorder: '#8b5cf6',
+    cardBorder: '#ddd6fe',
+    icon: Landmark,
+    clearanceRequired: 2,
+    divisions: [
+      { id: 'stewardship', name: 'Crown Household Stewardship', head: 'Office of the High Steward', description: 'Estate management, ceremonial scheduling, and realm hospitality.', staffCount: 24 },
+      { id: 'protocol', name: 'State Ceremonial & Protocol Desk', head: 'Chancery of Ceremonies', description: 'Inter-realm royal audiences, Regent Hall liaison, and formal charters.', staffCount: 18 }
+    ],
+    supervisor: INSTITUTIONAL_REGISTRYProfile("sup-diplomat"),
+    coworkers: [],
+    routineDuties: [
+      { id: 'rd-rs-1', title: 'Audience & Protocol Docket Review', frequency: 'Daily Shift', estUnits: 1, description: 'Verify inter-realm envoy credentials and ceremonial schedule clearances.', rewardCredits: 35, rewardXP: 20, get rewardDesc() { return formatDutyReward(this); } }
+    ],
+    externalApps: [
+      { id: 'docs', title: 'Document Studio', description: 'Draft official household dispatches and ceremonial briefs.', appId: 'documentStudio' }
+    ]
+  },
+  'chivalric-service': {
+    id: 'chivalric-service',
+    proceduralTier: 'Tier 3: Multi-Stage Technical',
+    name: 'Royal Guards & Chivalric Orders',
+    fullName: 'Sovereign Royal Guards & Meridion Knightly Orders',
+    shortOrg: 'Chivalric Service',
+    tagline: 'Sovereign Guard Duty, Honor Protection & Knightly Orders',
+    focus: 'Sovereign protection, chivalric service, Regent Hall honor guard',
+    accentColor: '#991b1b',
+    secondaryColor: '#7f1d1d',
+    badgeBg: '#fef2f2',
+    badgeBorder: '#fecaca',
+    badgeText: '#7f1d1d',
+    headerBg: '#450a0a',
+    headerBorder: '#dc2626',
+    cardBorder: '#fecaca',
+    icon: Award,
+    clearanceRequired: 2,
+    divisions: [
+      { id: 'royal-guard', name: 'Sovereign Royal Guard', head: 'Lord Commander of the Guard', description: 'Independent sovereign protection for the Crown and eight royal houses.', staffCount: 36 },
+      { id: 'knightly-orders', name: 'Meridion Knightly Orders', head: 'Valiant Chapter', description: 'Chivalric service, ceremonial honor guard, and realm defense liaison.', staffCount: 28 }
+    ],
+    supervisor: INSTITUTIONAL_REGISTRYProfile("sup-dga"),
+    coworkers: [],
+    routineDuties: [
+      { id: 'rd-ch-1', title: 'Sovereign Escort & Vigil Briefing', frequency: 'Daily Shift', estUnits: 1, description: 'Review ceremonial escort routes and Regent Hall / Aureline watch rotations.', rewardCredits: 35, rewardXP: 20, get rewardDesc() { return formatDutyReward(this); } }
+    ],
+    externalApps: [
+      { id: 'dgaos', title: 'Royal Liaison Desk', description: 'Coordinate ceremonial and defense liaison with Joint Defense Command.', appId: 'dgaos' }
+    ]
+  },
+  'professional-sports': {
+    id: 'professional-sports',
+    proceduralTier: 'Tier 2: Field Synthesis & Sampling',
+    name: 'Meridion Athletics & Leagues',
+    fullName: 'Meridion Professional Sports & Realm Athletic Directorate',
+    shortOrg: 'Pro Sports',
+    tagline: 'Game of the 8 (8GAME), Realm Leagues & Athletic Conditioning',
+    focus: 'Professional athletics, competition scheduling, sports operations',
+    accentColor: '#059669',
+    secondaryColor: '#047857',
+    badgeBg: '#ecfdf5',
+    badgeBorder: '#a7f3d0',
+    badgeText: '#065f46',
+    headerBg: '#064e3b',
+    headerBorder: '#10b981',
+    cardBorder: '#a7f3d0',
+    icon: Activity,
+    clearanceRequired: 0,
+    divisions: [
+      { id: 'leagues', name: 'Realm League Operations', head: 'Meridion Sports Council', description: 'Tournament scheduling, regional qualifying matches, and official standings.', staffCount: 22 },
+      { id: '8game', name: 'Game of the 8 (8GAME) Organizing Committee', head: 'Eight-Realm Athletics Board', description: 'Quadrennial pan-Meridion athletic competition coordination.', staffCount: 16 }
+    ],
+    supervisor: INSTITUTIONAL_REGISTRYProfile("sup-artist"),
+    coworkers: [],
+    routineDuties: [
+      { id: 'rd-sp-1', title: 'League Fixture & Conditioning Log', frequency: 'Daily Shift', estUnits: 1, description: 'Log match readiness, venue preparation, and athletic recovery metrics.', rewardCredits: 30, rewardXP: 18, get rewardDesc() { return formatDutyReward(this); } }
+    ],
+    externalApps: [
+      { id: 'browser', title: 'VerseNet Sports', description: 'Inspect league fixtures and Game of the 8 standings.', appId: 'browser' }
+    ]
   }
 };
 

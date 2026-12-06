@@ -11,36 +11,35 @@ export interface AssetEntry {
   tone?: string;
 }
 
-const ICON = '/icons/Icon set 1/Dark Icons/1x';
-const ICON8 = '/icons/Icons8';
+const EMBLEM = '/media/app-emblems';
 
 export const APP_ICON_ASSETS: Record<string, string> = {
-  world: '/media/app-emblems/world.svg',
-  livingWorld: '/media/app-emblems/world.svg',
-  songbird: '/media/app-emblems/songbird.svg',
-  dgaos: `${ICON}/Lock x512.png`,
-  meridionRegistry: `${ICON8}/icons8-male-user-16.svg`,
-  documentStudio: '/media/app-emblems/documentStudio.svg',
-  creativeStudio: '/media/app-emblems/creativeStudio.svg',
-  passport: `${ICON8}/icons8-user-female-16.svg`,
-  housing: `${ICON}/House x512.png`,
-  jobs: '/media/app-emblems/jobs.svg',
-  comms: `${ICON}/Message x512.png`,
-  finance: `${ICON}/Money  x512.png`,
-  browser: '/media/app-emblems/browser.svg',
-  process: `${ICON}/Monitor x512.png`,
-  vitals: `${ICON}/Plus x512.png`,
-  campus: `${ICON8}/icons8-bookmark-16.svg`,
-  study: `${ICON8}/icons8-bookmark-16.svg`,
-  spellforge: `${ICON}/Wrench 1 x512.png`,
-  fieldOperations: `${ICON}/Map x512.png`,
-  maispace: '/media/app-emblems/maispace.svg',
-  mail: `${ICON}/Mail x512.png`,
-  post: `${ICON}/Download  x512.png`,
-  files: '/media/app-emblems/files.svg',
-  lore: '/media/app-emblems/lore.svg',
-  terminal: '/images/command line.png',
-  settings: `${ICON}/Setting 1 x512.png`,
+  world: `${EMBLEM}/world.svg`,
+  livingWorld: `${EMBLEM}/world.svg`,
+  songbird: `${EMBLEM}/songbird.svg`,
+  dgaos: `${EMBLEM}/dgaos.svg`,
+  meridionRegistry: `${EMBLEM}/meridionRegistry.svg`,
+  documentStudio: `${EMBLEM}/documentStudio.svg`,
+  creativeStudio: `${EMBLEM}/creativeStudio.svg`,
+  passport: `${EMBLEM}/passport.svg`,
+  housing: `${EMBLEM}/housing.svg`,
+  jobs: `${EMBLEM}/jobs.svg`,
+  comms: `${EMBLEM}/comms.svg`,
+  finance: `${EMBLEM}/finance.svg`,
+  browser: `${EMBLEM}/browser.svg`,
+  process: `${EMBLEM}/process.svg`,
+  vitals: `${EMBLEM}/vitals.svg`,
+  campus: `${EMBLEM}/campus.svg`,
+  study: `${EMBLEM}/study.svg`,
+  spellforge: `${EMBLEM}/spellforge.svg`,
+  fieldOperations: `${EMBLEM}/fieldOperations.svg`,
+  maispace: `${EMBLEM}/maispace.svg`,
+  mail: `${EMBLEM}/mail.svg`,
+  post: `${EMBLEM}/post.svg`,
+  files: `${EMBLEM}/files.svg`,
+  lore: `${EMBLEM}/lore.svg`,
+  terminal: `${EMBLEM}/terminal.svg`,
+  settings: `${EMBLEM}/settings.svg`,
 };
 
 export const APP_ORNAMENTS: Record<string, string> = {

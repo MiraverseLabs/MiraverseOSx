@@ -41,6 +41,7 @@
     <Compile Include="..\..\LivingWorld\LivingWorldStore.cs" Link="LivingWorld\LivingWorldStore.cs" />
     <Compile Include="..\..\LivingWorld\PopulationEngine.cs" Link="LivingWorld\PopulationEngine.cs" />
     <Compile Include="..\..\LivingWorld\SimulationCoordinator.cs" Link="LivingWorld\SimulationCoordinator.cs" />
+    <Compile Include="..\..\LivingWorld\UnifiedWorldInitializer.cs" Link="LivingWorld\UnifiedWorldInitializer.cs" />
     <Compile Include="..\..\LivingWorld\NativeLivingWorldService.cs" Link="LivingWorld\NativeLivingWorldService.cs" />
   </ItemGroup>
 </Project>

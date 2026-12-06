@@ -9,10 +9,12 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.11" />
+    <PackageReference Include="MathNet.Numerics" Version="5.0.0" />
   </ItemGroup>
 
   <ItemGroup>
     <Compile Include="..\..\LivingWorld\*.cs" Link="LivingWorld\%(Filename)%(Extension)" />
+    <Compile Include="..\..\LivingWorld\Entertainment\*.cs" Link="LivingWorld\Entertainment\%(Filename)%(Extension)" />
   </ItemGroup>
 
 </Project>

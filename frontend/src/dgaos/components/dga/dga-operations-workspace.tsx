@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { FolderSearch, Scale, PhoneIncoming, Plus } from "lucide-react";
+import { FolderSearch, Scale, PhoneIncoming, Globe, Plus } from "lucide-react";
 import type { DGAState } from "@/lib/dga-types";
 import type { DGAAuthorityContext } from "@/lib/dga-permissions";
 import {
@@ -19,6 +19,8 @@ import {
   priorities,
   type InputSpec,
 } from "./operations-ui";
+import { responseOf } from "@/lib/response-operations";
+import { DgaOperationalMap } from "./operations/dga-operational-map";
 import { DgaResponseWorkspace } from "./dga-response-workspace";
 import { DgaScenarioCasePanel } from "./investigation/dga-scenario-case-panel";
 import { hasCreatorAccess } from "../../../gameplay/localCredentials";
@@ -47,10 +49,10 @@ export function DgaOperationsWorkspace({
   authority: DGAAuthorityContext;
   onOpenCase: (id: string) => void;
   onOpenTrace: (id: string) => void;
-  initialTab?: "investigation" | "records" | "calls" | "response" | "scenarios";
+  initialTab?: "investigation" | "records" | "calls" | "response" | "scenarios" | "map";
 }) {
   const osPlayer = useOSStore((s) => s.gameplay.player);
-  const [tab, setTab] = useState(initialTab);
+  const [tab, setTab] = useState<"investigation" | "records" | "calls" | "response" | "scenarios" | "map">(initialTab);
   const [caseId, setCaseId] = useState(state.activeCaseId || "");
   const [personId, setPersonId] = useState("");
   const [search, setSearch] = useState("");
@@ -209,19 +211,21 @@ export function DgaOperationsWorkspace({
   };
   return (
     <div
-      className="h-full flex flex-col bg-[#f5f4f8] text-[#262337] min-w-0"
+      data-dga-theme="operations"
+      className="h-full flex flex-col bg-[#F4F0E9] text-[#202B33] min-w-0 dga-font-ui"
       data-testid="operations-workspace"
     >
-      <header className="px-5 py-4 border-b border-[#cfcddb] bg-[#eeedf5] flex items-center justify-between gap-3 flex-wrap">
+      <header className="px-5 py-3.5 border-b border-[#64828F] bg-[#202B33] text-[#F4F0E9] flex items-center justify-between gap-3 flex-wrap">
         <div>
-          <h2 className="text-[16px] font-bold">Operations</h2>
-          <p className="text-[11px] text-[#67617b]">
-            Investigation, civic records and emergency intake
+          <h2 className="text-[15px] font-bold tracking-wide text-[#F4F0E9]">Operations Table</h2>
+          <p className="text-[11px] text-[#D3CAB9]">
+            Interactive realm map, emergency intake, dispatch, and connected case records
           </p>
         </div>
-        <div className="flex gap-1">
+        <div className="flex flex-wrap gap-1">
           {(
             [
+              ["map", "Operational Map", Globe],
               ["investigation", "Connected cases", FolderSearch],
               ["scenarios", "Scenario Desk", FolderSearch],
               ["records", "Records & legal", Scale],
@@ -231,7 +235,12 @@ export function DgaOperationsWorkspace({
           ).map(([id, label, Icon]) => (
             <button
               key={id}
-              className={`${button} ${tab === id ? "!bg-[#5d5a86] !text-white" : ""}`}
+              type="button"
+              className={`px-2.5 py-1.5 rounded-[3px] text-[12px] font-semibold border transition-colors cursor-pointer ${
+                tab === id
+                  ? "bg-[#344C5A] border-[#D3CAB9] text-[#F4F0E9]"
+                  : "bg-[#293843] border-[#4B6370] text-[#D3CAB9] hover:text-[#F4F0E9]"
+              }`}
               onClick={() => setTab(id)}
             >
               <Icon className="inline w-3.5 h-3.5 mr-1" />
@@ -248,8 +257,8 @@ export function DgaOperationsWorkspace({
           {notice}
         </div>
       )}
-      <div className="overflow-auto flex-1 p-5 space-y-4 select-text">
-        {tab !== "calls" && tab !== "response" && tab !== "scenarios" && (
+      <div className="overflow-auto dga-scroll flex-1 p-5 space-y-4 select-text">
+        {tab !== "calls" && tab !== "response" && tab !== "scenarios" && tab !== "map" && (
           <div className="flex gap-3 flex-wrap items-end">
             <label className="text-[11px] flex-1 min-w-48">
               Active case
@@ -287,6 +296,35 @@ export function DgaOperationsWorkspace({
             )}
           </div>
         )}
+        {tab === "map" && (() => {
+          const resp = responseOf(o);
+          const mappedUnits = resp.units.map((u) => {
+            const activeAssign = resp.assignments.find(
+              (a) => a.unitId === u.id && a.status !== "cleared"
+            );
+            return {
+              id: u.id,
+              callsign: u.callsign,
+              agency: u.agency,
+              status: !u.onDuty ? "off_duty" : activeAssign ? activeAssign.status : "available",
+              panic: u.panic,
+            };
+          });
+          const mappedFeed = state.activityFeed.map((a) => ({
+            id: a.id,
+            title: a.headline,
+            detail: a.details,
+            category: a.system,
+          }));
+          return (
+            <DgaOperationalMap
+              incidents={o.incidents}
+              units={mappedUnits}
+              activityFeed={mappedFeed}
+              onJumpToTab={(next) => setTab(next)}
+            />
+          );
+        })()}
         {tab === "scenarios" && (
           <DgaScenarioCasePanel
             authority={authority}

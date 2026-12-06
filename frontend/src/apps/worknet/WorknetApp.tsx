@@ -1,7 +1,7 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Shield, Building, Briefcase, FileText, Calendar, Users, Award, ChevronDown, CheckCircle2,
-  FolderOpen, Layers, Activity, BookOpen, Cpu, Landmark, Stethoscope, Compass, Sparkles, Sliders, Bell
+  FolderOpen, Layers, Activity, BookOpen, Cpu, Landmark, Stethoscope, Compass, Sparkles, Sliders, Bell, RefreshCw
 } from 'lucide-react';
 import { useCommsStore } from '../../store/useCommsStore';
 import { useOSStore } from '../../store/useOSStore';
@@ -42,6 +42,23 @@ export default function WorknetApp({
   const { appearance, setAppearance, resolvedAppearance } = useWorknetAppearance();
   const dispatchCount = useCommsStore(s => s.emails.filter(mail => !mail.read && !['trash','spam','archive'].includes(mail.folder) && (mail.faction === 'WORKNET' || String(mail.id).startsWith('JOB-'))).length);
   const player = useOSStore(s => s.gameplay.player);
+  const [refreshing, setRefreshing] = useState(false);
+
+  const refreshWorknet = async () => {
+    setRefreshing(true);
+    try {
+      await Promise.all([
+        syncCareersFromCanonicalBackend(),
+        syncMissionsFromCanonicalBackend(),
+        Promise.resolve(useOSStore.getState().refreshAssignmentDispatches()),
+      ]);
+      showFeedback('WorkNet refreshed — opportunities and dispatches are up to date.');
+    } catch {
+      showFeedback('WorkNet refresh could not complete. Please try again.');
+    } finally {
+      setRefreshing(false);
+    }
+  };
 
   const {
     activeStation,
@@ -162,6 +179,7 @@ export default function WorknetApp({
             <span>Tier {player?.clearanceLevel ?? 2}</span>
           </div>
         </div>
+        <button className="wn-dispatch-button wn-refresh-button" aria-label="Refresh WorkNet" title="Refresh WorkNet" onClick={refreshWorknet} disabled={refreshing}><RefreshCw size={18} className={refreshing ? 'wn-spin' : undefined}/></button>
         <button className="wn-dispatch-button" aria-label={`Employment dispatches in AureMail: ${dispatchCount} unread`} onClick={() => useOSStore.getState().openWindow('mail')}><Bell size={19}/>{dispatchCount > 0 && <span>{dispatchCount}</span>}</button>
       </header>
 

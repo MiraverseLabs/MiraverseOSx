@@ -1,0 +1,208 @@
+/* ==========================================================================
+   DGAOS & TRACE Modernization Design Tokens
+   Matte, solid, opaque surfaces across all 6 institutional theme families.
+   Zero glassmorphism. Typography prioritizes Manrope and Mukta.
+   ========================================================================== */
+
+@font-face {
+  font-family: 'Momo Trust Display';
+  src: url('/media/fonts/MomoTrustDisplay.woff2') format('woff2');
+  font-weight: 400 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+.dga-workstation-root,
+.workbench-root,
+[data-dga-scope] {
+  --dga-font-ui: 'Manrope', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --dga-font-records: 'Mukta', system-ui, -apple-system, sans-serif;
+  --dga-font-display: 'Momo Trust Display', 'Cinzel', 'Fraunces', Georgia, serif;
+  --dga-font-report: 'Slabo 27px', Georgia, serif;
+  --dga-font-insignia: 'Cinzel', Georgia, serif;
+  --dga-font-history: 'Fraunces', Georgia, serif;
+  --dga-font-prestige: 'Bodoni Moda', Georgia, serif;
+  --dga-font-signature: 'Italianno', cursive;
+  --dga-font-festive: 'Festive', cursive;
+
+  /* Default fallback tokens (Aether Industrial) */
+  --dga-bg-canvas: #181B20;
+  --dga-bg-surface: #222730;
+  --dga-bg-elevated: #303740;
+  --dga-bg-paper: #F4F0E9;
+  --dga-border: #4E626F;
+  --dga-border-subtle: #303740;
+  --dga-accent: #817F9F;
+  --dga-accent-warm: #B4A99A;
+  --dga-accent-muted: #4E626F;
+  --dga-ink: #DCE1E4;
+  --dga-ink-muted: #B4A99A;
+  --dga-ink-paper: #181B20;
+  --dga-scroll-thumb: #647482;
+  --dga-scroll-track: #181B20;
+}
+
+/* 1. Secure Workstation — Aether Industrial */
+:where([data-dga-theme='workstation']) {
+  --dga-bg-canvas: #181B20;
+  --dga-bg-surface: #22272F;
+  --dga-bg-elevated: #303740;
+  --dga-bg-paper: #F4F0E9;
+  --dga-border: #4E626F;
+  --dga-border-subtle: #303740;
+  --dga-accent: #817F9F;
+  --dga-accent-warm: #B4A99A;
+  --dga-accent-muted: #4E626F;
+  --dga-ink: #DCE1E4;
+  --dga-ink-muted: #B4A99A;
+  --dga-ink-paper: #181B20;
+  --dga-scroll-thumb: #697C89;
+  --dga-scroll-track: #181B20;
+}
+
+/* 2. Operations Table — Meridian Modern */
+:where([data-dga-theme='operations']) {
+  --dga-bg-canvas: #202B33;
+  --dga-bg-surface: #293843;
+  --dga-bg-elevated: #344C5A;
+  --dga-bg-paper: #F4F0E9;
+  --dga-border: #64828F;
+  --dga-border-subtle: #344C5A;
+  --dga-accent: #9CAEA5;
+  --dga-accent-warm: #D3CAB9;
+  --dga-accent-muted: #64828F;
+  --dga-ink: #F4F0E9;
+  --dga-ink-muted: #D3CAB9;
+  --dga-ink-paper: #202B33;
+  --dga-scroll-thumb: #7D9AA6;
+  --dga-scroll-track: #202B33;
+}
+
+/* 3. Intelligence Bureau — Royal Modernism */
+:where([data-dga-theme='intelligence']) {
+  --dga-bg-canvas: #251C29;
+  --dga-bg-surface: #362535;
+  --dga-bg-elevated: #543247;
+  --dga-bg-paper: #F4EDE2;
+  --dga-border: #824858;
+  --dga-border-subtle: #543247;
+  --dga-accent: #AC8C58;
+  --dga-accent-warm: #C9B6A4;
+  --dga-accent-muted: #824858;
+  --dga-ink: #F4EDE2;
+  --dga-ink-muted: #C9B6A4;
+  --dga-ink-paper: #251C29;
+  --dga-scroll-thumb: #AC8C58;
+  --dga-scroll-track: #251C29;
+}
+
+/* 4. TRACE Forensic Sciences — Botanical Futurism */
+:where([data-dga-theme='trace']) {
+  --dga-bg-canvas: #182B29;
+  --dga-bg-surface: #223833;
+  --dga-bg-elevated: #30463F;
+  --dga-bg-paper: #E9E2D4;
+  --dga-border: #638174;
+  --dga-border-subtle: #30463F;
+  --dga-accent: #A6A98C;
+  --dga-accent-warm: #BE967E;
+  --dga-accent-muted: #638174;
+  --dga-ink: #E9E2D4;
+  --dga-ink-muted: #A6A98C;
+  --dga-ink-paper: #182B29;
+  --dga-scroll-thumb: #7B9B8C;
+  --dga-scroll-track: #182B29;
+}
+
+/* 5. Executive & Classified Workspaces — Celestial Editorial */
+:where([data-dga-theme='executive']) {
+  --dga-bg-canvas: #191927;
+  --dga-bg-surface: #252336;
+  --dga-bg-elevated: #343044;
+  --dga-bg-paper: #F1EEE8;
+  --dga-border: #82769F;
+  --dga-border-subtle: #343044;
+  --dga-accent: #C2B6D7;
+  --dga-accent-warm: #D1BFA2;
+  --dga-accent-muted: #82769F;
+  --dga-ink: #F1EEE8;
+  --dga-ink-muted: #D1BFA2;
+  --dga-ink-paper: #191927;
+  --dga-scroll-thumb: #8E82AB;
+  --dga-scroll-track: #191927;
+}
+
+/* 6. Armed Forces Command — Military Service Extension */
+:where([data-dga-theme='armed-forces']) {
+  --dga-bg-canvas: #252C25;
+  --dga-bg-surface: #333E32;
+  --dga-bg-elevated: #465444;
+  --dga-bg-paper: #E1DDD1;
+  --dga-border: #78846B;
+  --dga-border-subtle: #465444;
+  --dga-accent: #B7AE94;
+  --dga-accent-warm: #B7AE94;
+  --dga-accent-muted: #78846B;
+  --dga-ink: #E1DDD1;
+  --dga-ink-muted: #B7AE94;
+  --dga-ink-paper: #252C25;
+  --dga-scroll-thumb: #89957B;
+  --dga-scroll-track: #252C25;
+}
+
+/* Container-aware layout boundaries */
+.dga-workstation-canvas {
+  container-type: inline-size;
+  container-name: dga-canvas;
+}
+
+.dga-wm-window-body {
+  container-type: inline-size;
+  container-name: dga-window;
+}
+
+/* Standard accessible scrollbars with legacy WebKit fallback */
+.dga-scroll {
+  scrollbar-color: var(--dga-scroll-thumb) var(--dga-scroll-track);
+  scrollbar-width: thin;
+}
+
+@supports not (scrollbar-color: auto) {
+  .dga-scroll {
+    scrollbar-width: auto;
+  }
+
+  .dga-scroll::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  .dga-scroll::-webkit-scrollbar-thumb {
+    background: var(--dga-scroll-thumb);
+    border-radius: 4px;
+  }
+
+  .dga-scroll::-webkit-scrollbar-track {
+    background: var(--dga-scroll-track);
+  }
+}
+
+/* Typography helper classes */
+.dga-font-ui { font-family: var(--dga-font-ui); }
+.dga-font-records { font-family: var(--dga-font-records); }
+.dga-font-display { font-family: var(--dga-font-display); }
+.dga-font-report { font-family: var(--dga-font-report); }
+.dga-font-insignia { font-family: var(--dga-font-insignia); }
+.dga-font-history { font-family: var(--dga-font-history); }
+.dga-font-prestige { font-family: var(--dga-font-prestige); }
+.dga-font-signature { font-family: var(--dga-font-signature); }
+
+@media (prefers-reduced-motion: reduce) {
+  .dga-workstation-root *,
+  .dga-workstation-root *::before,
+  .dga-workstation-root *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

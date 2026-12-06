@@ -7,6 +7,7 @@ import { DgaShell } from '../components/dga/dga-shell';
 import { installDgaosApiInterceptor } from '../services/traceApiInterceptor';
 import { initDGAStore } from '../lib/dga-store';
 import '../styles/dgaos-integrated.css';
+import '../styles/dgaos-tokens.css';
 import '../styles/agency-shell.css';
 
 const TraceApp = lazy(() => import('./TraceApp'));
@@ -29,8 +30,8 @@ export default function DgaosApp() {
 
   if (caseView) return <div className="h-full flex flex-col"><nav className="dga-case-navigation" aria-label="Case workspace"><button onClick={() => setCaseView('notebook')}>Broad Street notebook</button><button onClick={() => setCaseView(null)}>Return to agency workspace</button></nav><div className="flex-1 min-h-0">{caseView === 'notebook' ? <BroadStreetCasePanel notebook /> : <CaseSourceView id={caseView} app="dgaos" />}</div></div>;
   return (
-    <div className="dga-workstation-root flex-1 h-full w-full overflow-hidden bg-[#ebe9f3] text-[#0f0d1a] relative">
-      <DgaShell traceWorkbenchNode={<Suspense fallback={<div role="status">Opening TRACE…</div>}><TraceApp /></Suspense>} onOpenCaseNotebook={() => setCaseView('notebook')} />
+    <div data-dga-theme="workstation" className="dga-workstation-root flex-1 h-full w-full overflow-hidden bg-[#181B20] text-[#DCE1E4] relative">
+      <DgaShell traceWorkbenchNode={<Suspense fallback={<div role="status" className="p-6 font-mono text-xs text-[#DCE1E4]">Opening TRACE…</div>}><TraceApp /></Suspense>} onOpenCaseNotebook={() => setCaseView('notebook')} />
     </div>
   );
 }

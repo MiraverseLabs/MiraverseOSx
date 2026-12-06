@@ -1,6 +1,5 @@
 import React, { useEffect, useRef } from 'react';
 import {
-  Activity,
   BookOpen,
   Cloud,
   CloudFog,
@@ -140,7 +139,6 @@ export default function DesktopTopbar({
   const isAdmin = player.isAdmin === true;
   const creatorOn = hasCreatorAccess(player);
   const credits = typeof player.credits === 'number' ? player.credits : 0;
-  const auraHealth = typeof player.auraHealth === 'number' ? Math.max(0, Math.min(100, Math.round(player.auraHealth))) : 100;
   const clearance = player.clearanceLevel ?? 1;
 
   const cycleCount = gameplay?.timeCycleCount ?? 28;
@@ -156,9 +154,7 @@ export default function DesktopTopbar({
     ? 'Editing widgets'
     : focusedWindow
       ? focusedWindow.title
-      : 'Aureline Desktop';
-
-  const auraTone = auraHealth >= 70 ? 'good' : auraHealth >= 35 ? 'warn' : 'low';
+      : 'Desktop';
 
   return (
     <header className="desktop-menubar hud-topbar" aria-label="Desktop command bar">
@@ -179,9 +175,6 @@ export default function DesktopTopbar({
           </span>
           <span className="hud-citizen-meta">
             <span className="hud-citizen-name">{playerName}</span>
-            <span className="hud-citizen-sub">
-              {isAdmin ? 'ADMIN · L5' : `L${clearance}`}
-            </span>
           </span>
         </button>
 
@@ -218,7 +211,7 @@ export default function DesktopTopbar({
           onClick={() => openAppWorkspace('lore', 'chronology')}
           aria-label="Celestial clock, moons, and weather — Open Chronology"
           title={[
-            `Aureline · ${weather}`,
+            weather,
             `Cycle ${celestial.cycle} · ${celestial.monthName} ${celestial.dayOfMonth}${celestial.isFoundingDay ? ' (Founding Day)' : ''}`,
             `Radiance (${celestial.radiance.phaseName}) · Echo (${celestial.echo.phaseName})`,
             celestial.alignment,
@@ -265,16 +258,6 @@ export default function DesktopTopbar({
             <span className="hud-stat-unit" aria-hidden="true">₢</span>
           </button>
 
-          <button
-            type="button"
-            className="hud-stat-chip hud-stat-aura"
-            data-tone={auraTone}
-            onClick={() => openAppWorkspace('vitals')}
-            title={`Bio-Aura Integrity: ${auraHealth}% — Open VITALS`}
-          >
-            <Activity size={12} aria-hidden="true" />
-            <span className="hud-stat-value">{auraHealth}%</span>
-          </button>
         </div>
 
         <WorldRealtimeBridge />

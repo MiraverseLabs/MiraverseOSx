@@ -411,3 +411,59 @@
 @container (max-width: 860px) {
   .mai-space-root .ms-home-grid { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* ─── Readability pass: larger type, lighter ink, no divider lines ─────── */
+.mai-space-root {
+  --ms-ink: #2f2740;
+  --ms-muted: #5f5473;
+  font-size: 16px;
+  line-height: 1.65;
+}
+.mai-space-root .ms-prose,
+.mai-space-root .ms-live-body { font-size: 15.5px; line-height: 1.7; }
+.mai-space-root small { font-size: 12.5px; }
+.mai-space-root .ms-eyebrow,
+.mai-space-root .ms-profile-heading small { font-size: 11px; }
+.mai-space-root .ms-section-heading p,
+.mai-space-root .ms-help,
+.mai-space-root .ms-empty,
+.mai-space-root .ms-status { font-size: 13.5px; }
+.mai-space-root .ms-secondary-nav button,
+.mai-space-root .ms-live-tags,
+.mai-space-root .ms-live-comment-item { font-size: 12.5px; }
+.mai-space-root .ms-comment-header,
+.mai-space-root .ms-reply-target { font-size: 12.5px; }
+
+/* Remove the divider / outline lines throughout the surface. */
+.mai-space-root .ms-network-header,
+.mai-space-root .ms-primary-nav,
+.mai-space-root .ms-secondary-nav,
+.mai-space-root .ms-card,
+.mai-space-root .ms-card > h2:first-child,
+.mai-space-root .ms-comments article,
+.mai-space-root .ms-comments .ms-reply,
+.mai-space-root .ms-network-footer,
+.mai-space-root .ms-profile-heading,
+.mai-space-root .ms-live-npc-card,
+.mai-space-root .ms-welcome,
+.mai-space-root fieldset,
+.mai-space-root .ms-studio-controls details,
+.mai-space-root .ms-group-collections,
+.mai-space-root .ms-file,
+.mai-space-root .ms-contact-box,
+.mai-space-root .ms-profile-url,
+.mai-space-root .ms-extended-network {
+  border: 0 !important;
+  box-shadow: none !important;
+}
+.mai-space-root .ms-prose blockquote {
+  border-left: 0 !important;
+  padding-left: 0;
+}
+.mai-space-root .ms-module { border-width: 0 !important; box-shadow: none !important; }
+.mai-space-root .ms-module > header { border-bottom: 0 !important; }
+
+/* Lift the header out of near-black into a lighter twilight violet. */
+.mai-space-root .ms-network-header {
+  background: linear-gradient(135deg, #4a3a63 0%, #5b4a78 60%, #6a5688 100%) !important;
+}

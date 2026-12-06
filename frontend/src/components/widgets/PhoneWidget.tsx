@@ -62,6 +62,11 @@ const phoneApps = [
 
 export default function PhoneWidget({ onClose }: { onClose?: () => void }) {
   const [activeScreen, setActiveScreen] = useState<PhoneScreen>("home");
+  const [heroNow, setHeroNow] = useState(() => new Date());
+  useEffect(() => {
+    const timer = window.setInterval(() => setHeroNow(new Date()), 20000);
+    return () => window.clearInterval(timer);
+  }, []);
   const [isPlaying, setIsPlaying] = useState(false);
   const [playingVm, setPlayingVm] = useState<number | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
@@ -180,6 +185,10 @@ export default function PhoneWidget({ onClose }: { onClose?: () => void }) {
       <div className="phone-screen">
         {activeScreen === "home" ? (
           <div className="phone-screen-scroll phone-home">
+            <div className="phone-home-hero">
+              <span className="phone-hero-time">{heroNow.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>
+              <span className="phone-hero-date">{heroNow.toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" })}</span>
+            </div>
             <div className="phone-home-intro">
               <h3 ref={screenHeadingRef} tabIndex={-1}>Your apps</h3>
             </div>

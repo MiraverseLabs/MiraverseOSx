@@ -43,7 +43,14 @@ export function DgaGovernmentHub({ onOpenCase, onNavigateTab }: DgaGovernmentHub
   const [newDirTitle, setNewDirTitle] = useState('');
   const [newDirMinistry, setNewDirMinistry] = useState('Department of Global Affairs');
   const [newDirImpact, setNewDirImpact] = useState('');
+  const [distributionTargets, setDistributionTargets] = useState<string[]>(['Shield', 'Armed Forces']);
   const [enactFeedback, setEnactFeedback] = useState<string | null>(null);
+
+  const toggleDistributionTarget = (target: string) => {
+    setDistributionTargets((prev) =>
+      prev.includes(target) ? prev.filter((t) => t !== target) : [...prev, target]
+    );
+  };
 
   useEffect(() => {
     let active = true;
@@ -149,6 +156,7 @@ export function DgaGovernmentHub({ onOpenCase, onNavigateTab }: DgaGovernmentHub
         impactSummary: newDirImpact.trim() || 'Institutional operational directive ratified via DGAOS Government Hub.',
         status: 'ratified',
         ratifiedBy: 'Executive Directorate',
+        notes: `Authorized distribution: ${distributionTargets.join(', ') || 'Originating Office Only'}`,
       });
       setPersistedDirectives((prev) => [saved, ...prev.filter((r) => r.id !== saved.id)]);
       setNewDirTitle('');
@@ -162,24 +170,24 @@ export function DgaGovernmentHub({ onOpenCase, onNavigateTab }: DgaGovernmentHub
   };
 
   return (
-    <div className="flex-1 flex flex-col h-full bg-[#f0eff5] text-[#1f1e30] overflow-hidden select-none font-sans">
+    <div data-dga-theme="executive" className="flex-1 flex flex-col h-full bg-[#191927] text-[#F1EEE8] overflow-hidden select-none dga-font-ui">
       {/* 1. TOP EXECUTIVE HEADER */}
-      <div className="h-12 bg-white border-b border-[#cfcddb] px-4 flex items-center justify-between shrink-0 shadow-2xs">
+      <div className="min-h-12 bg-[#141420] border-b border-[#82769F] px-4 py-2 flex flex-wrap items-center justify-between gap-2 shrink-0">
         <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-[4px] bg-amber-50 border border-amber-200 flex items-center justify-center text-amber-800">
-            <Landmark className="w-4 h-4 text-amber-700" />
+          <div className="w-8 h-8 rounded-[4px] bg-[#252336] border border-[#D1BFA2] flex items-center justify-center text-[#D1BFA2]">
+            <Landmark className="w-4 h-4" />
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <span className="text-[13px] font-bold text-[#1f1e30] tracking-wide">
-                GOVERNMENT & EXECUTIVE POLICY DIVISION // SITUATION ROOM BRIEFING
+              <span className="dga-font-insignia text-[12.5px] font-bold text-[#F1EEE8] tracking-wide">
+                GOVERNMENT &amp; EXECUTIVE POLICY DIVISION // SITUATION ROOM
               </span>
-              <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-[#edeaf6] text-[#4b4372] border border-[#cfcddb] font-semibold">
+              <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[#343044] text-[#D1BFA2] border border-[#82769F] font-semibold">
                 DOCKET GOV-2026-0052
               </span>
             </div>
-            <div className="text-[11px] text-[#5e5c7a]">
-              Presidential Daily Brief (PDB) • Diplomatic Telegrams • Crisis Consequence Matrix
+            <div className="text-[11px] text-[#C2B6D7]">
+              Cabinet Briefings • Scoped Directives Distribution • Diplomatic Cables
             </div>
           </div>
         </div>
@@ -402,25 +410,42 @@ export function DgaGovernmentHub({ onOpenCase, onNavigateTab }: DgaGovernmentHub
                 ))}
               </div>
 
-              <form onSubmit={handleCreateDirective} className="pt-3 border-t border-[#e5e3ef] grid grid-cols-1 md:grid-cols-3 gap-2">
-                <input
-                  value={newDirTitle}
-                  onChange={(e) => setNewDirTitle(e.target.value)}
-                  placeholder="New administrative directive title..."
-                  className="text-xs bg-[#faf9fd] border border-[#cfcddb] rounded px-2.5 py-1.5"
-                />
-                <input
-                  value={newDirImpact}
-                  onChange={(e) => setNewDirImpact(e.target.value)}
-                  placeholder="Operational or civic impact summary..."
-                  className="text-xs bg-[#faf9fd] border border-[#cfcddb] rounded px-2.5 py-1.5"
-                />
-                <button
-                  type="submit"
-                  className="px-3 py-1.5 rounded text-xs font-bold bg-[#4b4372] hover:bg-[#3d365d] text-white cursor-pointer"
-                >
-                  Ratify & Persist Directive
-                </button>
+              <form onSubmit={handleCreateDirective} className="pt-3 border-t border-[#e5e3ef] space-y-2.5">
+                <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#343044]">
+                  <span className="font-bold uppercase tracking-wider text-[10px]">
+                    Jurisdiction Distribution:
+                  </span>
+                  {['Shield', 'Armed Forces', 'Eyes', 'TRACE', 'Royal Liaison'].map((target) => (
+                    <label key={target} className="inline-flex items-center gap-1 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={distributionTargets.includes(target)}
+                        onChange={() => toggleDistributionTarget(target)}
+                      />
+                      <span>{target}</span>
+                    </label>
+                  ))}
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
+                  <input
+                    value={newDirTitle}
+                    onChange={(e) => setNewDirTitle(e.target.value)}
+                    placeholder="New administrative directive title..."
+                    className="text-xs bg-[#faf9fd] border border-[#cfcddb] rounded px-2.5 py-1.5"
+                  />
+                  <input
+                    value={newDirImpact}
+                    onChange={(e) => setNewDirImpact(e.target.value)}
+                    placeholder="Operational or civic impact summary..."
+                    className="text-xs bg-[#faf9fd] border border-[#cfcddb] rounded px-2.5 py-1.5"
+                  />
+                  <button
+                    type="submit"
+                    className="px-3 py-1.5 rounded text-xs font-bold bg-[#343044] hover:bg-[#46405C] text-[#F1EEE8] cursor-pointer"
+                  >
+                    Ratify &amp; Persist Directive
+                  </button>
+                </div>
               </form>
             </div>
           </div>

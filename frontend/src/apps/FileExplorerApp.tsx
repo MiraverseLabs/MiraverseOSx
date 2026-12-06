@@ -54,8 +54,11 @@ import {
   FYLO_TRASH_DIR,
   canEditInFylo,
   canManageInFylo,
+  formatFileSize,
+  sanitizeFyloDir,
   toMailAttachment,
 } from './files/fyloStore';
+import { fetchCanonicalDocuments } from '../services/canonicalDataClient';
 
 type DisplayMode = 'icons' | 'grid' | 'list';
 type SortKey = 'name' | 'type' | 'dir';
@@ -83,6 +86,36 @@ export default function FileExplorerApp() {
   const [sortBy, setSortBy] = useState<SortKey>('name');
   const [detailsOpen, setDetailsOpen] = useState(true);
   const [fileOpenNotice, setFileOpenNotice] = useState('');
+  const [canonicalDocs, setCanonicalDocs] = useState<any[]>([]);
+
+  useEffect(() => {
+    let active = true;
+    void fetchCanonicalDocuments().then(({ documents }) => {
+      if (!active || !Array.isArray(documents)) return;
+      const mapped = documents
+        .filter(d => d.recordStatus === 'public_record' && !String(d.folder || '').startsWith('/Communication Templates/'))
+        .map(d => {
+          const ext = (d.extension || '.arch').replace(/^\./, '') || 'arch';
+          const dir = sanitizeFyloDir(d.folder, '/public-archives');
+          return {
+            id: `dbdoc:${d.id}`,
+            name: d.name || `${d.title}.${ext}`,
+            type: ext,
+            dir,
+            size: formatFileSize(d.content || ''),
+            desc: d.title || d.name,
+            body: d.content || '',
+            owner: 'institutional' as const,
+            protected: true,
+            origin: 'system' as const,
+            publisher: d.author || 'Meridion Public Archives',
+            extensionSpec: resolveFileExtension(d.name || ext),
+          };
+        });
+      setCanonicalDocs(mapped);
+    });
+    return () => { active = false; };
+  }, []);
 
   // Modal form inputs
   const [editingNoteId, setEditingNoteId] = useState<string | null>(null);
@@ -117,6 +150,7 @@ export default function FileExplorerApp() {
       ...assignmentFiles.map(file => file.dir),
       ...(mailFiles.length || fyloActiveDirs.includes('/downloads/auremail') ? ['/downloads/auremail'] : []),
       ...(webFiles.length ? ['/downloads/versenet', ...webFiles.filter(file => file.type !== 'folder').map(file => file.dir)] : []),
+      ...canonicalDocs.map(doc => doc.dir),
       ...fyloState.folders,
       ...fyloActiveDirs,
     ]),
@@ -130,7 +164,9 @@ export default function FileExplorerApp() {
     }
   }, [journal?.fileRequest]);
 
-  const allFiles = visibleFileCatalog(useOSStore.getState(), emails, savedAttachmentIds);
+  const baseFiles = visibleFileCatalog(useOSStore.getState(), emails, savedAttachmentIds);
+  const baseIds = new Set(baseFiles.map(f => f.id));
+  const allFiles = [...baseFiles, ...canonicalDocs.filter(d => !baseIds.has(d.id))];
   const isTrashView = activeDirectory === FYLO_TRASH_DIR;
   const isFavoritesView = activeDirectory === '/favorites';
   const isRecentView = activeDirectory === '/recent';

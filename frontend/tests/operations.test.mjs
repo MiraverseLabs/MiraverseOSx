@@ -615,6 +615,9 @@ const { responseOf, dialogueContext, exportInvestigation } = await import(
 const { selectKnownFacts, askCaseCharacter } = await import(
   "../src/dgaos/lib/operations-dialogue.ts"
 );
+const { clearDialogueSelectionCache } = await import(
+  "../src/dgaos/lib/dialogue-selection.ts"
+);
 function dispatchFixture() {
   const f = fixture();
   const callId = incoming(f);
@@ -905,6 +908,7 @@ test("connected AI selects only known IDs and malformed or unavailable providers
   const originalFetch = globalThis.fetch;
   const facts = [{ id: "known", text: "The courier wore a badge." }];
   try {
+    clearDialogueSelectionCache();
     globalThis.fetch = async () =>
       Response.json({ provider: "openai", text: '{"factIds":["known"]}' });
     assert.match(
@@ -912,12 +916,14 @@ test("connected AI selects only known IDs and malformed or unavailable providers
         .source,
       /openai/,
     );
+    clearDialogueSelectionCache();
     globalThis.fetch = async () =>
       Response.json({ provider: "groq", text: '{"factIds":["known"]}' });
     assert.match(
       (await selectKnownFacts("case-a", "Witness", facts, "Courier badge?", [])).source,
       /groq/,
     );
+    clearDialogueSelectionCache();
     globalThis.fetch = async () =>
       Response.json({
         provider: "openai",
@@ -932,6 +938,7 @@ test("connected AI selects only known IDs and malformed or unavailable providers
     );
     assert.deepEqual(safe.factIds, ["known"]);
     assert.equal(safe.source, "Local record engine");
+    clearDialogueSelectionCache();
     globalThis.fetch = async () => {
       throw new Error("Offline");
     };

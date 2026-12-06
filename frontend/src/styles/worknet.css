@@ -628,6 +628,10 @@
 .worknet-enterprise-shell[data-appearance=dark] :is(.mira-report-note,.mira-report-outline) { color:var(--wn-secondary); }
 
 .wn-dispatch-button { flex:none;display:flex;align-items:center;gap:4px;color:var(--wn-secondary);background:transparent;border:0;padding:6px;position:relative;cursor:pointer; }.wn-dispatch-button>span { font-size:10px;background:var(--wn-action);color:#fff4e9;min-width:15px;border-radius:3px;padding:1px 3px; }
+.wn-refresh-button { border-radius:8px;transition:background-color .15s ease,color .15s ease; }.wn-refresh-button:hover:not(:disabled) { background:var(--wn-surface-2,#f2ecf7);color:var(--wn-primary); }.wn-refresh-button:disabled { opacity:.6;cursor:default; }
+.wn-spin { animation:wn-spin 1s linear infinite; }
+@keyframes wn-spin { to { transform:rotate(360deg); } }
+@media (prefers-reduced-motion:reduce) { .wn-spin { animation:none; } }
 
 @container worknet (max-width:1250px) {
   .worknet-search-box { padding:14px;gap:8px;flex:none; }

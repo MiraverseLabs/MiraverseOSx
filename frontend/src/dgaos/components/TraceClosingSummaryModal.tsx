@@ -57,7 +57,7 @@ export default function TraceClosingSummaryModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#090D1A]/80 backdrop-blur-sm select-none font-sans">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 select-none dga-font-ui">
       <div className="relative w-full max-w-xl rounded-xl border border-[#3E4259] bg-[#1E2030] text-slate-100 shadow-2xl overflow-hidden flex flex-col">
         {/* Header */}
         <div className="px-5 py-4 border-b border-[#2F3349] bg-[#181928] flex items-center justify-between">

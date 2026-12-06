@@ -40,6 +40,11 @@ public sealed class CitizenRuntimeState
     [JsonPropertyName("simulation_depth")] public string SimulationDepth { get; set; } = "Standard";
     [JsonPropertyName("residency_type")] public string ResidencyType { get; set; } = "permanent";
     [JsonPropertyName("last_decision_reason")] public string LastDecisionReason { get; set; } = "";
+    [JsonPropertyName("provisional_realm_placement")] public bool ProvisionalRealmPlacement { get; set; }
+    [JsonPropertyName("has_established_housing")] public bool HasEstablishedHousing { get; set; }
+    [JsonPropertyName("species_id")] public string? SpeciesId { get; set; }
+    [JsonPropertyName("species_unresolved")] public bool SpeciesUnresolved { get; set; }
+    [JsonPropertyName("privacy_boundary")] public string PrivacyBoundary { get; set; } = "standard";
 }
 
 /// <summary>
@@ -60,6 +65,26 @@ public sealed class Citizen
     public string ResidencyType { get; set; } = "permanent";
     public string BehaviorOverride { get; set; } = "";
     public string ScheduleMode { get; set; } = "flexible";
+
+    // Canonical identity, biological, and lifestyle profile fields (populated from DB when available)
+    public string? Maid { get; set; }
+    public int? Age { get; set; }
+    public string? Birthplace { get; set; }
+    public string? SpeciesId { get; set; }
+    public bool SpeciesUnresolved { get; set; }
+    public string PrivacyBoundary { get; set; } = "standard";
+    public string? StageName { get; set; }
+    public string PublicDisplayName => string.Equals(PrivacyBoundary, "anonymous", StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(StageName)
+        ? StageName!
+        : Name;
+    public string Interests { get; set; } = "";
+    public string Lifestyle { get; set; } = "";
+    public string PrimaryMotivation { get; set; } = "";
+    public bool ProvisionalRealmPlacement { get; set; }
+    public bool HasEstablishedHousing { get; set; }
+    public string? EstablishedResidence { get; set; }
+    public List<string> AffiliatedOrganizations { get; } = new();
+    public List<string> SocialGroupMemberships { get; } = new();
 
     public double Energy { get; set; }
     public double Hunger { get; set; }
@@ -99,8 +124,18 @@ public sealed class Citizen
         CharacterId = characterId;
         CanonicalName = name;
         Name = name;
-        HomeRealm = string.IsNullOrWhiteSpace(homeRealm) ? "Orynvell" : homeRealm;
-        Realm = HomeRealm;
+        if (string.IsNullOrWhiteSpace(homeRealm))
+        {
+            HomeRealm = "";
+            Realm = "Provisional";
+            ProvisionalRealmPlacement = true;
+        }
+        else
+        {
+            HomeRealm = homeRealm.Trim();
+            Realm = HomeRealm;
+            ProvisionalRealmPlacement = false;
+        }
         PrimaryOccupation = primaryOccupation;
         Workplace = workplace;
         Classification = classification;
@@ -277,7 +312,12 @@ public sealed class Citizen
         ScheduleMode = ScheduleMode,
         SimulationDepth = SimulationDepth,
         ResidencyType = ResidencyType,
-        LastDecisionReason = LastDecisionReason
+        LastDecisionReason = LastDecisionReason,
+        ProvisionalRealmPlacement = ProvisionalRealmPlacement,
+        HasEstablishedHousing = HasEstablishedHousing,
+        SpeciesId = SpeciesId,
+        SpeciesUnresolved = SpeciesUnresolved,
+        PrivacyBoundary = PrivacyBoundary
     };
 
     public void RestoreRuntimeState(CitizenRuntimeState state)
@@ -305,5 +345,10 @@ public sealed class Citizen
         SimulationDepth = state.SimulationDepth;
         ResidencyType = state.ResidencyType;
         LastDecisionReason = state.LastDecisionReason;
+        ProvisionalRealmPlacement = state.ProvisionalRealmPlacement;
+        HasEstablishedHousing = state.HasEstablishedHousing;
+        SpeciesId = state.SpeciesId;
+        SpeciesUnresolved = state.SpeciesUnresolved;
+        PrivacyBoundary = string.IsNullOrWhiteSpace(state.PrivacyBoundary) ? "standard" : state.PrivacyBoundary;
     }
 }

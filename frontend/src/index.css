@@ -130,10 +130,10 @@ body {
 :root {
   --mira-text-scale: 1;
 }
-html[data-mira-text-scale="small"] { font-size: 14.75px; }
-html[data-mira-text-scale="default"] { font-size: 16px; }
-html[data-mira-text-scale="large"] { font-size: 17.75px; }
-html[data-mira-text-scale="xlarge"] { font-size: 19.5px; }
+html[data-mira-text-scale="small"] { font-size: 15.5px; }
+html[data-mira-text-scale="default"] { font-size: 17px; }
+html[data-mira-text-scale="large"] { font-size: 19px; }
+html[data-mira-text-scale="xlarge"] { font-size: 21px; }
 
 html[data-mira-reduced-motion="reduce"] *,
 html[data-mira-reduced-motion="reduce"] *::before,

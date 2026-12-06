@@ -4,7 +4,6 @@ import { DndContext, PointerSensor, KeyboardSensor, useSensor, useSensors, useDr
 import { SortableContext, useSortable, verticalListSortingStrategy, sortableKeyboardCoordinates } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { GripVertical, ChevronDown, ChevronUp, ArrowUp, ArrowDown, ArrowLeftRight, X, Folder, Plus } from 'lucide-react';
-import DesktopHouseWidget from './DesktopHouseWidget';
 import DesktopCustomizer from './DesktopCustomizer';
 import { useOSStore } from '../../store/useOSStore';
 import { useCommsStore } from '../../store/useCommsStore';
@@ -66,8 +65,8 @@ function Lane({id,groups,editing}:{id:'left'|'right';groups:DesktopGroup[];editi
 }
 export default function DesktopSurface({editing,onDoneEditing}:{editing:boolean;onDoneEditing?:()=>void}) {
  const p=useOSStore(s=>s.desktopPreferences),action=useOSStore(s=>s.desktopAction);const [announcement,setAnnouncement]=useState('');const groups=p.layouts[p.activeLayout].groups;const sensors=useSensors(useSensor(PointerSensor,{activationConstraint:{distance:7}}),useSensor(KeyboardSensor,{coordinateGetter:sortableKeyboardCoordinates}));
- const visible=groups.filter(g=>!g.hidden);
- return <><DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={({active,over})=>{if(!over)return;const target=groups.find(g=>g.id===String(over.id));const lane=String(over.id).startsWith('lane:')?String(over.id).slice(5):target?.lane;if(lane!=='left'&&lane!=='right')return;const index=target?groups.filter(g=>g.lane===lane&&!g.hidden&&g.id!==active.id).findIndex(g=>g.id===target.id):groups.filter(g=>g.lane===lane&&!g.hidden).length;action({type:'move',id:String(active.id),lane,index});setAnnouncement(`Group moved to the ${lane} side.`);}}><div className={`desktop-surface ${editing?'is-editing':''}`}><Lane id="left" groups={visible.filter(g=>g.lane==='left')} editing={editing}/><div className="desktop-center"><DesktopHouseWidget /></div><Lane id="right" groups={visible.filter(g=>g.lane==='right')} editing={editing}/></div></DndContext><span className="sr-only" role="status">{announcement}</span>
+ const visible=groups.filter(g=>!g.hidden&&!g.widget);
+ return <><DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={({active,over})=>{if(!over)return;const target=groups.find(g=>g.id===String(over.id));const lane=String(over.id).startsWith('lane:')?String(over.id).slice(5):target?.lane;if(lane!=='left'&&lane!=='right')return;const index=target?groups.filter(g=>g.lane===lane&&!g.hidden&&g.id!==active.id).findIndex(g=>g.id===target.id):groups.filter(g=>g.lane===lane&&!g.hidden).length;action({type:'move',id:String(active.id),lane,index});setAnnouncement(`Group moved to the ${lane} side.`);}}><div className={`desktop-surface ${editing?'is-editing':''}`}><Lane id="left" groups={visible.filter(g=>g.lane==='left')} editing={editing}/><div className="desktop-center" aria-hidden="true" /><Lane id="right" groups={visible.filter(g=>g.lane==='right')} editing={editing}/></div></DndContext><span className="sr-only" role="status">{announcement}</span>
  {editing&&<DesktopCustomizer onDone={onDoneEditing}/>}
  </>;
 }

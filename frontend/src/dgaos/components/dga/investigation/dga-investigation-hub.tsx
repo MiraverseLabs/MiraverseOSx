@@ -80,30 +80,30 @@ export function DgaInvestigationHub({ onOpenCase, onLaunchTrace }: DgaInvestigat
   const activeCamera = INITIAL_CCTV_CAMERAS.find((c) => c.id === selectedCameraId) || INITIAL_CCTV_CAMERAS[2];
 
   return (
-    <div className="flex-1 flex flex-col h-full bg-[#f0eff5] text-[#1f1e30] overflow-hidden select-none font-sans">
+    <div data-dga-theme="intelligence" className="flex-1 flex flex-col h-full bg-[#251C29] text-[#F4EDE2] overflow-hidden select-none dga-font-ui">
       {/* 1. TOP INVESTIGATION HEADER */}
-      <div className="h-12 bg-white border-b border-[#cfcddb] px-4 flex items-center justify-between shrink-0 shadow-2xs">
+      <div className="min-h-12 bg-[#1D1521] border-b border-[#543247] px-4 py-2 flex flex-wrap items-center justify-between gap-2 shrink-0">
         <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-[4px] bg-[#edeaf6] border border-[#cfcddb] flex items-center justify-center text-[#4b4372]">
-            <FolderLock className="w-4 h-4 text-[#4b4372]" />
+          <div className="w-8 h-8 rounded-[4px] bg-[#362535] border border-[#AC8C58] flex items-center justify-center text-[#AC8C58]">
+            <FolderLock className="w-4 h-4" />
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <span className="text-[13px] font-bold text-[#1f1e30] tracking-wide">
+              <span className="text-[13px] font-bold text-[#F4EDE2] tracking-wide">
                 MAJOR INVESTIGATIONS BRANCH // EVIDENCE VAULT & FORENSIC SUITE
               </span>
-              <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-[#edeaf6] text-[#4b4372] border border-[#cfcddb] font-semibold">
+              <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[#543247] text-[#F4EDE2] border border-[#824858] font-semibold">
                 {activeCase ? `DOCKET ${activeCase.id}` : 'STANDBY // NO ACTIVE CASE'}
               </span>
             </div>
-            <div className="text-[11px] text-[#5e5c7a]">
+            <div className="text-[11px] text-[#C9B6A4]">
               Physical Chain of Custody • CCTV Surveillance Video Review • AFIS & CODIS Serology
             </div>
           </div>
         </div>
 
         {/* Section Tabs */}
-        <div className="flex items-center gap-1 bg-[#eae8f2] p-1 rounded border border-[#cfcddb]">
+        <div className="flex flex-wrap items-center gap-1 bg-[#251C29] p-1 rounded border border-[#543247]">
           {[
             { id: 'evidence', label: 'Evidence Locker', icon: FolderLock },
             { id: 'cctv', label: 'CCTV Video Feeds', icon: Video },
@@ -119,8 +119,8 @@ export function DgaInvestigationHub({ onOpenCase, onLaunchTrace }: DgaInvestigat
                 onClick={() => setActiveSection(tab.id as any)}
                 className={`px-2.5 py-1 rounded-[3px] text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer ${
                   isActive
-                    ? 'bg-white text-[#1f1e30] shadow-2xs font-bold border border-[#cfcddb]'
-                    : 'text-[#5e5c7a] hover:text-[#1f1e30] hover:bg-white/60'
+                    ? 'bg-[#543247] text-[#F4EDE2] font-bold border border-[#AC8C58]'
+                    : 'text-[#C9B6A4] hover:text-[#F4EDE2] hover:bg-[#362535]'
                 }`}
               >
                 <Icon className="w-3.5 h-3.5" />
@@ -132,7 +132,7 @@ export function DgaInvestigationHub({ onOpenCase, onLaunchTrace }: DgaInvestigat
       </div>
 
       {/* 2. MAIN SECTION CONTENT */}
-      <div className="flex-1 overflow-y-auto p-4 max-w-6xl mx-auto w-full">
+      <div className="flex-1 overflow-y-auto dga-scroll p-4 max-w-6xl mx-auto w-full text-[#1f1e30]">
         {/* SECTION: EVIDENCE LOCKER & CHAIN OF CUSTODY */}
         {activeSection === 'evidence' && (
           evidenceList.length === 0 ? (

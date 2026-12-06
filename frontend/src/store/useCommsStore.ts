@@ -4,6 +4,7 @@ import { sanitizeMailHtml, escapeMailText } from '../apps/mail/richText';
 import { channelAccess, senderAccess, communicationsAuthority, membershipSource, organization, restoreMailAccounts } from '../integration/communicationsAccess';
 import { restorePhoneThreads, SOCIAL_PHONE_CONTACTS, personalThreadAccess } from '../integration/phoneMessages';
 import type { SmsMessage } from '../data/phoneData';
+import { fetchCanonicalMailTemplates } from '../services/canonicalDataClient';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import {
@@ -322,6 +323,10 @@ export interface CommsState extends MailOrganizationActions {
   toggleBlockAddress: (address: string) => void;
   reportSuspiciousEmail: (emailId: string) => void;
   deliverInstitutionalEmail: (email: EmailItem) => void;
+  deliverCanonicalTemplateMail: (
+    templateId: string,
+    overrides?: { sender?: string; senderAddress?: string; faction?: string; subject?: string; bodyPrefix?: string }
+  ) => Promise<EmailItem | null>;
 }
 
 function initialPersonalEmails(): EmailItem[] {
@@ -1047,6 +1052,37 @@ Your completed form has been verified and recorded in the institutional registry
             ? s.reportedEmailIds
             : [...s.reportedEmailIds, emailId],
         })),
+
+      deliverCanonicalTemplateMail: async (templateId, overrides) => {
+        const { templates } = await fetchCanonicalMailTemplates();
+        const tpl = templates.find(t => t.id === templateId);
+        if (!tpl) return null;
+        const state = get();
+        const primaryAccount = state.playerAccounts[0] || DEFAULT_PLAYER_EMAIL_ACCOUNTS[0];
+        const msgId = `TPL-${tpl.id}-${Date.now()}`;
+        const body = overrides?.bodyPrefix ? `${overrides.bodyPrefix}\n\n${tpl.content}` : tpl.content;
+        const email: EmailItem = {
+          id: msgId,
+          sender: overrides?.sender || tpl.author || 'Meridion Civic Relay',
+          senderAddress: overrides?.senderAddress || 'relay@auremail.aure',
+          recipient: primaryAccount.label,
+          recipientAddress: primaryAccount.address,
+          faction: overrides?.faction || 'AureMail',
+          subject: overrides?.subject || tpl.title,
+          time: 'JUST NOW',
+          timestamp: new Date().toISOString(),
+          read: false,
+          folder: 'inbox',
+          deliveryStatus: 'delivered',
+          verifiedSender: true,
+          labels: ['Notice'],
+          attachment: null,
+          attachments: [],
+          body,
+        };
+        state.deliverInstitutionalEmail(email);
+        return email;
+      },
     }),
     {
       name: 'miraverse-comms',

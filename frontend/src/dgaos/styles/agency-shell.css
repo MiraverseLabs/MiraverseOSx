@@ -1,34 +1,38 @@
-/* Agency chrome shares the service hub's heather and plum palette. */
-.dga-shell { --dga-sidebar-w: 232px; }
-.dga-shell main { container-type: inline-size; container-name: agency; }
-/* App layout follows its window width, rather than the browser width. */
-@container agency (max-width: 1100px) {
-  .dga-dashboard { display: flex; flex-direction: column; overflow-y: auto; }
-  .dga-dashboard > div:first-child { flex: none; min-height: 0; height: auto; overflow: visible; }
-  .dga-dashboard > div:first-child > div:first-child > div:first-child { flex-wrap: wrap; white-space: normal; }
-  .dga-dashboard > div:first-child > div:nth-child(2) > div:first-child { height: auto; min-height: 34px; flex-wrap: wrap; padding-block: 8px; }
-  .dga-dashboard > div:first-child > .grid { flex: none; min-height: 400px; }
-  .dga-dashboard > div:first-child > div:last-child { height: auto; max-height: none; }
-  .dga-dashboard > div:first-child > div:last-child > .grid { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); }
-  .dga-dashboard > div:last-child { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; min-width: 0; max-width: none; height: auto; overflow: visible; }
+/* DGAOS Secure Workstation Chrome — Matte, solid, opaque Aether Industrial tokens */
+.dga-workstation-root {
+  background-color: #181B20;
+  color: #DCE1E4;
+  font-family: var(--dga-font-ui, 'Manrope', system-ui, sans-serif);
 }
+
+.dga-shell {
+  background-color: #181B20;
+  color: #DCE1E4;
+  font-family: var(--dga-font-ui, 'Manrope', system-ui, sans-serif);
+}
+
 .dga-shell > header {
-  height: 36px;
-  min-height: 36px;
-  max-height: 36px;
-  padding: 0 10px;
+  height: 40px;
+  min-height: 40px;
+  max-height: 40px;
+  padding: 0 12px;
   gap: 8px;
   flex-wrap: nowrap;
-  background: #1f1d2c;
-  border-bottom: 1px solid #353249;
+  background: #181B20;
+  border-bottom: 1px solid #303740;
   overflow-x: auto;
   scrollbar-width: none;
   align-items: center;
 }
+
 .dga-shell > header::-webkit-scrollbar {
   display: none;
 }
-.dga-shell > header > div { flex-shrink: 0; }
+
+.dga-shell > header > div {
+  flex-shrink: 0;
+}
+
 .dga-shell > header .dga-operator-tools {
   flex-wrap: nowrap;
   max-width: none;
@@ -36,88 +40,113 @@
   align-items: center;
   gap: 6px;
 }
+
 .dga-shell > header .dga-directory-launch {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  height: 24px;
-  padding: 0 8px;
-  background: #272538;
-  color: #c7c5dd;
-  border: 1px solid #3d3a54;
+  gap: 5px;
+  height: 26px;
+  padding: 0 9px;
+  background: #22272F;
+  color: #DCE1E4;
+  border: 1px solid #303740;
   border-radius: 4px;
   font-size: 10.5px;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-family: var(--dga-font-ui, 'Manrope', sans-serif);
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
 }
+
 .dga-shell > header .dga-directory-launch:hover {
-  background: #36334e;
-  color: #ffffff;
-  border-color: #514d72;
+  background: #303740;
+  color: #F4F0E9;
+  border-color: #4E626F;
 }
+
 .dga-shell > header .dga-directory-launch[aria-pressed='true'] {
-  background: #534f78;
-  color: #ffffff;
-  border-color: #6a6599;
+  background: #344C5A;
+  color: #F4F0E9;
+  border-color: #64828F;
 }
+
+.dga-shell > header .dga-notebook-launch {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 9px;
+  background: #362535;
+  color: #F4EDE2;
+  border: 1px solid #824858;
+  border-radius: 4px;
+  font-size: 10.5px;
+  font-family: var(--dga-font-ui, 'Manrope', sans-serif);
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.dga-shell > header .dga-notebook-launch:hover {
+  background: #543247;
+  color: #FFFFFF;
+  border-color: #AC8C58;
+}
+
 .dga-shell > header button,
-.dga-app-rail button,
 .dga-case-navigation button {
   appearance: none;
   font-family: inherit;
   cursor: pointer;
   line-height: 1.2;
 }
-.dga-shell > header button {
-  border-radius: 4px;
-  letter-spacing: .02em;
+
+.dga-shell > header svg {
+  flex-shrink: 0;
 }
-.dga-shell > header button span { font-weight: inherit; }
-.dga-shell > header .dga-notebook-launch {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 24px;
-  padding: 0 9px;
-  background: #392846;
-  color: #f1dded;
-  border: 1px solid #5d406f;
+
+.dga-case-navigation {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 16px;
+  background: #181B20;
+  border-bottom: 1px solid #303740;
+}
+
+.dga-case-navigation button {
+  padding: 6px 12px;
+  background: #303740;
+  border: 1px solid #4E626F;
   border-radius: 4px;
-  font-size: 10.5px;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  color: #DCE1E4;
+  font-size: 12px;
   font-weight: 600;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: all 0.15s ease;
 }
-.dga-shell > header .dga-notebook-launch:hover {
-  background: #4a345c;
-  color: #ffffff;
-  border-color: #7b5693;
+
+.dga-case-navigation button:hover {
+  background: #3B4652;
+  color: #F4F0E9;
 }
-.dga-shell > header svg { flex-shrink: 0; }
-.dga-app-rail { background: #f6eff4; border-color: #e2d6e0; }
-.dga-app-rail > div:first-child { height: 64px; background: #f6eff4; border-color: #e2d6e0; padding: 0 14px; }
-.dga-app-rail > div:nth-child(2) { padding: 16px 10px; }
-.dga-app-rail > div:last-child { background: #eee4ed; border-color: #e2d6e0; min-height: 80px; }
-.dga-app-rail button { border-radius: 9px; background: transparent; color: #59465e; }
-.dga-app-rail > div:nth-child(2) button { height: 42px; margin-bottom: 3px; padding: 0 10px; }
-.dga-app-rail button:hover { background: #eadde8; }
-.dga-app-rail button[aria-current='page'],
-.dga-app-rail button.border-l-2.bg-white { background: #685069 !important; color: #fff; box-shadow: 0 3px 10px #4a3f4b18; }
-.dga-app-rail button.border-l-2.bg-white :is(span, svg),
-.dga-app-rail button[aria-current='page'] :is(span, svg) { color: inherit; }
-.dga-app-rail button.border-l-2.bg-white span[class*='bg-'] { background: #ffffff20; border-color: transparent; }
-.dga-app-rail button svg { width: 17px; height: 17px; flex-shrink: 0; }
-.dga-app-rail[data-collapsed='true'] { width: 62px; min-width: 62px; }
-.dga-app-rail[data-collapsed='true'] > div:first-child { padding: 0 6px; }
-.dga-case-navigation { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 20px; background: #f6eff4; border-bottom: 1px solid #e2d6e0; }
-.dga-case-navigation button { padding: 8px 12px; background: #eadde8; border-radius: 8px; color: #443449; font-size: 13px; }
+
 .dga-shell button:focus-visible,
-.dga-case-navigation button:focus-visible { outline: 2px solid #b58dac; outline-offset: 3px; }
+.dga-case-navigation button:focus-visible {
+  outline: 2px solid #B4A99A;
+  outline-offset: 2px;
+}
+
+/* Adapt multi-column internal layouts when hosted inside smaller workstation windows */
+@container dga-window (max-width: 920px) {
+  .dga-dashboard {
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+  }
+}
+
 @media (max-width: 1100px) {
-  .dga-shell { --dga-sidebar-w: 208px; }
-  .dga-shell > header { gap: 6px; padding: 0 8px; }
+  .dga-shell > header {
+    gap: 6px;
+    padding: 0 8px;
+  }
 }

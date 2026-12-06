@@ -139,6 +139,16 @@ html .mira-desktop .desktop-taskbar.flat-taskbar[data-collapsed='true'] {
   color: var(--studio-ink, #302733);
 }
 
+/* Every center-dock icon renders at the same optical size, whether glyph or artwork. */
+.flat-tb-app > img,
+.flat-tb-app > svg {
+  width: 20px;
+  height: 20px;
+  display: block;
+  object-fit: contain;
+  pointer-events: none;
+}
+
 .flat-tb-app[aria-pressed='true'] {
   background: var(--studio-soft, #f0d9e4);
   border-color: var(--studio-line, #e2d5de);

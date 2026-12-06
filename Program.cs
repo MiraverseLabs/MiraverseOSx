@@ -87,6 +87,14 @@ namespace MiraverseOSx
             }
 
             string? Argument(string name) { int index = Array.IndexOf(args, name); return index >= 0 && index + 1 < args.Length ? args[index + 1] : null; }
+            if (Array.Exists(args, value => value == "--init-only"))
+            {
+                var initDb = Argument("--database") ?? DatabasePaths.ResolveSourceDatabase();
+                using var svc = new MiraverseOSx.LivingWorld.NativeLivingWorldService(initDb, startRealtimeWorker: false);
+                var secondPass = MiraverseOSx.LivingWorld.UnifiedWorldInitializer.Initialize(initDb, svc);
+                Console.WriteLine(JsonSerializer.Serialize(new { firstPass = svc.LastInitializationReport, secondPass }, new JsonSerializerOptions { WriteIndented = true }));
+                return;
+            }
             var dataDirectory = Argument("--data-dir") ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "MiraverseOSx");
             _worldApi = new WorldSaveApi(dataDirectory);
             _mediaApi = new MediaAssetApi(dataDirectory);
@@ -248,7 +256,19 @@ namespace MiraverseOSx
                     string dbPath = DatabasePaths.ResolveSourceDatabase();
 
                     using var connection = new SqliteConnection($"Data Source={dbPath};Mode=ReadOnly");
-                    var docs = connection.Query<Document>("SELECT Id, Title, Category, Content, CreatedAt FROM Documents");
+                    var docs = connection.Query<Document>(
+                        """
+                        SELECT id AS Id, name AS Name, COALESCE(extension,'.arch') AS Extension,
+                               COALESCE(folder,'') AS Folder, COALESCE(title,name) AS Title,
+                               COALESCE(content,'') AS Content, COALESCE(author,'') AS Author,
+                               COALESCE(is_encrypted,0) AS Is_Encrypted, COALESCE(is_prism_flagged,0) AS Is_Prism_Flagged,
+                               COALESCE(faction_origin,'') AS Faction_Origin, COALESCE(region_origin,'') AS Region_Origin,
+                               COALESCE(created_at,'') AS Created_At
+                        FROM Documents
+                        WHERE COALESCE(is_encrypted, 0) = 0
+                          AND COALESCE(folder, '') NOT LIKE '/Development Archives/%'
+                        ORDER BY folder, title
+                        """);
 
                     byte[] jsonBytes = JsonSerializer.SerializeToUtf8Bytes(docs);
 
@@ -325,6 +345,16 @@ namespace MiraverseOSx
                     ".svg" => "image/svg+xml",
                     ".json" => "application/json",
                     ".mp4" => "video/mp4",
+                    ".wav" => "audio/wav",
+                    ".mp3" => "audio/mpeg",
+                    ".ogg" => "audio/ogg",
+                    ".oga" => "audio/ogg",
+                    ".m4a" => "audio/mp4",
+                    ".aac" => "audio/aac",
+                    ".flac" => "audio/flac",
+                    ".woff" => "font/woff",
+                    ".woff2" => "font/woff2",
+                    ".otf" => "font/otf",
                     ".ttf" => "font/ttf",
                     _ => "application/octet-stream"
                 };

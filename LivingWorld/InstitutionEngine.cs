@@ -62,7 +62,15 @@ public sealed class InstitutionEngine
             "Regent Hall University",
             "regenthall.edu",
             new WorldLocation("campus:regent", "Orynvell", "Angel Bay", "Coastal Cliffs", "Regent Hall"),
-            new[] { "Crown Hall College of Sovereignty", "Regent College of Statecraft", "Valiant College of Chivalry", "Windsor Court College of Nobility" }));
+            new[]
+            {
+                "Crown Hall College of Sovereignty (Royal Leadership)",
+                "Regent College of Statecraft",
+                "Valiant College of Chivalry (Knightly Service)",
+                "Windsor Court College of Nobility",
+                "Royal Household Stewardship & Service",
+                "Selective Laureate Pathways"
+            }));
 
         Register(new CanonicalInstitution(
             "cyberium",
@@ -77,6 +85,62 @@ public sealed class InstitutionEngine
             "mirorra.ent",
             new WorldLocation("studio:mirorra", "Orynvell", "Aureline", "Entertainment District", "Mirorra Studios"),
             new[] { "Music Production", "Film & Casting", "Live Tours" }));
+
+        Register(new CanonicalInstitution(
+            "dgaos",
+            "Department of Global Affairs (DGAOS)",
+            "dga.gov",
+            new WorldLocation("inst:dgaos", "Orynvell", "Aureline", "Chancery Quarter", "DGAOS Central Directorate"),
+            new[] { "Eyes Intelligence Bureau", "Shield Defense Division", "Blackout Containment Unit", "TRACE Forensics Laboratory" }));
+
+        Register(new CanonicalInstitution(
+            "armed-forces",
+            "Meridion Armed Forces Command",
+            "armedforces.mer.gov",
+            new WorldLocation("inst:armed-forces", "Orynvell", "Aureline", "Defense Garrison Sector", "Armed Forces Command"),
+            new[] { "Army Service Branch", "Naval Service Branch", "Air Service Branch", "Military Cyber Service", "Cross-Service Support" }));
+
+        Register(new CanonicalInstitution(
+            "royal-guards",
+            "Sovereign Royal Guards & Knightly Orders",
+            "royalguard.mer.gov",
+            new WorldLocation("inst:royal-guards", "Orynvell", "Aureline", "Royal Precinct", "Sovereign Guard Citadel"),
+            new[] { "Sovereign Royal Guard", "Order of the Meridian Crest", "Angel Bay Honor Guard" }));
+
+        Register(new CanonicalInstitution(
+            "joint-defense",
+            "Joint Defense Command",
+            "jdc.mer.gov",
+            new WorldLocation("inst:joint-defense", "Orynvell", "Aureline", "Chancery Quarter", "Joint Defense Coordination Hall"),
+            new[] { "Inter-Authority Defense Coordination (Armed Forces Command, DGAOS, Sovereign Royal Guards)" }));
+
+        Register(new CanonicalInstitution(
+            "faithmed",
+            "Faith Medical Group",
+            "faithmed.mer",
+            new WorldLocation("inst:faithmed", "Orynvell", "Aureline", "Medical District", "Faith Medical Central Hospital"),
+            new[] { "Clinical Medicine", "Nursing & Inpatient Care", "Pharmacy", "Psychological Services", "Public Health" }));
+
+        Register(new CanonicalInstitution(
+            "civic-registry",
+            "Civic Registry Bureau",
+            "registry.orynvell.gov",
+            new WorldLocation("inst:civic-registry", "Orynvell", "Aureline", "Civic Center", "Civic Registry Bureau"),
+            new[] { "MAID Allocation & Identity Registry", "Civil Status & Records" }));
+
+        Register(new CanonicalInstitution(
+            "oryn-finance",
+            "Oryn Department of Finance",
+            "finance.oryn.gov",
+            new WorldLocation("inst:oryn-finance", "Orynvell", "Aureline", "Treasury District", "Oryn Treasury & Audit Hall"),
+            new[] { "Public Audit & Compliance", "Municipal Payroll & Grants", "Accounting & Reserve Custody" }));
+
+        Register(new CanonicalInstitution(
+            "public-records",
+            "Orynvell Public Records Administration",
+            "records.orynvell.gov",
+            new WorldLocation("inst:public-records", "Orynvell", "Aureline", "Civic Center", "Orynvell Public Records Hall"),
+            new[] { "Public Archives & Statutory Filings", "Historical Document Preservation" }));
     }
 
     public void Register(CanonicalInstitution inst) => _institutions[inst.InstitutionId] = inst;

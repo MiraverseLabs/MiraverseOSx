@@ -16,7 +16,11 @@ export type WorkplaceStationId =
   | 'warden'
   | 'artist'
   | 'press'
-  | 'questnotice';
+  | 'questnotice'
+  | 'armed-forces'
+  | 'royal-service'
+  | 'professional-sports'
+  | 'chivalric-service';
 
 export default function JobWorkstationApp() {
   const [academicProjects, setAcademicProjects] = useState(false);

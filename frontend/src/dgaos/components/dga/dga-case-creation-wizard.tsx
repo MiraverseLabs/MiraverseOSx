@@ -66,7 +66,7 @@ export function DgaCaseCreationWizard({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
       <form
         onSubmit={handleCreate}
         className="bg-white border border-slate-300 text-slate-900 rounded-lg max-w-2xl w-full p-6 shadow-2xl space-y-4 text-xs font-sans max-h-[92vh] flex flex-col"

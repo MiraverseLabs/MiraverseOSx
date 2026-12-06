@@ -2,6 +2,13 @@ import SpeciesRegistry from './library/SpeciesRegistry';
 import AcademicProjectDesk from './academic/AcademicProjectDesk';
 import React, { useEffect, useState } from 'react';
 import { miraverseDb } from '../db/miraverseDb';
+import {
+  fetchCanonicalEvents,
+  fetchCanonicalFactions,
+  fetchCanonicalLore,
+  type CanonicalEventRecord,
+  type CanonicalLoreRecord,
+} from '../services/canonicalDataClient';
 import { useOSStore } from '../store/useOSStore';
 import { OPPORTUNITIES } from '../gameplay/AssignmentFlow';
 import { isOpportunityRevealed } from '../gameplay/ProgressionEngine';
@@ -46,6 +53,8 @@ export default function LoreExplorer() {
   const [portalTab, setPortalTab] = useState<PortalTab>('dashboard');
   const [activeCollection, setActiveCollection] = useState<CollectionSubTab>('realms');
   const [factions, setFactions] = useState<any[]>([]);
+  const [canonicalLore, setCanonicalLore] = useState<CanonicalLoreRecord[]>([]);
+  const [canonicalEvents, setCanonicalEvents] = useState<CanonicalEventRecord[]>([]);
   const [locations, setLocations] = useState<any[]>([]);
   const [npcs, setNPCs] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -123,10 +132,37 @@ export default function LoreExplorer() {
 
   const loadData = () => {
     setLoading(true);
-    setFactions(miraverseDb.getFactions());
+    const localFactions = miraverseDb.getFactions();
+    setFactions(localFactions);
     setLocations(miraverseDb.getRegions());
     setNPCs(miraverseDb.getNPCs());
     setLoading(false);
+
+    void Promise.all([fetchCanonicalFactions(), fetchCanonicalLore(), fetchCanonicalEvents()]).then(
+      ([fRes, lRes, eRes]) => {
+        if (fRes.factions.length) {
+          const seen = new Set(localFactions.map((f: any) => String(f.name || f.title || '').trim().toLowerCase()));
+          const merged = [...localFactions];
+          for (const cf of fRes.factions) {
+            const key = cf.name.trim().toLowerCase();
+            if (!seen.has(key)) {
+              seen.add(key);
+              merged.push({
+                id: cf.id,
+                name: cf.name,
+                ideology: cf.ideology || cf.description,
+                description: cf.description,
+                influenceLevel: 75,
+                accentColor: '#0b2545',
+              });
+            }
+          }
+          setFactions(merged);
+        }
+        if (lRes.lore.length) setCanonicalLore(lRes.lore);
+        if (eRes.events.length) setCanonicalEvents(eRes.events);
+      }
+    );
   };
 
   useEffect(() => {
@@ -817,7 +853,43 @@ export default function LoreExplorer() {
             {activeCollection === 'species' && <SpeciesRegistry />}
             {activeCollection === 'academic-projects' && <AcademicProjectDesk workspace="archive" />}
             {activeCollection === 'realms' && <SevenRealmsMapPanel />}
-            {activeCollection === 'chronology' && <CelestialChronologyPanel />}
+            {activeCollection === 'chronology' && (
+              <div className="space-y-4">
+                <CelestialChronologyPanel />
+                {(canonicalLore.length > 0 || canonicalEvents.length > 0) && (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {canonicalLore.length > 0 && (
+                      <div className="bg-white p-4 rounded-xl border border-[#dfd8ca] space-y-2">
+                        <h3 className="font-bold text-sm text-[#0b2545]">Canonical Lore Entries ({canonicalLore.length})</h3>
+                        <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
+                          {canonicalLore.map(entry => (
+                            <div key={entry.id} className="p-2.5 rounded-lg bg-[#faf8f3] border border-[#ece6da]">
+                              <div className="text-xs font-bold text-[#0b2545]">{entry.title}</div>
+                              <div className="text-[11px] font-mono text-amber-800">{entry.category}</div>
+                              <p className="text-xs text-slate-600 mt-1">{entry.content}</p>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                    {canonicalEvents.length > 0 && (
+                      <div className="bg-white p-4 rounded-xl border border-[#dfd8ca] space-y-2">
+                        <h3 className="font-bold text-sm text-[#0b2545]">World Calendar & Cultural Events ({canonicalEvents.length})</h3>
+                        <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
+                          {canonicalEvents.map(ev => (
+                            <div key={ev.id} className="p-2.5 rounded-lg bg-[#faf8f3] border border-[#ece6da]">
+                              <div className="text-xs font-bold text-[#0b2545]">{ev.name}</div>
+                              <div className="text-[11px] font-mono text-amber-800">{ev.type}</div>
+                              <p className="text-xs text-slate-600 mt-1">{ev.description}</p>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
             {activeCollection === 'exploration' && <WorldJournalPanel />}
 
             {activeCollection === 'factions' && (

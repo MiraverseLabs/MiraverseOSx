@@ -113,7 +113,7 @@ export const PROTOCOLS: ProtocolItem[] = [
   {
     id: 'jobs',
     code: 'WORKNET',
-    name: 'WORKNET // Federal Access',
+    name: 'WorkNet',
     sector: 'Federal Career Network',
     icon: Briefcase,
     clearance: 'Contractor Level 1',

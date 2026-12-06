@@ -40,7 +40,10 @@ import { traceDurableStore, SaveState } from '../services/traceDurableStore';
 import TraceClosingSummaryModal from '../components/TraceClosingSummaryModal';
 import { useOSStore } from '@/store/useOSStore';
 import { authorizeTraceView, canAccessTraceLab, resolveDGAAuthority } from '../lib/dga-permissions';
+import { DgaDepartmentInsignia } from '../components/dga/dga-icons';
+import { DgaTraceAnalyticalPanel } from '../components/dga/trace/dga-trace-analytical-panel';
 import '../styles/dgaos-integrated.css';
+import '../styles/dgaos-tokens.css';
 
 // Ensure in-browser API interception is active
 installDgaosApiInterceptor();
@@ -105,6 +108,7 @@ export default function TraceApp() {
   });
   const [closingSummaryOpen, setClosingSummaryOpen] = useState(false);
   const [stationMenuOpen, setStationMenuOpen] = useState(false);
+  const [instrumentsOpen, setInstrumentsOpen] = useState(false);
   const [quickSearchOpen, setQuickSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [timeStr, setTimeStr] = useState({ utc: '', local: '' });
@@ -271,21 +275,21 @@ export default function TraceApp() {
           <p className="text-[11px] font-mono text-amber-300">Active Role: {dgaAuthority.roleLabel} (Clearance Level {dgaAuthority.clearanceLevel})</p>
         </div>
       </div>
-    ) : <div className="dga-workstation-root flex-1 flex flex-col h-full w-full overflow-hidden bg-[#ebe9f3] text-[#0f0d1a] font-sans select-none relative">
-      {/* ─── 1. TOP COMMAND STRIP (Tactical Agency Toolbar) ─── */}
-      <header className="h-[36px] min-h-[36px] max-h-[36px] bg-[#1a1b26] border-b border-[#2d2f40] px-3 flex items-center justify-between gap-3 sticky top-0 z-40 shadow-xs text-white select-none">
-        <div className="absolute top-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-[#a855f7]/40 to-transparent" />
+    ) : <div data-dga-theme="trace" className="dga-workstation-root flex-1 flex flex-col h-full w-full overflow-hidden bg-[#182B29] text-[#E9E2D4] dga-font-ui select-none relative">
+      {/* ─── 1. TOP COMMAND STRIP (Botanical Futurism Toolbar) ─── */}
+      <header className="h-[40px] min-h-[40px] max-h-[40px] bg-[#182B29] border-b border-[#30463F] px-3 flex items-center justify-between gap-3 sticky top-0 z-40 text-[#E9E2D4] select-none">
 
         {/* Left: Station Dropdown + Home Action */}
         <div className="flex items-center gap-2">
+          <DgaDepartmentInsignia insignia="TRACE" size={22} />
           {/* Laboratory Home Action */}
           <button
             type="button"
             onClick={handleReturnHome}
-            className="h-[25px] flex items-center gap-1.5 px-2 bg-[#252737] hover:bg-[#313448] border border-[#393c52] rounded-[4px] text-[#e0deef] hover:text-white transition cursor-pointer text-[10.5px] font-mono font-bold"
+            className="h-[26px] flex items-center gap-1.5 px-2 bg-[#223833] hover:bg-[#30463F] border border-[#638174] rounded-[4px] text-[#E9E2D4] transition cursor-pointer text-[10.5px] font-mono font-bold"
             title="Return to Laboratory Home"
           >
-            <Home size={12} className="text-[#c1b4d9]" />
+            <Home size={12} className="text-[#A6A98C]" />
             <span className="hidden sm:inline">HOME</span>
           </button>
 
@@ -294,29 +298,29 @@ export default function TraceApp() {
             <button
               type="button"
               onClick={() => setStationMenuOpen(!stationMenuOpen)}
-              className="h-[25px] flex items-center gap-1.5 px-2.5 bg-[#252737] hover:bg-[#313448] border border-[#393c52] rounded-[4px] text-[#e0deef] hover:text-white transition cursor-pointer text-[10.5px] font-mono font-bold"
+              className="h-[26px] flex items-center gap-1.5 px-2.5 bg-[#223833] hover:bg-[#30463F] border border-[#638174] rounded-[4px] text-[#E9E2D4] transition cursor-pointer text-[10.5px] font-mono font-bold"
               title="Select Forensic Station"
             >
-              <FlaskConical size={12} className="text-[#c1b4d9]" />
+              <FlaskConical size={12} className="text-[#A6A98C]" />
               <span className="font-semibold tracking-wide uppercase">LAB STATIONS</span>
-              <ChevronDown size={11} className="text-[#a4a2c4]" />
+              <ChevronDown size={11} className="text-[#A6A98C]" />
             </button>
 
             {stationMenuOpen && (
               <>
                 <div className="fixed inset-0 z-40" onClick={() => setStationMenuOpen(false)} />
-                <div className="absolute left-0 mt-2 w-96 max-h-[80vh] overflow-y-auto bg-[#1e1f2b] border border-[#383a50] rounded shadow-2xl z-50 p-3 space-y-3 text-white">
-                  <div className="flex items-center justify-between pb-2 border-b border-[#2e3042]">
-                    <div className="flex items-center gap-2 font-bold text-xs text-white">
-                      <FlaskConical size={14} className="text-[#c1b4d9]" />
+                <div className="absolute left-0 mt-2 w-96 max-h-[80vh] overflow-y-auto dga-scroll bg-[#182B29] border border-[#638174] rounded shadow-2xl z-50 p-3 space-y-3 text-[#E9E2D4]">
+                  <div className="flex items-center justify-between pb-2 border-b border-[#30463F]">
+                    <div className="flex items-center gap-2 font-bold text-xs text-[#E9E2D4]">
+                      <FlaskConical size={14} className="text-[#A6A98C]" />
                       <span>TRACE FORENSIC STATIONS (20+)</span>
                     </div>
-                    <span className="text-[10px] font-mono text-[#a4a2c4]">DGAOS EYES/SHIELD</span>
+                    <span className="text-[10px] font-mono text-[#A6A98C]">BOTANICAL LAB</span>
                   </div>
 
                   {COLLAPSIBLE_SUITES.map((suite) => (
                     <div key={suite.title} className="space-y-1">
-                      <div className="text-[10px] font-mono text-[#a4a2c4] uppercase tracking-wider px-1">
+                      <div className="text-[10px] font-mono text-[#A6A98C] uppercase tracking-wider px-1">
                         {suite.title}
                       </div>
                       <div className="grid grid-cols-2 gap-1">
@@ -333,11 +337,11 @@ export default function TraceApp() {
                               }}
                               className={`flex items-center gap-2 px-2 py-1.5 rounded text-left text-xs transition cursor-pointer ${
                                 active
-                                  ? 'bg-[#a855f7] text-white font-bold'
-                                  : 'text-slate-300 hover:bg-[#2e3042] hover:text-white'
+                                  ? 'bg-[#30463F] border border-[#A6A98C] text-[#E9E2D4] font-bold'
+                                  : 'text-[#C8D0C5] hover:bg-[#223833] hover:text-[#E9E2D4]'
                               }`}
                             >
-                              <Icon size={13} className={active ? 'text-white' : 'text-[#a78bfa]'} />
+                              <Icon size={13} className="text-[#A6A98C]" />
                               <span className="truncate">{item.name}</span>
                             </button>
                           );
@@ -350,8 +354,22 @@ export default function TraceApp() {
             )}
           </div>
 
+          <button
+            type="button"
+            onClick={() => setInstrumentsOpen((v) => !v)}
+            aria-pressed={instrumentsOpen}
+            className={`h-[26px] flex items-center gap-1.5 px-2.5 border rounded-[4px] text-[10.5px] font-mono font-bold cursor-pointer ${
+              instrumentsOpen
+                ? 'bg-[#30463F] border-[#A6A98C] text-[#E9E2D4]'
+                : 'bg-[#223833] border-[#30463F] text-[#A6A98C] hover:text-[#E9E2D4]'
+            }`}
+          >
+            <Microscope size={12} />
+            <span className="hidden md:inline">INSTRUMENTS</span>
+          </button>
+
           {/* Active Station Label */}
-          <span className="text-[11px] font-mono text-purple-300 hidden md:inline">
+          <span className="text-[11px] font-mono text-[#A6A98C] hidden lg:inline">
             // {view} {selectedRecordId ? `· ${selectedRecordId}` : ''}
           </span>
         </div>
@@ -401,7 +419,7 @@ export default function TraceApp() {
       </header>
 
       {/* ─── 2. DYNAMIC WORKSTATION TABS BAR ─── */}
-      <div className="h-[34px] min-h-[34px] bg-[#181926] border-b border-[#2e3042] px-2 flex items-center gap-1 overflow-x-auto scrollbar-none select-none text-white">
+      <div className="h-[34px] min-h-[34px] bg-[#132220] border-b border-[#30463F] px-2 flex items-center gap-1 overflow-x-auto scrollbar-none select-none text-[#E9E2D4]">
         {tabs.map((tab) => {
           const isActive = activeTabId === tab.id;
           return (
@@ -410,8 +428,8 @@ export default function TraceApp() {
               onClick={() => selectTab(tab)}
               className={`group flex items-center gap-2 px-3 py-1 text-xs rounded-t font-medium transition cursor-pointer border-t border-x ${
                 isActive
-                  ? 'bg-[#2a2c3d] border-[#383a50] text-purple-200'
-                  : 'bg-[#141520] border-transparent text-slate-400 hover:text-slate-200 hover:bg-[#1f2030]'
+                  ? 'bg-[#223833] border-[#638174] text-[#E9E2D4]'
+                  : 'bg-[#132220] border-transparent text-[#A6A98C] hover:text-[#E9E2D4] hover:bg-[#1B2F2B]'
               }`}
             >
               <span className="truncate max-w-[140px]">{tab.title}</span>
@@ -443,8 +461,18 @@ export default function TraceApp() {
         </div>
       )}
 
+      {/* ─── 3.5 ANALYTICAL INSTRUMENTS PANEL ─── */}
+      {instrumentsOpen && (
+        <DgaTraceAnalyticalPanel
+          selectedRecordId={selectedRecordId}
+          onSelectModule={() => {
+            if (view !== 'Laboratory' && view !== 'Examinations') navigate('Laboratory');
+          }}
+        />
+      )}
+
       {/* ─── 4. MAIN FORENSIC WORKBENCH BODY ─── */}
-      <div className="flex-1 overflow-auto w-full relative">
+      <div className="flex-1 overflow-auto dga-scroll w-full relative bg-[#E9E2D4] text-[#182B29]">
         <Workbench
           view={view}
           navigate={navigate}

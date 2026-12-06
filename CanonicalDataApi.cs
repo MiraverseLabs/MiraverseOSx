@@ -157,6 +157,31 @@ internal sealed class CanonicalDataApi
                 await HandleListEntertainmentVenues(response);
                 return true;
             }
+            if (request.HttpMethod == "GET" && route.Equals("documents", StringComparison.OrdinalIgnoreCase))
+            {
+                await HandleListDocuments(request, response);
+                return true;
+            }
+            if (request.HttpMethod == "GET" && route.Equals("lore", StringComparison.OrdinalIgnoreCase))
+            {
+                await HandleListLore(response);
+                return true;
+            }
+            if (request.HttpMethod == "GET" && route.Equals("events", StringComparison.OrdinalIgnoreCase))
+            {
+                await HandleListWorldEvents(response);
+                return true;
+            }
+            if (request.HttpMethod == "GET" && route.Equals("factions", StringComparison.OrdinalIgnoreCase))
+            {
+                await HandleListFactions(response);
+                return true;
+            }
+            if (request.HttpMethod == "GET" && route.Equals("mail-templates", StringComparison.OrdinalIgnoreCase))
+            {
+                await HandleListMailTemplates(response);
+                return true;
+            }
             if (route.Equals("species", StringComparison.OrdinalIgnoreCase))
             {
                 await speciesApi.HandleRoute(context, "");
@@ -901,9 +926,14 @@ internal sealed class CanonicalDataApi
         using var r = cmd.ExecuteReader();
         while (r.Read())
         {
+            var missionId = r.GetString(0);
+            var scope = r.IsDBNull(13) ? "task" : r.GetString(13);
+            bool isReadinessAssessment = missionId.StartsWith("qualification-", StringComparison.OrdinalIgnoreCase)
+                || (string.Equals(scope, "certification", StringComparison.OrdinalIgnoreCase)
+                    && r.GetString(1).Contains("Career Readiness", StringComparison.OrdinalIgnoreCase));
             missions.Add(new
             {
-                id = r.GetString(0),
+                id = missionId,
                 title = r.GetString(1),
                 type = r.IsDBNull(12) ? r.GetString(2) : r.GetString(12),
                 tier = r.GetString(3),
@@ -916,7 +946,12 @@ internal sealed class CanonicalDataApi
                 careerId = r.IsDBNull(10) ? null : r.GetString(10),
                 track = r.IsDBNull(11) ? "questnotice" : r.GetString(11),
                 worknetCategory = r.IsDBNull(12) ? r.GetString(2) : r.GetString(12),
-                activityScope = r.IsDBNull(13) ? "task" : r.GetString(13),
+                activityScope = scope,
+                isReadinessAssessment,
+                grantsOfficialLicense = false,
+                qualificationNotice = isReadinessAssessment
+                    ? "Career-readiness assessment only; does not confer a professional license or official military/medical qualification."
+                    : null,
                 department = r.IsDBNull(14) ? "" : r.GetString(14),
                 location = r.IsDBNull(15) ? "" : r.GetString(15),
                 workplace = r.IsDBNull(16) ? "" : r.GetString(16),
@@ -1033,5 +1068,159 @@ internal sealed class CanonicalDataApi
             }
         }
         await WorldSaveApi.Reply(response, 200, new { venues, total = venues.Count });
+    }
+
+    private async Task HandleListDocuments(HttpListenerRequest request, HttpListenerResponse response)
+    {
+        bool includeArchive = string.Equals(request.QueryString["includeArchive"], "1", StringComparison.Ordinal);
+        using var db = OpenReadOnly();
+        var docs = new List<object>();
+        using var cmd = db.CreateCommand();
+        cmd.CommandText = """
+            SELECT id, name, extension, folder, title, content, author,
+                   COALESCE(is_encrypted, 0), COALESCE(is_prism_flagged, 0),
+                   faction_origin, region_origin, created_at
+            FROM Documents
+            WHERE COALESCE(is_encrypted, 0) = 0
+              AND ($incArch = 1 OR COALESCE(folder, '') NOT LIKE '/Development Archives/%')
+            ORDER BY folder, title
+            """;
+        cmd.Parameters.AddWithValue("$incArch", includeArchive ? 1 : 0);
+        using var r = cmd.ExecuteReader();
+        while (r.Read())
+        {
+            var folder = r.IsDBNull(3) ? "" : r.GetString(3);
+            bool isDevArchive = folder.StartsWith("/Development Archives/", StringComparison.OrdinalIgnoreCase);
+            docs.Add(new
+            {
+                id = r.GetString(0),
+                name = r.GetString(1),
+                extension = r.IsDBNull(2) ? ".arch" : r.GetString(2),
+                folder,
+                title = r.IsDBNull(4) ? r.GetString(1) : r.GetString(4),
+                content = r.IsDBNull(5) ? "" : r.GetString(5),
+                author = r.IsDBNull(6) ? "" : r.GetString(6),
+                isEncrypted = r.GetInt32(7) != 0,
+                isPrismFlagged = r.GetInt32(8) != 0,
+                factionOrigin = r.IsDBNull(9) ? null : r.GetString(9),
+                regionOrigin = r.IsDBNull(10) ? null : r.GetString(10),
+                createdAt = r.IsDBNull(11) ? "" : r.GetString(11),
+                recordStatus = isDevArchive ? "development_archive" : "public_record",
+            });
+        }
+        await WorldSaveApi.Reply(response, 200, new { documents = docs, total = docs.Count });
+    }
+
+    private async Task HandleListLore(HttpListenerResponse response)
+    {
+        using var db = OpenReadOnly();
+        var entries = new List<object>();
+        using var cmd = db.CreateCommand();
+        cmd.CommandText = """
+            SELECT id, title, category, content, tags, connected_lore_ids, related_faction, related_region, created_at
+            FROM Lore_Entries
+            ORDER BY rowid
+            """;
+        using var r = cmd.ExecuteReader();
+        while (r.Read())
+        {
+            entries.Add(new
+            {
+                id = r.GetString(0),
+                title = r.GetString(1),
+                category = r.IsDBNull(2) ? "" : r.GetString(2),
+                content = r.IsDBNull(3) ? "" : r.GetString(3),
+                tags = r.IsDBNull(4) ? "" : r.GetString(4),
+                connectedLoreIds = r.IsDBNull(5) ? null : r.GetString(5),
+                relatedFaction = r.IsDBNull(6) ? null : r.GetString(6),
+                relatedRegion = r.IsDBNull(7) ? null : r.GetString(7),
+                createdAt = r.IsDBNull(8) ? "" : r.GetString(8),
+            });
+        }
+        await WorldSaveApi.Reply(response, 200, new { lore = entries, total = entries.Count });
+    }
+
+    private async Task HandleListWorldEvents(HttpListenerResponse response)
+    {
+        using var db = OpenReadOnly();
+        var events = new List<object>();
+        using var cmd = db.CreateCommand();
+        cmd.CommandText = """
+            SELECT id, name, type, region_id, faction_trigger, description, duration_ticks, active, created_at
+            FROM Events
+            ORDER BY rowid
+            """;
+        using var r = cmd.ExecuteReader();
+        while (r.Read())
+        {
+            events.Add(new
+            {
+                id = r.GetString(0),
+                name = r.GetString(1),
+                type = r.IsDBNull(2) ? "" : r.GetString(2),
+                regionId = r.IsDBNull(3) ? null : r.GetString(3),
+                factionTrigger = r.IsDBNull(4) ? null : r.GetString(4),
+                description = r.IsDBNull(5) ? "" : r.GetString(5),
+                durationTicks = r.IsDBNull(6) ? 10 : r.GetInt32(6),
+                active = r.IsDBNull(7) ? 0 : r.GetInt32(7),
+                createdAt = r.IsDBNull(8) ? "" : r.GetString(8),
+            });
+        }
+        await WorldSaveApi.Reply(response, 200, new { events, total = events.Count });
+    }
+
+    private async Task HandleListFactions(HttpListenerResponse response)
+    {
+        using var db = OpenReadOnly();
+        var factions = new List<object>();
+        using var cmd = db.CreateCommand();
+        cmd.CommandText = """
+            SELECT id, name, type, description, ideology, hq_region, created_at
+            FROM Factions
+            ORDER BY id
+            """;
+        using var r = cmd.ExecuteReader();
+        while (r.Read())
+        {
+            factions.Add(new
+            {
+                id = r.GetString(0),
+                name = r.GetString(1),
+                type = r.IsDBNull(2) ? "" : r.GetString(2),
+                description = r.IsDBNull(3) ? "" : r.GetString(3),
+                ideology = r.IsDBNull(4) ? "" : r.GetString(4),
+                hqRegion = r.IsDBNull(5) ? null : r.GetString(5),
+                createdAt = r.IsDBNull(6) ? "" : r.GetString(6),
+            });
+        }
+        await WorldSaveApi.Reply(response, 200, new { factions, total = factions.Count });
+    }
+
+    private async Task HandleListMailTemplates(HttpListenerResponse response)
+    {
+        using var db = OpenReadOnly();
+        var templates = new List<object>();
+        using var cmd = db.CreateCommand();
+        cmd.CommandText = """
+            SELECT id, name, title, content, author, created_at
+            FROM Documents
+            WHERE folder = '/Communication Templates/Auremail'
+            ORDER BY id
+            """;
+        using var r = cmd.ExecuteReader();
+        while (r.Read())
+        {
+            templates.Add(new
+            {
+                id = r.GetString(0),
+                name = r.GetString(1),
+                title = r.IsDBNull(2) ? r.GetString(1) : r.GetString(2),
+                content = r.IsDBNull(3) ? "" : r.GetString(3),
+                author = r.IsDBNull(4) ? "" : r.GetString(4),
+                createdAt = r.IsDBNull(5) ? "" : r.GetString(5),
+                deliveryMode = "trigger_on_event",
+            });
+        }
+        await WorldSaveApi.Reply(response, 200, new { templates, total = templates.Count });
     }
 }

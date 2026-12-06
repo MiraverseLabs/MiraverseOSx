@@ -1,38 +1,26 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import ProcessMonitorApp from '../../../apps/ProcessMonitorApp';
 import { PROCESS_INCIDENT } from '../../../gameplay/ProcessMonitor';
 import { isLocalWorld, hasCreatorAccess } from '../../../gameplay/localCredentials';
 import {
-  Shield,
-  LayoutDashboard,
-  Grid2X2,
-  FolderLock,
-  Radio,
-  Globe,
   Beaker,
   Lock,
   RotateCcw,
-  Bell,
-  ArrowLeft,
   Send,
   CheckCircle2,
   Cpu,
-  Layers,
-  Terminal,
-  ExternalLink,
-  ChevronRight,
   Activity,
   Phone,
   PhoneCall,
-  Zap
+  Zap,
+  FolderLock,
+  Grid2X2,
+  Search,
+  Sliders,
 } from 'lucide-react';
-import {
-  DGAState,
-  DGACase,
-  DGASystem
-} from '@/lib/dga-types';
+import { DGAState } from '@/lib/dga-types';
 import {
   getDGAState,
   subscribeDGAState,
@@ -43,28 +31,24 @@ import {
   setActiveDGACase,
   runSimulationTick,
   acknowledgeSimulationEvents,
-  recordMissedCall
+  recordMissedCall,
 } from '@/lib/dga-store';
 import { subscribeDgaEvent } from '@/lib/dga-events';
 import { returnTraceResultToDga } from '@/lib/dga-trace-bridge';
 import { startSystemExchange } from '@/lib/systems/system-exchange';
 import { DgaBootScreen } from './dga-boot-screen';
-import { DgaDashboard } from './dga-dashboard';
-import { DgaCaseRegistry } from './dga-case-registry';
-import { DgaCommsInbox } from './dga-comms-inbox';
 import { DgaCommsHub } from './comms/dga-comms-hub';
 import { DgaMedicalChart } from './medstat/dga-medical-chart';
-import { DgaInvestigationHub } from './investigation/dga-investigation-hub';
-import { DgaIntelligenceHub } from './intelligence/dga-intelligence-hub';
+import { DgaBureauWorkspace } from './intelligence/dga-bureau-workspace';
 import { DgaGovernmentHub } from './government/dga-government-hub';
 import { DgaJointDefenseWorkspace } from './defense/dga-joint-defense-workspace';
 import { DgaArmedForcesWorkspace } from './military/dga-armed-forces-workspace';
+import { DgaPersonnelDossier } from './personnel/dga-personnel-dossier';
 import { DgaRoyalLiaisonWorkspace } from './liaison/dga-royal-liaison-workspace';
 import { DgaExtranetBrowser } from './research/dga-extranet-browser';
 import { DgaPhoneConsole } from './phone/dga-phone-console';
 import { DgaIncomingCallModal } from './phone/dga-incoming-call-modal';
 import { DgaWorldViewer } from './dga-world-viewer';
-import { DgaAppRail } from './dga-app-rail';
 import { DgaAgentProfileModal } from './dga-agent-profile-modal';
 import { DgaSimulationControls } from './dga-simulation-controls';
 import { DgaShiftSummaryModal } from './dga-shift-summary-modal';
@@ -72,6 +56,13 @@ import { DgaOfflineModal } from './dga-offline-modal';
 import { DgaAgencyFeedDrawer } from './dga-agency-feed-drawer';
 import { DgaWorkWorkspace } from './work-management/dga-work-workspace';
 import DgaServiceWorkspace from './DgaServiceWorkspace';
+import { DgaOperationsWorkspace } from './dga-operations-workspace';
+import { DgaWorkstationWindow } from './workstation/dga-workstation-window';
+import { DgaBriefingWindow } from './workstation/dga-briefing-window';
+import { DgaWorkstationSidebar } from './workstation/dga-workstation-sidebar';
+import { DgaWorkstationDock } from './workstation/dga-workstation-dock';
+import { DgaGlobalSearch } from './workstation/dga-global-search';
+import { DgaSettingsWindow } from './workstation/dga-settings-window';
 import { useOSStore } from '../../../store/useOSStore';
 import {
   canAccessDgaWorkspace,
@@ -79,10 +70,26 @@ import {
   filterAuthorizedDgaCases,
   resolveDGAAuthority,
   type DGARole,
-  type DgaWorkspaceId,
 } from '@/lib/dga-permissions';
-
-import { DgaOperationsWorkspace } from './dga-operations-workspace';
+import {
+  DEFAULT_CANVAS_SIZE,
+  arrangeWindows,
+  closeWindow,
+  createDefaultWorkstationSession,
+  focusWindow,
+  loadWorkstationSession,
+  minimizeWindow,
+  moveWindow,
+  openOrFocusAppWindow,
+  resizeWindow,
+  sanitizeWorkstationSession,
+  saveWorkstationSession,
+  toggleMaximizeWindow,
+  workspaceIdToAppId,
+  type CanvasDimensions,
+  type DgaWorkstationAppId,
+  type DgaWorkstationSessionState,
+} from '@/lib/dga-workstation-store';
 
 export type DgaTab =
   | 'operations'
@@ -108,16 +115,18 @@ interface DgaShellProps {
 }
 
 export function DgaShell({ traceWorkbenchNode, onOpenCaseNotebook }: DgaShellProps) {
-  const workspaceRequest = useOSStore(s => s.workspaceRequests.dgaos);
-  const osPlayer = useOSStore(s => s.gameplay.player);
-  const isLoggedIn = useOSStore(s => s.isLoggedIn);
-  const [roleOverride, setRoleOverride] = useState<DGARole | null>(null);
+  const workspaceRequest = useOSStore((s) => s.workspaceRequests.dgaos);
+  const osPlayer = useOSStore((s) => s.gameplay.player);
+  const isLoggedIn = useOSStore((s) => s.isLoggedIn);
+  const [roleOverride] = useState<DGARole | null>(null);
   const [accessNotice, setAccessNotice] = useState<string | null>(null);
   const [dgaState, setDgaState] = useState<DGAState | null>(null);
   const [processOpen, setProcessOpen] = useState(false);
-  const [activeTab, setActiveTab] = useState<DgaTab>('dashboard');
-  const [activeMode, setActiveMode] = useState<'DGA_CORE' | 'TRACE'>('DGA_CORE');
-  const [isRailCollapsed, setIsRailCollapsed] = useState(false);
+  const [sessionState, setSessionState] = useState<DgaWorkstationSessionState | null>(null);
+  const [canvasSize, setCanvasSize] = useState<CanvasDimensions>(DEFAULT_CANVAS_SIZE);
+  const canvasRef = useRef<HTMLDivElement>(null);
+
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
   const [isShiftModalOpen, setIsShiftModalOpen] = useState(false);
   const [isFeedDrawerOpen, setIsFeedDrawerOpen] = useState(false);
@@ -140,7 +149,6 @@ export function DgaShell({ traceWorkbenchNode, onOpenCaseNotebook }: DgaShellPro
     const unsubscribe = subscribeDGAState((st) => setDgaState(st));
     const stopExchange = startSystemExchange();
 
-    // Listen for incoming call triggers from Event & Comms Engine
     const unsubCall = subscribeDgaEvent('INCOMING_CALL_TRIGGERED', (evt) => {
       if (evt.payload) {
         setIncomingCall({
@@ -149,14 +157,15 @@ export function DgaShell({ traceWorkbenchNode, onOpenCaseNotebook }: DgaShellPro
           callerDepartment: evt.payload.callerDepartment,
           callerAvatar: evt.payload.callerAvatar,
           headlineMessage: evt.payload.headlineMessage,
-          contactId: evt.payload.contactId
+          contactId: evt.payload.contactId,
         });
       }
     });
 
-    // Real-time operational simulation tick (runs every 4 seconds)
     const simInterval = setInterval(() => {
-      void runSimulationTick().catch(() => setAccessNotice("Agency updates could not be saved. Check available storage and retry."));
+      void runSimulationTick().catch(() =>
+        setAccessNotice('Agency updates could not be saved. Check available storage and retry.')
+      );
     }, 4000);
 
     return () => {
@@ -167,31 +176,115 @@ export function DgaShell({ traceWorkbenchNode, onOpenCaseNotebook }: DgaShellPro
     };
   }, []);
 
+  // Measure workstation canvas for window geometry bounds
+  useEffect(() => {
+    const el = canvasRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver((entries) => {
+      const rect = entries[0]?.contentRect;
+      if (rect && rect.width > 100 && rect.height > 100) {
+        setCanvasSize({ width: Math.floor(rect.width), height: Math.floor(rect.height) });
+      }
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [dgaState?.isLocked]);
+
+  // Keyboard shortcut Ctrl+K / Cmd+K for global search
+  useEffect(() => {
+    if (!dgaState || dgaState.isLocked) return;
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setIsSearchOpen((v) => !v);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [dgaState?.isLocked]);
+
+  const dgaAuthority = resolveDGAAuthority({
+    profile: dgaState?.profile,
+    player: osPlayer,
+    isLoggedIn,
+    roleOverride,
+  });
+
+  // Load and sanitize persisted workstation session whenever authority or boot state updates
+  useEffect(() => {
+    if (!dgaState) return;
+    setSessionState((prev) => {
+      const base = prev ?? loadWorkstationSession(dgaAuthority, undefined, canvasSize);
+      return sanitizeWorkstationSession(base, dgaAuthority, canvasSize);
+    });
+  }, [
+    Boolean(dgaState),
+    dgaAuthority.role,
+    dgaAuthority.clearanceLevel,
+    dgaAuthority.canAccessTrace,
+  ]);
+
+  // Persist workstation session changes
+  useEffect(() => {
+    if (!sessionState) return;
+    saveWorkstationSession(sessionState);
+  }, [sessionState]);
+
+  const launchApp = useCallback(
+    (appId: DgaWorkstationAppId, options?: { maximize?: boolean; contextId?: string }) => {
+      setSessionState((prev) => {
+        const base = prev ?? createDefaultWorkstationSession(dgaAuthority, canvasSize);
+        const res = openOrFocusAppWindow(base, appId, dgaAuthority, {
+          ...options,
+          canvasSize,
+        });
+        if (!res.allowed) {
+          setAccessNotice(res.reason || 'Unauthorized workspace');
+          return base;
+        }
+        setAccessNotice(null);
+        return res.session;
+      });
+    },
+    [dgaAuthority, canvasSize]
+  );
+
+  // Preserve all MiraverseOSx external workspace deep-link requests
   useEffect(() => {
     if (!workspaceRequest || !dgaState || dgaState.isLocked) return;
     if (workspaceRequest.section.startsWith('broadstreet:')) return;
-    if (workspaceRequest.section === `process:${PROCESS_INCIDENT}`) { setActiveMode('DGA_CORE'); setActiveTab('investigation'); setProcessOpen(true); }
-    else if (workspaceRequest.section === 'trace') setActiveMode('TRACE');
-    else if (workspaceRequest.section === 'services') { setActiveMode('DGA_CORE'); setActiveTab('services'); }
-    else if (workspaceRequest.section === 'armed_forces') { setActiveMode('DGA_CORE'); setActiveTab('armed_forces'); }
-    else if (workspaceRequest.section === 'joint_defense') { setActiveMode('DGA_CORE'); setActiveTab('joint_defense'); }
-    else if (workspaceRequest.section === 'royal_liaison') { setActiveMode('DGA_CORE'); setActiveTab('royal_liaison'); }
-    else if (workspaceRequest.section === 'government') { setActiveMode('DGA_CORE'); setActiveTab('government'); }
+    if (workspaceRequest.section === `process:${PROCESS_INCIDENT}`) {
+      if (canAccessDgaWorkspace('investigation', dgaAuthority).allowed) {
+        setProcessOpen(true);
+      }
+      launchApp('investigation', { maximize: true });
+    } else if (workspaceRequest.section === 'trace') {
+      launchApp('trace', { maximize: true });
+    } else if (workspaceRequest.section === 'services') {
+      launchApp('services');
+    } else if (workspaceRequest.section === 'armed_forces') {
+      launchApp('armed_forces', { maximize: true });
+    } else if (workspaceRequest.section === 'joint_defense') {
+      launchApp('joint_defense');
+    } else if (workspaceRequest.section === 'royal_liaison') {
+      launchApp('royal_liaison');
+    } else if (workspaceRequest.section === 'government') {
+      launchApp('directives');
+    }
     useOSStore.getState().consumeWorkspaceRequest('dgaos', workspaceRequest.revision);
-  }, [workspaceRequest, dgaState?.isLocked]);
+  }, [workspaceRequest, dgaState?.isLocked, launchApp]);
 
-  if (!dgaState) {
+  if (!dgaState || !sessionState) {
     return (
-      <div className="h-full w-full min-h-[300px] bg-[#181722] flex items-center justify-center text-white font-mono text-xs">
+      <div className="h-full w-full min-h-[300px] bg-[#181B20] flex items-center justify-center text-[#DCE1E4] font-mono text-xs">
         <div className="flex items-center gap-2">
-          <Cpu className="w-4 h-4 animate-spin text-[#9598c4]" />
-          <span>INITIALIZING DGAOS CORE ENCLAVE (NODE HQ-04)...</span>
+          <Cpu className="w-4 h-4 animate-spin text-[#B4A99A]" />
+          <span>INITIALIZING DGAOS SECURE WORKSTATION (NODE HQ-04)...</span>
         </div>
       </div>
     );
   }
 
-  // If locked, render boot / authentication screen
   if (dgaState.isLocked) {
     return (
       <DgaBootScreen
@@ -201,50 +294,44 @@ export function DgaShell({ traceWorkbenchNode, onOpenCaseNotebook }: DgaShellPro
     );
   }
 
-  const dgaAuthority = resolveDGAAuthority({
-    profile: dgaState.profile,
-    player: osPlayer,
-    isLoggedIn,
-    roleOverride,
-  });
   const authorizedCases = filterAuthorizedDgaCases(dgaState.cases, dgaAuthority);
-  const effectiveTab: DgaTab = canAccessDgaWorkspace(activeTab as DgaWorkspaceId, dgaAuthority).allowed
-    ? activeTab
-    : dgaAuthority.defaultWorkspace;
+  const activeWindow = sessionState.windows.find((w) => w.id === sessionState.activeWindowId) || null;
+  const traceWindowOpen = sessionState.windows.some((w) => w.appId === 'trace' && !w.minimized);
+  const unreadCommsCount = dgaState.communications.filter((c) => !c.read).length;
+  const activeCasesCount = authorizedCases.filter((c) => c.status === 'Active').length;
+  const citizenKey =
+    (osPlayer as any)?.maid || (osPlayer as any)?.id || dgaState.profile.badgeNumber || 'citizen_active';
 
   const handleNavigateTab = (tab: string) => {
-    const check = canAccessDgaWorkspace(tab as DgaWorkspaceId, dgaAuthority);
-    if (!check.allowed) {
-      setAccessNotice(check.reason || 'Unauthorized workspace');
-      return;
-    }
-    setAccessNotice(null);
-    setActiveTab(tab as DgaTab);
-    setActiveMode('DGA_CORE');
+    launchApp(workspaceIdToAppId(tab));
   };
 
   const handleLaunchTrace = () => {
     const traceAuth = canAccessTraceLab(dgaAuthority);
     if (!traceAuth.allowed) {
-      setAccessNotice(traceAuth.reason || 'TRACE Forensic Laboratory access requires verified DGA/TRACE credentials.');
+      setAccessNotice(
+        traceAuth.reason || 'TRACE Forensic Laboratory access requires verified DGA/TRACE credentials.'
+      );
       return;
     }
     setAccessNotice(null);
-    setActiveMode('TRACE');
+    launchApp('trace', { maximize: true });
   };
 
   const handleSelectCase = (caseId: string) => {
     setActiveDGACase(caseId);
-    setActiveTab('cases');
+    launchApp('cases', { maximize: true, contextId: caseId });
   };
 
   const handleOpenTraceWithCase = (traceCaseId: string) => {
     const traceAuth = canAccessTraceLab(dgaAuthority);
     if (!traceAuth.allowed) {
-      setAccessNotice(traceAuth.reason || 'TRACE Forensic Laboratory access requires verified DGA/TRACE credentials.');
+      setAccessNotice(
+        traceAuth.reason || 'TRACE Forensic Laboratory access requires verified DGA/TRACE credentials.'
+      );
       return;
     }
-    setActiveMode('TRACE');
+    launchApp('trace', { maximize: true, contextId: traceCaseId });
     if (typeof window !== 'undefined') {
       window.dispatchEvent(new CustomEvent('trace:open-case', { detail: { caseId: traceCaseId } }));
     }
@@ -252,15 +339,22 @@ export function DgaShell({ traceWorkbenchNode, onOpenCaseNotebook }: DgaShellPro
 
   const handleTransmitTraceResult = async () => {
     if (!dgaAuthority.canTransmitTraceFindings) {
-      setAccessNotice('Transmitting certified TRACE forensic findings requires Forensic Criminalist, Medical Liaison, or Command Director authorization.');
+      setAccessNotice(
+        'Transmitting certified TRACE forensic findings requires Forensic Criminalist, Medical Liaison, or Command Director authorization.'
+      );
       setBridgeResultModalOpen(false);
       return;
     }
-    const activeCase = dgaState.cases.find((c) => c.id === dgaState.activeCaseId) || dgaState.cases[0];
-    const request = activeCase?.forensicRequests.find(item => item.linkedTraceCaseId || activeCase.linkedTraceCaseId);
+    const activeCase =
+      dgaState.cases.find((c) => c.id === dgaState.activeCaseId) || dgaState.cases[0];
+    const request = activeCase?.forensicRequests.find(
+      (item) => item.linkedTraceCaseId || activeCase.linkedTraceCaseId
+    );
     const traceCaseId = request?.linkedTraceCaseId || activeCase?.linkedTraceCaseId;
     if (!activeCase || !request || !traceCaseId || !demoResultSummary.trim()) {
-      setAccessNotice('Select a case with a linked TRACE request and enter its report summary before transmitting.');
+      setAccessNotice(
+        'Select a case with a linked TRACE request and enter its report summary before transmitting.'
+      );
       return;
     }
 
@@ -270,7 +364,10 @@ export function DgaShell({ traceWorkbenchNode, onOpenCaseNotebook }: DgaShellPro
       demoResultSummary,
       traceCaseId
     );
-    if (!received) { setAccessNotice('The result does not match the originating case request. Nothing was attached.'); return; }
+    if (!received) {
+      setAccessNotice('The result does not match the originating case request. Nothing was attached.');
+      return;
+    }
 
     setBridgeResultModalOpen(false);
     alert(`Laboratory result transmitted to DGA Case ${activeCase.id}. Case timeline and flash alerts updated.`);
@@ -281,20 +378,244 @@ export function DgaShell({ traceWorkbenchNode, onOpenCaseNotebook }: DgaShellPro
     setIsResetConfirmOpen(false);
   };
 
-  return (
-    <div data-phone-active={activeMode === 'DGA_CORE' && activeTab === 'phone'} className="dga-shell h-full w-full flex flex-col bg-[#e8e7f0] text-[#1e1d2c] font-sans antialiased overflow-hidden select-none">
-      {/* 1. COMPACT GLOBAL STATUS BAR */}
-      <header className="h-[36px] min-h-[36px] max-h-[36px] bg-[#1d1b28] text-[#d4d2e5] border-b border-[#353249] px-2.5 flex items-center justify-between gap-2 text-[11px] shrink-0 select-none z-30 whitespace-nowrap overflow-x-auto scrollbar-none">
-        <div className="flex items-center gap-2 min-w-0 shrink-0">
-          <div className="flex items-center gap-1.5 font-bold font-mono tracking-tight text-white shrink-0">
-            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0" />
-            <span className="text-[11px] tracking-wide">DGAOS v4.2</span>
-            <span className="hidden xl:inline text-[10px] text-[#6e6b8a] font-normal">|</span>
-            <span className="hidden xl:inline text-[#9491b4] text-[10.5px]">HQ-04</span>
+  const renderWindowContent = (appId: DgaWorkstationAppId) => {
+    switch (appId) {
+      case 'briefings':
+        return (
+          <DgaBriefingWindow
+            cases={authorizedCases}
+            alerts={dgaState.alerts}
+            profile={dgaState.profile}
+            authority={dgaAuthority}
+            communications={dgaState.communications}
+            activityFeed={dgaState.activityFeed}
+            shiftPhase={sessionState.shiftPhase}
+            onChangeShiftPhase={(phase) =>
+              setSessionState((s) => (s ? { ...s, shiftPhase: phase } : s))
+            }
+            onOpenApp={(id) => launchApp(id)}
+            onSelectCase={handleSelectCase}
+            onDismissAlert={(id) => dismissDGAAlert(id)}
+          />
+        );
+      case 'operations':
+        return (
+          <DgaOperationsWorkspace
+            state={{ ...dgaState, cases: authorizedCases }}
+            authority={dgaAuthority}
+            onOpenCase={handleSelectCase}
+            onOpenTrace={handleOpenTraceWithCase}
+            initialTab="investigation"
+          />
+        );
+      case 'records':
+        return (
+          <DgaOperationsWorkspace
+            state={{ ...dgaState, cases: authorizedCases }}
+            authority={dgaAuthority}
+            onOpenCase={handleSelectCase}
+            onOpenTrace={handleOpenTraceWithCase}
+            initialTab="records"
+          />
+        );
+      case 'cases':
+        return (
+          <DgaBureauWorkspace
+            dgaState={dgaState}
+            cases={authorizedCases}
+            authority={dgaAuthority}
+            selectedCaseId={dgaState.activeCaseId}
+            initialBureauTab="dossiers"
+            onSelectCase={handleSelectCase}
+            onOpenTraceWithCase={handleOpenTraceWithCase}
+            onNavigateTab={handleNavigateTab}
+            onOpenCaseNotebook={onOpenCaseNotebook}
+          />
+        );
+      case 'assignments':
+        return (
+          <DgaWorkWorkspace
+            cases={authorizedCases}
+            favoriteTaskIds={dgaState.favoriteTaskIds}
+            savedFilters={dgaState.savedFilters}
+            automationRules={dgaState.automationRules}
+            caseTemplates={dgaState.caseTemplates}
+            onSelectCase={handleSelectCase}
+          />
+        );
+      case 'comms':
+        return (
+          <DgaCommsHub
+            messages={dgaState.communications}
+            cases={authorizedCases}
+            onOpenCase={handleSelectCase}
+            onNavigateTab={handleNavigateTab}
+          />
+        );
+      case 'phone':
+        return (
+          <DgaPhoneConsole
+            onOpenCase={handleSelectCase}
+            onNavigateTab={handleNavigateTab}
+            activeContactIdOverride={phoneActiveContactOverride}
+          />
+        );
+      case 'medstat':
+        return (
+          <DgaMedicalChart
+            cases={authorizedCases}
+            activeCaseId={dgaState.activeCaseId}
+            onOpenCase={handleSelectCase}
+            onNavigateTab={handleNavigateTab}
+          />
+        );
+      case 'investigation':
+        return processOpen ? (
+          <div className="h-full min-h-0 flex flex-col">
+            <nav className="dga-case-navigation">
+              <button type="button" onClick={() => setProcessOpen(false)}>
+                Return to investigations
+              </button>
+            </nav>
+            <div className="flex-1 min-h-0">
+              <ProcessMonitorApp host="dga" />
+            </div>
           </div>
+        ) : (
+          <DgaBureauWorkspace
+            dgaState={dgaState}
+            cases={authorizedCases}
+            authority={dgaAuthority}
+            selectedCaseId={dgaState.activeCaseId}
+            initialBureauTab="evidence"
+            onSelectCase={handleSelectCase}
+            onOpenTraceWithCase={handleOpenTraceWithCase}
+            onNavigateTab={handleNavigateTab}
+            onOpenCaseNotebook={onOpenCaseNotebook}
+          />
+        );
+      case 'intelligence':
+        return (
+          <DgaBureauWorkspace
+            dgaState={dgaState}
+            cases={authorizedCases}
+            authority={dgaAuthority}
+            selectedCaseId={dgaState.activeCaseId}
+            initialBureauTab="intelligence"
+            onSelectCase={handleSelectCase}
+            onOpenTraceWithCase={handleOpenTraceWithCase}
+            onNavigateTab={handleNavigateTab}
+            onOpenCaseNotebook={onOpenCaseNotebook}
+          />
+        );
+      case 'directives':
+        return (
+          <DgaGovernmentHub
+            onOpenCase={handleSelectCase}
+            onNavigateTab={handleNavigateTab}
+          />
+        );
+      case 'joint_defense':
+        return (
+          <DgaJointDefenseWorkspace
+            clearanceLevel={dgaAuthority.clearanceLevel}
+            isAdmin={hasCreatorAccess(osPlayer)}
+            citizenKey={citizenKey}
+            onNavigateTab={handleNavigateTab}
+          />
+        );
+      case 'armed_forces':
+        return (
+          <DgaArmedForcesWorkspace
+            citizenKey={citizenKey}
+            citizenName={(osPlayer as any)?.name || dgaState.profile.name || 'Active Citizen'}
+            homeRealm={(osPlayer as any)?.homeRealm || 'Orynvell'}
+            clearanceLevel={dgaAuthority.clearanceLevel}
+            isAdmin={hasCreatorAccess(osPlayer)}
+          />
+        );
+      case 'personnel':
+        return (
+          <DgaPersonnelDossier
+            citizenKey={citizenKey}
+            profile={dgaState.profile}
+            authority={dgaAuthority}
+          />
+        );
+      case 'royal_liaison':
+        return (
+          <DgaRoyalLiaisonWorkspace
+            clearanceLevel={dgaAuthority.clearanceLevel}
+            isAdmin={hasCreatorAccess(osPlayer)}
+            citizenKey={citizenKey}
+          />
+        );
+      case 'extranet':
+        return (
+          <DgaExtranetBrowser
+            onOpenCase={handleSelectCase}
+            onNavigateTab={handleNavigateTab}
+          />
+        );
+      case 'services':
+        return <DgaServiceWorkspace />;
+      case 'world':
+        return (
+          <DgaWorldViewer
+            people={dgaState.people}
+            organizations={dgaState.organizations}
+            locations={dgaState.locations}
+            relationships={dgaState.relationships}
+          />
+        );
+      case 'trace':
+        return <div className="flex-1 min-h-0 w-full h-full overflow-auto">{traceWorkbenchNode}</div>;
+      case 'settings':
+        return (
+          <DgaSettingsWindow
+            session={sessionState}
+            authority={dgaAuthority}
+            onUpdateSession={(updater) => setSessionState((prev) => (prev ? updater(prev) : prev))}
+            onResetLayout={() =>
+              setSessionState(createDefaultWorkstationSession(dgaAuthority, canvasSize))
+            }
+            onOpenShiftSummary={() => setIsShiftModalOpen(true)}
+          />
+        );
+      default:
+        return null;
+    }
+  };
 
-          {/* SIMULATION CONTROLS */}
-          <div className="pl-2 border-l border-[#353249] min-w-0 shrink-0">
+  return (
+    <div
+      data-dga-theme="workstation"
+      data-phone-active={activeWindow?.appId === 'phone' && !activeWindow.minimized}
+      className="dga-shell h-full w-full flex flex-col bg-[#181B20] text-[#DCE1E4] dga-font-ui antialiased overflow-hidden select-none"
+    >
+      {/* 1. MATTE INSTITUTIONAL TOP BAR */}
+      <header className="bg-[#181B20] text-[#DCE1E4] border-b border-[#303740] flex items-center justify-between gap-2 text-[11px] shrink-0 z-30 whitespace-nowrap">
+        <div className="flex items-center gap-2.5 min-w-0 shrink-0">
+          <button
+            type="button"
+            onClick={() => launchApp('briefings')}
+            className="flex items-center gap-2 text-left cursor-pointer"
+            title="Focus Correspondence & Briefings"
+          >
+            <img
+              src="/media/dgaos/dga-crest.png"
+              alt="DGA crest"
+              className="w-6 h-6 rounded-[3px] object-cover border border-[#4E626F]"
+            />
+            <span className="dga-font-insignia text-[12px] font-bold tracking-[0.12em] text-[#F4F0E9]">
+              DGAOS
+            </span>
+            <span className="hidden xl:inline text-[10px] tracking-[0.14em] uppercase text-[#B4A99A]">
+              Department of Global Affairs · Secure Workstation
+            </span>
+          </button>
+
+          <div className="pl-2 border-l border-[#303740] min-w-0 shrink-0">
             <DgaSimulationControls
               simulation={dgaState.simulation}
               session={dgaState.session}
@@ -304,58 +625,52 @@ export function DgaShell({ traceWorkbenchNode, onOpenCaseNotebook }: DgaShellPro
           </div>
         </div>
 
-        {/* Center Mode Switcher Tabs */}
-        <div className="flex items-center bg-[#141320] p-0.5 rounded-[4px] border border-[#34314c] shrink-0">
+        {/* Center Quick Launchers & Active TRACE Bridge */}
+        <div className="flex items-center gap-1.5 shrink-0">
           <button
             type="button"
-            onClick={() => setActiveMode('DGA_CORE')}
-            aria-pressed={activeMode === 'DGA_CORE'}
-            className={`h-[24px] px-2.5 rounded-[3px] text-[10.5px] font-bold font-mono flex items-center gap-1.5 transition-all cursor-pointer ${
-              activeMode === 'DGA_CORE'
-                ? 'bg-[#524f77] text-white shadow-xs'
-                : 'text-[#8785a8] hover:text-white hover:bg-[#201e2e]'
-            }`}
+            onClick={() => setIsSearchOpen(true)}
+            title="Global Search (Ctrl+K)"
+            className="h-[26px] px-2.5 rounded-[4px] bg-[#22272F] hover:bg-[#303740] border border-[#303740] text-[#B4A99A] hover:text-[#F4F0E9] flex items-center gap-1.5 text-[11px] cursor-pointer"
           >
-            <Shield className="w-3 h-3 shrink-0" />
-            <span>DGA COMMAND CORE</span>
+            <Search className="w-3.5 h-3.5" />
+            <span className="hidden md:inline">Search</span>
+            <kbd className="hidden lg:inline text-[9.5px] font-mono px-1 rounded bg-[#181B20] border border-[#303740]">
+              Ctrl+K
+            </kbd>
           </button>
 
-          <button
-            type="button"
-            onClick={() => handleLaunchTrace()}
-            aria-pressed={activeMode === 'TRACE'}
-            className={`h-[24px] px-2.5 rounded-[3px] text-[10.5px] font-bold font-mono flex items-center gap-1.5 transition-all cursor-pointer ${
-              activeMode === 'TRACE'
-                ? 'bg-[#524f77] text-white shadow-xs'
-                : 'text-[#8785a8] hover:text-white hover:bg-[#201e2e]'
-            }`}
-          >
-            <Beaker className="w-3 h-3 shrink-0" />
-            <span>TRACE FORENSIC LAB</span>
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse ml-0.5 shrink-0" />
-          </button>
-        </div>
+          {dgaAuthority.canAccessTrace && (
+            <button
+              type="button"
+              onClick={handleLaunchTrace}
+              aria-pressed={activeWindow?.appId === 'trace'}
+              className={`h-[26px] px-2.5 rounded-[4px] text-[10.5px] font-bold font-mono flex items-center gap-1.5 border transition-colors cursor-pointer ${
+                activeWindow?.appId === 'trace'
+                  ? 'bg-[#30463F] text-[#E9E2D4] border-[#638174]'
+                  : 'bg-[#182B29] text-[#A6A98C] border-[#30463F] hover:text-[#E9E2D4]'
+              }`}
+            >
+              <Beaker className="w-3 h-3 shrink-0" />
+              <span>TRACE LAB</span>
+            </button>
+          )}
 
-        {/* TRACE Mode Context Badge & Fast Bridge Action in Top Bar */}
-        {activeMode === 'TRACE' && (
-          <div className="hidden lg:flex items-center gap-1.5 font-mono text-[10.5px] shrink-0">
-            <span className="hidden 2xl:inline text-[#a4a2c2]">
-              LINKED: <strong className="text-white">{dgaState.activeCaseId || 'DGA-26-194'}</strong>
-            </span>
+          {traceWindowOpen && (
             <button
               type="button"
               onClick={() => setBridgeResultModalOpen(true)}
-              className="h-[24px] px-2 bg-emerald-700 hover:bg-emerald-600 text-white rounded-[4px] border border-emerald-600 text-[10px] font-bold font-mono flex items-center gap-1 transition-colors shadow-xs cursor-pointer"
+              className="h-[26px] px-2 bg-[#30463F] hover:bg-[#3D584F] text-[#E9E2D4] rounded-[4px] border border-[#638174] text-[10px] font-bold font-mono flex items-center gap-1 cursor-pointer"
               title="Transmit laboratory examination result directly to the originating DGA Case file"
               aria-label="Transmit result"
             >
               <Send className="w-3 h-3 shrink-0" />
               <span className="hidden xl:inline">TRANSMIT RESULT</span>
             </button>
-          </div>
-        )}
+          )}
+        </div>
 
-        {/* Right Operator Clearance & Lock Tools */}
+        {/* Right Operator Tools & Session Status */}
         <div className="dga-operator-tools flex items-center gap-1.5 shrink-0">
           {isLocalWorld(location.hostname) && !hasCreatorAccess(osPlayer) && (
             <button
@@ -366,7 +681,21 @@ export function DgaShell({ traceWorkbenchNode, onOpenCaseNotebook }: DgaShellPro
               Enable creator tools
             </button>
           )}
-          <button type="button" className="dga-notebook-launch" onClick={() => { handleNavigateTab('investigation'); setProcessOpen(true); }}><Cpu size={13}/>Process Diagnostics</button>
+
+          <button
+            type="button"
+            className="dga-notebook-launch"
+            onClick={() => {
+              if (canAccessDgaWorkspace('investigation', dgaAuthority).allowed) {
+                setProcessOpen(true);
+              }
+              launchApp('investigation', { maximize: true });
+            }}
+          >
+            <Cpu size={13} />
+            <span className="hidden lg:inline">Process Diagnostics</span>
+          </button>
+
           {onOpenCaseNotebook && (
             <button
               type="button"
@@ -378,36 +707,32 @@ export function DgaShell({ traceWorkbenchNode, onOpenCaseNotebook }: DgaShellPro
               <span>Case notebook</span>
             </button>
           )}
-          {/* Quick Telephone Console & Incoming Call Simulation */}
+
           <button
             type="button"
-            onClick={() => {
-              setActiveTab('phone');
-              setActiveMode('DGA_CORE');
-            }}
-            className={`h-[24px] px-2 rounded-[4px] flex items-center gap-1 text-[10px] font-mono border transition-colors cursor-pointer ${
-              activeTab === 'phone'
-                ? 'bg-emerald-700 text-white border-emerald-500 font-bold'
-                : 'bg-[#272538] hover:bg-[#36334e] text-emerald-400 hover:text-white border-[#3d3a54]'
+            onClick={() => launchApp('phone')}
+            className={`h-[26px] px-2 rounded-[4px] flex items-center gap-1 text-[10px] font-mono border transition-colors cursor-pointer ${
+              activeWindow?.appId === 'phone'
+                ? 'bg-[#30463F] text-[#E9E2D4] border-[#638174] font-bold'
+                : 'bg-[#22272F] hover:bg-[#303740] text-[#9CAEA5] hover:text-[#F4F0E9] border-[#303740]'
             }`}
             title="Open Agency Phone & Voicemail Console"
           >
-            <Phone className="w-3 h-3 text-emerald-400 shrink-0" />
-            <span className="uppercase font-bold tracking-wider">PHONE</span>
+            <Phone className="w-3 h-3 shrink-0" />
+            <span className="uppercase font-bold">PHONE</span>
           </button>
 
           <button
             type="button"
             className="dga-directory-launch"
             title="Open Service Directory"
-            aria-pressed={activeMode === 'DGA_CORE' && effectiveTab === 'services'}
-            onClick={() => handleNavigateTab('services')}
+            aria-pressed={activeWindow?.appId === 'services'}
+            onClick={() => launchApp('services')}
           >
             <Grid2X2 size={13} aria-hidden="true" className="shrink-0" />
             <span>Directory</span>
           </button>
 
-          {/* Test Incoming Call from Agent Yumi (Shown on wide displays) */}
           <button
             type="button"
             onClick={() => {
@@ -417,13 +742,13 @@ export function DgaShell({ traceWorkbenchNode, onOpenCaseNotebook }: DgaShellPro
                 callerDepartment: 'Homicide / CCTV Analysis',
                 callerAvatar: 'YT',
                 headlineMessage: 'I found something in the CCTV review. Check your evidence vault.',
-                contactId: 'CONT-YUMI'
+                contactId: 'CONT-YUMI',
               });
             }}
-            className="hidden 2xl:flex h-[24px] px-2 rounded-[4px] bg-[#332448] hover:bg-[#443060] text-purple-200 hover:text-white items-center gap-1 text-[10px] font-mono border border-purple-500/40 transition-colors cursor-pointer"
+            className="hidden 2xl:flex h-[26px] px-2 rounded-[4px] bg-[#362535] hover:bg-[#543247] text-[#F4EDE2] items-center gap-1 text-[10px] font-mono border border-[#824858] transition-colors cursor-pointer"
             title="Simulate priority incoming phone call from Agent Yumi"
           >
-            <PhoneCall className="w-3 h-3 text-purple-300 shrink-0" />
+            <PhoneCall className="w-3 h-3 shrink-0" />
             <span className="font-bold">CALL (YUMI)</span>
           </button>
 
@@ -431,10 +756,10 @@ export function DgaShell({ traceWorkbenchNode, onOpenCaseNotebook }: DgaShellPro
             <button
               type="button"
               onClick={() => setIsFeedDrawerOpen(true)}
-              className="h-[24px] px-1.5 rounded-[4px] bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/50 flex items-center gap-1 text-[9.5px] font-mono font-bold transition-all shadow-xs animate-pulse cursor-pointer"
+              className="h-[26px] px-1.5 rounded-[4px] bg-[#543247] hover:bg-[#6A405A] text-[#F4EDE2] border border-[#AC8C58] flex items-center gap-1 text-[9.5px] font-mono font-bold cursor-pointer"
               title={`${dgaState.unacknowledgedSimulationEventCount} new simulation events occurred in background`}
             >
-              <Zap className="w-3 h-3 text-amber-400 shrink-0" />
+              <Zap className="w-3 h-3 shrink-0" />
               <span>{dgaState.unacknowledgedSimulationEventCount} EVENTS</span>
             </button>
           )}
@@ -442,12 +767,12 @@ export function DgaShell({ traceWorkbenchNode, onOpenCaseNotebook }: DgaShellPro
           <button
             type="button"
             onClick={() => setIsFeedDrawerOpen(true)}
-            className="h-[24px] px-2 rounded-[4px] bg-[#272538] hover:bg-[#36334e] text-[#c7c5de] hover:text-white flex items-center gap-1 text-[10px] font-mono border border-[#3d3a54] transition-colors cursor-pointer"
+            className="h-[26px] px-2 rounded-[4px] bg-[#22272F] hover:bg-[#303740] text-[#DCE1E4] flex items-center gap-1 text-[10px] font-mono border border-[#303740] cursor-pointer"
             title="Open Global Agency Activity Feed"
           >
-            <Activity className="w-3 h-3 text-[#b2b5df] shrink-0" />
-            <span className="uppercase font-bold tracking-wider">FEED</span>
-            <span className="bg-[#524d77] text-white text-[8.5px] px-1 py-0.2 rounded font-bold">
+            <Activity className="w-3 h-3 text-[#B4A99A] shrink-0" />
+            <span className="uppercase font-bold">FEED</span>
+            <span className="bg-[#303740] text-[#F4F0E9] text-[9px] px-1 rounded font-bold">
               {dgaState.activityFeed.length}
             </span>
           </button>
@@ -455,22 +780,31 @@ export function DgaShell({ traceWorkbenchNode, onOpenCaseNotebook }: DgaShellPro
           <button
             type="button"
             onClick={() => setIsProfileModalOpen(true)}
-            className="h-[24px] px-1.5 rounded-[4px] bg-[#1a1926] border border-[#35334a] text-[10.5px] text-[#a5a3c6] flex items-center gap-1.5 hover:text-white hover:border-[#4d4a6a] transition-colors cursor-pointer"
+            className="h-[26px] px-2 rounded-[4px] bg-[#22272F] border border-[#4E626F] text-[10.5px] text-[#DCE1E4] flex items-center gap-1.5 hover:bg-[#303740] cursor-pointer"
             title="View Agent Profile & Credentials"
           >
-            <span className="hidden xl:inline text-white font-medium truncate max-w-[110px]">
+            <span className="w-1.5 h-1.5 rounded-full bg-[#638174]" />
+            <span className="hidden xl:inline font-semibold truncate max-w-[110px]">
               {dgaState.profile.name}
             </span>
-            <span className="text-[9px] bg-amber-950/70 text-amber-300 border border-amber-800/80 px-1 rounded font-mono font-bold shrink-0">
-              {dgaAuthority.roleLabel} · LVL {dgaAuthority.clearanceLevel}
+            <span className="text-[9.5px] bg-[#191927] text-[#D1BFA2] border border-[#82769F] px-1.5 rounded font-mono font-bold shrink-0">
+              CL-{dgaAuthority.clearanceLevel}
             </span>
           </button>
 
-          <div className="flex items-center gap-1 border-l border-[#37354c] pl-1.5 shrink-0">
+          <div className="flex items-center gap-1 border-l border-[#303740] pl-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => launchApp('settings')}
+              className="w-[26px] h-[26px] flex items-center justify-center rounded-[4px] bg-[#22272F] hover:bg-[#303740] border border-[#303740] text-[#B4A99A] hover:text-[#F4F0E9] cursor-pointer"
+              title="Workstation Settings & Shift Handover"
+            >
+              <Sliders className="w-3 h-3" />
+            </button>
             <button
               type="button"
               onClick={() => setWorkstationLocked(true)}
-              className="w-[24px] h-[24px] flex items-center justify-center rounded-[4px] bg-[#242335] hover:bg-[#35334a] border border-[#39374e] text-[#a8a5c6] hover:text-white transition-colors cursor-pointer"
+              className="w-[26px] h-[26px] flex items-center justify-center rounded-[4px] bg-[#22272F] hover:bg-[#303740] border border-[#303740] text-[#B4A99A] hover:text-[#F4F0E9] cursor-pointer"
               title="Lock Workstation Enclave"
             >
               <Lock className="w-3 h-3" />
@@ -478,7 +812,7 @@ export function DgaShell({ traceWorkbenchNode, onOpenCaseNotebook }: DgaShellPro
             <button
               type="button"
               onClick={() => setIsResetConfirmOpen(true)}
-              className="w-[24px] h-[24px] flex items-center justify-center rounded-[4px] bg-[#242335] hover:bg-rose-950/70 border border-[#39374e] text-[#a8a5c6] hover:text-rose-300 hover:border-rose-800/60 transition-colors cursor-pointer"
+              className="w-[26px] h-[26px] flex items-center justify-center rounded-[4px] bg-[#22272F] hover:bg-[#6D2832] border border-[#303740] text-[#B4A99A] hover:text-white cursor-pointer"
               title="Reset Universe to Seed"
             >
               <RotateCcw className="w-3 h-3" />
@@ -487,204 +821,128 @@ export function DgaShell({ traceWorkbenchNode, onOpenCaseNotebook }: DgaShellPro
         </div>
       </header>
 
-      {/* 2. MAIN WORKSTATION SHELL: APP RAIL + OPERATIONAL WORKSPACE */}
-      <div className="flex-1 flex overflow-hidden">
-        {/* PERSISTENT APPLICATION NAVIGATION RAIL (Visible throughout DGA CORE & systems unless collapsed) */}
-        <DgaAppRail
-          currentTab={effectiveTab}
-          currentMode={activeMode}
-          onNavigateTab={(tab) => {
-            handleNavigateTab(tab);
-            setActiveMode('DGA_CORE');
-          }}
-          onLaunchTrace={handleLaunchTrace}
-          onOpenProfile={() => setIsProfileModalOpen(true)}
+      {/* Authorization / Storage Banner */}
+      {accessNotice && (
+        <div
+          role="status"
+          className="bg-[#543247] text-[#F4EDE2] border-b border-[#AC8C58] px-3 py-1.5 text-xs flex items-center justify-between shrink-0 z-20"
+        >
+          <span>{accessNotice}</span>
+          <button
+            type="button"
+            onClick={() => setAccessNotice(null)}
+            className="text-[#F4EDE2] hover:text-white font-bold px-1.5 cursor-pointer"
+          >
+            ✕
+          </button>
+        </div>
+      )}
+
+      {/* 2. MAIN SECURE WORKSTATION CANVAS + STATION SIDEBAR */}
+      <div className="flex-1 min-h-0 flex overflow-hidden">
+        <main
+          ref={canvasRef}
+          className="dga-workstation-canvas relative flex-1 min-w-0 min-h-0 overflow-hidden bg-[#181B20]"
+        >
+          {/* Matte study backdrop image + opaque tonal scrim */}
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 bg-cover bg-center opacity-35 pointer-events-none"
+            style={{ backgroundImage: "url('/media/dgaos/workstation-desk-bg.jpg')" }}
+          />
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 bg-gradient-to-b from-[#181B20]/85 via-[#181B20]/70 to-[#181B20]/90 pointer-events-none"
+          />
+
+          {/* Empty desktop prompt if all windows minimized/closed */}
+          {sessionState.windows.every((w) => w.minimized) && (
+            <div className="relative z-10 h-full w-full flex flex-col items-center justify-center p-6 text-center">
+              <img
+                src="/media/dgaos/dga-crest.png"
+                alt=""
+                className="w-20 h-20 rounded-[6px] border border-[#4E626F] mb-3 opacity-90"
+              />
+              <h2 className="dga-font-insignia text-base font-bold tracking-[0.16em] text-[#F4F0E9]">
+                DGAOS SECURE WORKSTATION
+              </h2>
+              <p className="text-xs text-[#B4A99A] mt-1 max-w-md">
+                Select an application from the bottom dock or press Launcher to open a workspace window.
+              </p>
+              <button
+                type="button"
+                onClick={() => launchApp('briefings')}
+                className="mt-4 px-4 py-2 rounded-[4px] bg-[#303740] hover:bg-[#3D4754] border border-[#4E626F] text-xs font-semibold text-[#F4F0E9] cursor-pointer"
+              >
+                Open Correspondence &amp; Briefings
+              </button>
+            </div>
+          )}
+
+          {/* Render Active Workstation Windows */}
+          {sessionState.windows.map((win) => (
+            <DgaWorkstationWindow
+              key={win.id}
+              win={win}
+              isActive={win.id === sessionState.activeWindowId}
+              density={sessionState.density}
+              onFocus={(id) => setSessionState((s) => (s ? focusWindow(s, id) : s))}
+              onMinimize={(id) => setSessionState((s) => (s ? minimizeWindow(s, id) : s))}
+              onToggleMaximize={(id) =>
+                setSessionState((s) => (s ? toggleMaximizeWindow(s, id) : s))
+              }
+              onClose={(id) => setSessionState((s) => (s ? closeWindow(s, id) : s))}
+              onMove={(id, x, y) =>
+                setSessionState((s) => (s ? moveWindow(s, id, x, y, canvasSize) : s))
+              }
+              onResize={(id, w, h) =>
+                setSessionState((s) => (s ? resizeWindow(s, id, w, h, canvasSize) : s))
+              }
+            >
+              {renderWindowContent(win.appId)}
+            </DgaWorkstationWindow>
+          ))}
+        </main>
+
+        {/* Right Collapsible Station Feed Sidebar */}
+        <DgaWorkstationSidebar
+          isOpen={sessionState.rightRailOpen}
+          onToggleOpen={() =>
+            setSessionState((s) => (s ? { ...s, rightRailOpen: !s.rightRailOpen } : s))
+          }
           cases={authorizedCases}
           communications={dgaState.communications}
-          alerts={dgaState.alerts}
-          profile={{ ...dgaState.profile, title: dgaAuthority.roleLabel, department: dgaAuthority.department, clearanceLevel: dgaAuthority.clearanceLevel }}
-          isCollapsed={isRailCollapsed}
-          onToggleCollapse={() => setIsRailCollapsed(!isRailCollapsed)}
+          scheduledEvents={dgaState.scheduledEvents}
+          authority={dgaAuthority}
+          onOpenApp={(appId) => launchApp(appId)}
         />
-
-        {/* WORKSPACE CONTENT AREA */}
-        {activeMode === 'DGA_CORE' ? (
-          <main className="min-w-0 flex-1 flex flex-col overflow-hidden bg-[#e9e8f1]">
-            {accessNotice && (
-              <div role="status" className="bg-amber-950 text-amber-200 border-b border-amber-700 px-3 py-1.5 text-xs flex items-center justify-between shrink-0">
-                <span>{accessNotice}</span>
-                <button onClick={() => setAccessNotice(null)} className="text-amber-300 hover:text-white font-bold px-1">✕</button>
-              </div>
-            )}
-            {effectiveTab === 'dashboard' && (
-              <DgaDashboard
-                cases={authorizedCases}
-                alerts={dgaState.alerts}
-                profile={dgaState.profile}
-                activityFeed={dgaState.activityFeed}
-                scheduledEvents={dgaState.scheduledEvents}
-                communications={dgaState.communications}
-                onNavigateTab={(tab: string) => {
-                  handleNavigateTab(tab);
-                  setActiveMode('DGA_CORE');
-                }}
-                onSelectCase={handleSelectCase}
-                onLaunchTrace={handleLaunchTrace}
-                onDismissAlert={(id: string) => dismissDGAAlert(id)}
-              />
-            )}
-
-            {effectiveTab === 'cases' && (
-              <DgaCaseRegistry
-                cases={authorizedCases}
-                selectedCaseId={dgaState.activeCaseId}
-                onSelectCase={handleSelectCase}
-                onOpenTraceWithCase={handleOpenTraceWithCase}
-                onNavigateTab={(tab: string) => {
-                  handleNavigateTab(tab);
-                  setActiveMode('DGA_CORE');
-                }}
-              />
-            )}
-
-            {effectiveTab === 'operations' && <DgaOperationsWorkspace state={{ ...dgaState, cases: authorizedCases }} authority={dgaAuthority} onOpenCase={handleSelectCase} onOpenTrace={handleOpenTraceWithCase} />}
-
-            {effectiveTab === 'assignments' && (
-              <DgaWorkWorkspace
-                cases={authorizedCases}
-                favoriteTaskIds={dgaState.favoriteTaskIds}
-                savedFilters={dgaState.savedFilters}
-                automationRules={dgaState.automationRules}
-                caseTemplates={dgaState.caseTemplates}
-                onSelectCase={(caseId) => {
-                  handleSelectCase(caseId);
-                  setActiveTab('cases');
-                }}
-              />
-            )}
-
-            {effectiveTab === 'comms' && (
-              <DgaCommsHub
-                messages={dgaState.communications}
-                cases={authorizedCases}
-                onOpenCase={handleSelectCase}
-                onNavigateTab={(tab: string) => {
-                  handleNavigateTab(tab);
-                  setActiveMode('DGA_CORE');
-                }}
-              />
-            )}
-
-            {effectiveTab === 'phone' && (
-              <DgaPhoneConsole
-                onOpenCase={handleSelectCase}
-                onNavigateTab={(tab: string) => {
-                  handleNavigateTab(tab);
-                  setActiveMode('DGA_CORE');
-                }}
-                activeContactIdOverride={phoneActiveContactOverride}
-              />
-            )}
-
-            {effectiveTab === 'medstat' && (
-              <DgaMedicalChart
-                cases={authorizedCases}
-                activeCaseId={dgaState.activeCaseId}
-                onOpenCase={handleSelectCase}
-                onNavigateTab={(tab: string) => {
-                  handleNavigateTab(tab);
-                  setActiveMode('DGA_CORE');
-                }}
-              />
-            )}
-
-            {effectiveTab === 'investigation' && processOpen && <div className="h-full min-h-0 flex flex-col"><nav className="dga-case-navigation"><button onClick={() => setProcessOpen(false)}>Return to investigations</button></nav><div className="flex-1 min-h-0"><ProcessMonitorApp host="dga" /></div></div>}
-            {effectiveTab === 'investigation' && !processOpen && (
-              <DgaInvestigationHub
-                onOpenCase={handleSelectCase}
-                onLaunchTrace={handleLaunchTrace}
-              />
-            )}
-
-            {effectiveTab === 'intelligence' && (
-              <DgaIntelligenceHub
-                onOpenCase={handleSelectCase}
-                onNavigateTab={(tab: string) => {
-                  handleNavigateTab(tab);
-                  setActiveMode('DGA_CORE');
-                }}
-              />
-            )}
-
-            {effectiveTab === 'government' && (
-              <DgaGovernmentHub
-                onOpenCase={handleSelectCase}
-                onNavigateTab={(tab: string) => {
-                  handleNavigateTab(tab);
-                  setActiveMode('DGA_CORE');
-                }}
-              />
-            )}
-
-            {effectiveTab === 'joint_defense' && (
-              <DgaJointDefenseWorkspace
-                clearanceLevel={dgaAuthority.clearanceLevel}
-                isAdmin={hasCreatorAccess(osPlayer)}
-                citizenKey={(osPlayer as any)?.maid || (osPlayer as any)?.id || dgaState.profile.badgeNumber || 'citizen_active'}
-                onNavigateTab={(tab: string) => {
-                  handleNavigateTab(tab);
-                  setActiveMode('DGA_CORE');
-                }}
-              />
-            )}
-
-            {effectiveTab === 'armed_forces' && (
-              <DgaArmedForcesWorkspace
-                citizenKey={(osPlayer as any)?.maid || (osPlayer as any)?.id || dgaState.profile.badgeNumber || 'citizen_active'}
-                citizenName={(osPlayer as any)?.name || dgaState.profile.name || 'Active Citizen'}
-                homeRealm={(osPlayer as any)?.homeRealm || 'Orynvell'}
-                clearanceLevel={dgaAuthority.clearanceLevel}
-                isAdmin={hasCreatorAccess(osPlayer)}
-              />
-            )}
-
-            {effectiveTab === 'royal_liaison' && (
-              <DgaRoyalLiaisonWorkspace
-                clearanceLevel={dgaAuthority.clearanceLevel}
-                isAdmin={hasCreatorAccess(osPlayer)}
-                citizenKey={(osPlayer as any)?.maid || (osPlayer as any)?.id || dgaState.profile.badgeNumber || 'citizen_active'}
-              />
-            )}
-
-            {effectiveTab === 'services' && <DgaServiceWorkspace/>}
-            {effectiveTab === 'extranet' && (
-              <DgaExtranetBrowser
-                onOpenCase={handleSelectCase}
-                onNavigateTab={(tab: string) => {
-                  handleNavigateTab(tab);
-                  setActiveMode('DGA_CORE');
-                }}
-              />
-            )}
-
-            {effectiveTab === 'world' && (
-              <DgaWorldViewer
-                people={dgaState.people}
-                organizations={dgaState.organizations}
-                locations={dgaState.locations}
-                relationships={dgaState.relationships}
-              />
-            )}
-          </main>
-        ) : (
-          /* TRACE FORENSIC LABORATORY SUITE - MOUNTED DIRECTLY & FULLSCREEN */
-          <div className="flex-1 flex flex-col overflow-hidden relative w-full h-full">
-            <div className="flex-1 overflow-auto w-full h-full">
-              {traceWorkbenchNode}
-            </div>
-          </div>
-        )}
       </div>
+
+      {/* 3. BOTTOM WORKSTATION APPLICATION DOCK */}
+      <DgaWorkstationDock
+        authority={dgaAuthority}
+        windows={sessionState.windows}
+        activeWindowId={sessionState.activeWindowId}
+        unreadCommsCount={unreadCommsCount}
+        activeCasesCount={activeCasesCount}
+        onLaunchApp={(appId) => launchApp(appId)}
+        onArrangeWindows={(mode) =>
+          setSessionState((s) => (s ? arrangeWindows(s, mode, canvasSize) : s))
+        }
+      />
+
+      {/* GLOBAL SEARCH OVERLAY */}
+      <DgaGlobalSearch
+        isOpen={isSearchOpen}
+        onClose={() => setIsSearchOpen(false)}
+        authority={dgaAuthority}
+        cases={authorizedCases}
+        people={dgaState.people}
+        organizations={dgaState.organizations}
+        locations={dgaState.locations}
+        onLaunchApp={(appId) => launchApp(appId)}
+        onSelectCase={handleSelectCase}
+      />
 
       {/* AGENT PROFILE MODAL */}
       <DgaAgentProfileModal
@@ -695,50 +953,52 @@ export function DgaShell({ traceWorkbenchNode, onOpenCaseNotebook }: DgaShellPro
 
       {/* TRANSMIT RESULT MODAL */}
       {bridgeResultModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-          <div className="bg-white border border-[#cfcddb] rounded-lg max-w-md w-full p-5 shadow-2xl space-y-3 text-xs">
-            <div className="font-bold text-sm text-[#1f1e30] flex items-center gap-2 border-b border-[#cfcddb] pb-2">
-              <Beaker className="w-4 h-4 text-[#5d5a86]" />
+        <div className="fixed inset-0 z-50 bg-black/65 flex items-center justify-center p-4">
+          <div className="bg-[#182B29] border border-[#638174] rounded-[6px] max-w-md w-full p-5 shadow-2xl space-y-3 text-xs text-[#E9E2D4]">
+            <div className="font-bold text-sm text-[#E9E2D4] flex items-center gap-2 border-b border-[#30463F] pb-2">
+              <Beaker className="w-4 h-4 text-[#A6A98C]" />
               Transmit TRACE Forensic Findings to DGA Case
             </div>
 
             <div>
-              <label className="block font-semibold text-[#3a3854] mb-1">
+              <label className="block font-semibold text-[#A6A98C] mb-1">
                 TARGET DGA CASE
               </label>
               <input
                 type="text"
                 disabled
                 value={dgaState.activeCaseId || 'No case selected'}
-                className="w-full bg-[#f4f3f8] border border-[#cfcddb] rounded px-3 py-1.5 text-xs font-mono text-[#252438]"
+                className="w-full bg-[#223833] border border-[#30463F] rounded px-3 py-1.5 text-xs font-mono text-[#E9E2D4]"
               />
             </div>
 
             <div>
-              <label className="block font-semibold text-[#3a3854] mb-1">
+              <label className="block font-semibold text-[#A6A98C] mb-1">
                 LAB EXAMINATION RESULT SUMMARY
               </label>
               <textarea
                 rows={4}
                 value={demoResultSummary}
                 onChange={(e) => setDemoResultSummary(e.target.value)}
-                className="w-full bg-white border border-[#cfcddb] rounded p-2 text-xs text-[#201f30] focus:outline-none focus:border-[#7c79a8]"
+                className="w-full bg-[#223833] border border-[#30463F] rounded p-2 text-xs text-[#E9E2D4] focus:outline-none focus:border-[#638174]"
               />
             </div>
 
-            <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#f0eff5]">
+            <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#30463F]">
               <button
+                type="button"
                 onClick={() => setBridgeResultModalOpen(false)}
-                className="px-3 py-1 border border-[#cfcddb] rounded text-[#555370] hover:bg-[#f4f3f8] cursor-pointer"
+                className="px-3 py-1 border border-[#30463F] rounded text-[#A6A98C] hover:bg-[#223833] cursor-pointer"
               >
                 Cancel
               </button>
               <button
+                type="button"
                 onClick={handleTransmitTraceResult}
-                className="px-3.5 py-1 bg-[#5d5a86] hover:bg-[#4d4a72] text-white rounded font-bold flex items-center gap-1 cursor-pointer"
+                className="px-3.5 py-1 bg-[#30463F] hover:bg-[#3F5C52] border border-[#638174] text-[#E9E2D4] rounded font-bold flex items-center gap-1 cursor-pointer"
               >
                 <CheckCircle2 className="w-3.5 h-3.5" />
-                <span>CONFIRM & TRANSMIT TO DGA</span>
+                <span>CONFIRM &amp; TRANSMIT TO DGA</span>
               </button>
             </div>
           </div>
@@ -747,25 +1007,27 @@ export function DgaShell({ traceWorkbenchNode, onOpenCaseNotebook }: DgaShellPro
 
       {/* CONFIRM RESET WORLD STATE MODAL */}
       {isResetConfirmOpen && (
-        <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
-          <div className="bg-white border border-[#cfcddb] rounded-lg max-w-sm w-full p-4 shadow-2xl space-y-3 text-xs">
-            <div className="font-bold text-sm text-rose-700 flex items-center gap-2">
+        <div className="fixed inset-0 z-50 bg-black/65 flex items-center justify-center p-4">
+          <div className="bg-[#181B20] border border-[#824858] rounded-[6px] max-w-sm w-full p-4 shadow-2xl space-y-3 text-xs text-[#DCE1E4]">
+            <div className="font-bold text-sm text-[#E5A4AE] flex items-center gap-2">
               <RotateCcw className="w-4 h-4" />
               Reset DGAOS World Universe?
             </div>
-            <p className="text-[#555370] leading-relaxed text-[11px]">
+            <p className="text-[#B4A99A] leading-relaxed text-[11.5px]">
               This will restore all cases, evidence, dispatches, and world state entities back to the canonical starting seed universe.
             </p>
-            <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#f0eff5]">
+            <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#303740]">
               <button
+                type="button"
                 onClick={() => setIsResetConfirmOpen(false)}
-                className="px-3 py-1 border border-[#cfcddb] rounded text-[#555370] cursor-pointer"
+                className="px-3 py-1 border border-[#303740] rounded text-[#B4A99A] hover:bg-[#22272F] cursor-pointer"
               >
                 Cancel
               </button>
               <button
+                type="button"
                 onClick={handleResetWorld}
-                className="px-3.5 py-1 bg-rose-700 hover:bg-rose-800 text-white font-bold rounded cursor-pointer"
+                className="px-3.5 py-1 bg-[#7A2E3A] hover:bg-[#923847] text-white font-bold rounded cursor-pointer"
               >
                 Reset Universe
               </button>
@@ -814,8 +1076,7 @@ export function DgaShell({ traceWorkbenchNode, onOpenCaseNotebook }: DgaShellPro
             const contactId = incomingCall.contactId;
             setIncomingCall(null);
             setPhoneActiveContactOverride(contactId);
-            setActiveTab('phone');
-            setActiveMode('DGA_CORE');
+            launchApp('phone');
           }}
           onDecline={() => {
             const callData = incomingCall;
@@ -823,7 +1084,7 @@ export function DgaShell({ traceWorkbenchNode, onOpenCaseNotebook }: DgaShellPro
             if (callData) {
               void recordMissedCall({
                 ...callData,
-                caseId: dgaState?.activeCaseId || 'DGA-26-194'
+                caseId: dgaState?.activeCaseId || 'DGA-26-194',
               });
             }
           }}

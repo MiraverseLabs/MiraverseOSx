@@ -11,7 +11,10 @@ const PROTOCOL_TO_TRACE_MODULE: Record<string, string> = {
   biology: 'biology',
   prints: 'prints',
   firearms: 'firearms',
-  documents: 'documents'
+  documents: 'documents',
+  arcane: 'arcane',
+  magical: 'arcane',
+  elemental: 'arcane'
 };
 
 export interface ResolvedTraceModule {

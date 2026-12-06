@@ -174,13 +174,14 @@ namespace MiraverseOSx.Ai.Mai
                     }
                 }
 
-                // 5. Careers
+                // 5. Careers & Missions (46 Careers + 129 Missions)
                 using (var cmd = db.CreateCommand())
                 {
                     cmd.CommandText = """
-                        SELECT RecordKey, Name, COALESCE(Description,'')
-                        FROM CareersCatalog
-                        WHERE LOWER(Name) LIKE $like OR LOWER(COALESCE(Description,'')) LIKE $like
+                        SELECT c.id, c.name, COALESCE(c.archetype,''), COALESCE(c.description,''), COALESCE(p.StationId,'')
+                        FROM Careers c
+                        LEFT JOIN CareerProgression p ON p.CareerId = c.id
+                        WHERE LOWER(c.name) LIKE $like OR LOWER(COALESCE(c.description,'')) LIKE $like OR LOWER(COALESCE(c.archetype,'')) LIKE $like
                         LIMIT $lim;
                     """;
                     cmd.Parameters.AddWithValue("$like", like);
@@ -188,11 +189,142 @@ namespace MiraverseOSx.Ai.Mai
                     using var r = cmd.ExecuteReader();
                     while (r.Read())
                     {
-                        string desc = r.GetString(2);
-                        if (desc.Length > 180) desc = desc[..180] + "…";
-                        hits.Add(new MaiDatabaseRecordHit("career", r.GetString(0), r.GetString(1), desc, "public", "CareersCatalog"));
+                        string desc = r.GetString(3);
+                        if (desc.Length > 150) desc = desc[..150] + "…";
+                        string station = r.GetString(4);
+                        string prefix = string.IsNullOrWhiteSpace(station) ? r.GetString(2) : $"{r.GetString(2)} · Station: {station}";
+                        hits.Add(new MaiDatabaseRecordHit("career", r.GetString(0), r.GetString(1), $"{prefix} · {desc} [Verified Record]", "public", "Careers"));
                     }
                 }
+
+                try
+                {
+                    using var cmd = db.CreateCommand();
+                    cmd.CommandText = """
+                        SELECT m.id, m.title, COALESCE(m.type,''), COALESCE(m.description,''), COALESCE(meta.Workplace,'')
+                        FROM Missions m
+                        LEFT JOIN MissionCatalogMeta meta ON meta.MissionId = m.id
+                        WHERE LOWER(m.title) LIKE $like OR LOWER(COALESCE(m.description,'')) LIKE $like OR LOWER(COALESCE(meta.Workplace,'')) LIKE $like
+                        LIMIT $lim;
+                    """;
+                    cmd.Parameters.AddWithValue("$like", like);
+                    cmd.Parameters.AddWithValue("$lim", maxPerCategory);
+                    using var r = cmd.ExecuteReader();
+                    while (r.Read())
+                    {
+                        string mid = r.GetString(0);
+                        string title = r.GetString(1);
+                        bool isReadiness = mid.StartsWith("qualification-", StringComparison.OrdinalIgnoreCase);
+                        string tag = isReadiness ? "[Career Readiness Assessment — Not Official License]" : "[Verified Assignment]";
+                        string desc = r.GetString(3);
+                        if (desc.Length > 130) desc = desc[..130] + "…";
+                        hits.Add(new MaiDatabaseRecordHit("mission", mid, title, $"{r.GetString(2)} · {desc} {tag}", "public", "Missions"));
+                    }
+                }
+                catch { }
+
+                // 5b. Lore_Entries, Events & Factions
+                try
+                {
+                    using var cmd = db.CreateCommand();
+                    cmd.CommandText = """
+                        SELECT id, title, COALESCE(category,'History'), COALESCE(content,'')
+                        FROM Lore_Entries
+                        WHERE LOWER(title) LIKE $like OR LOWER(COALESCE(content,'')) LIKE $like OR LOWER(COALESCE(tags,'')) LIKE $like
+                        LIMIT $lim;
+                    """;
+                    cmd.Parameters.AddWithValue("$like", like);
+                    cmd.Parameters.AddWithValue("$lim", maxPerCategory);
+                    using var r = cmd.ExecuteReader();
+                    while (r.Read())
+                    {
+                        string body = r.GetString(3);
+                        if (body.Length > 160) body = body[..160] + "…";
+                        hits.Add(new MaiDatabaseRecordHit("lore", r.GetString(0), r.GetString(1), $"{r.GetString(2)} · {body} [Verified Lore]", "public", "Lore_Entries"));
+                    }
+                }
+                catch { }
+
+                try
+                {
+                    using var cmd = db.CreateCommand();
+                    cmd.CommandText = """
+                        SELECT id, name, COALESCE(type,'Cultural'), COALESCE(description,''), COALESCE(active, 0)
+                        FROM Events
+                        WHERE LOWER(name) LIKE $like OR LOWER(COALESCE(description,'')) LIKE $like
+                        LIMIT $lim;
+                    """;
+                    cmd.Parameters.AddWithValue("$like", like);
+                    cmd.Parameters.AddWithValue("$lim", maxPerCategory);
+                    using var r = cmd.ExecuteReader();
+                    while (r.Read())
+                    {
+                        string desc = r.GetString(3);
+                        if (desc.Length > 140) desc = desc[..140] + "…";
+                        string stateTag = r.GetInt32(4) != 0 ? "[Active Event]" : "[Scheduled / Reference Event]";
+                        hits.Add(new MaiDatabaseRecordHit("world_event", r.GetString(0), r.GetString(1), $"{r.GetString(2)} · {desc} {stateTag}", "public", "Events"));
+                    }
+                }
+                catch { }
+
+                try
+                {
+                    using var cmd = db.CreateCommand();
+                    cmd.CommandText = """
+                        SELECT id, name, COALESCE(type,''), COALESCE(description,'')
+                        FROM Factions
+                        WHERE LOWER(name) LIKE $like OR LOWER(COALESCE(description,'')) LIKE $like
+                        LIMIT $lim;
+                    """;
+                    cmd.Parameters.AddWithValue("$like", like);
+                    cmd.Parameters.AddWithValue("$lim", maxPerCategory);
+                    using var r = cmd.ExecuteReader();
+                    while (r.Read())
+                    {
+                        string desc = r.GetString(3);
+                        if (desc.Length > 150) desc = desc[..150] + "…";
+                        hits.Add(new MaiDatabaseRecordHit("faction", r.GetString(0), r.GetString(1), $"{r.GetString(2)} · {desc} [Verified Faction]", "public", "Factions"));
+                    }
+                }
+                catch { }
+
+                // 5c. Character Species Classification Status (explicitly distinguishes unresolved classifications)
+                try
+                {
+                    using var cmd = db.CreateCommand();
+                    cmd.CommandText = """
+                        SELECT csp.character_id, COALESCE(c.Name, csp.character_id), COALESCE(csp.species_id,''),
+                               COALESCE(csp.classification_review_needed, 0), COALESCE(csp.native_realm,'')
+                        FROM CharacterSpeciesProfiles csp
+                        LEFT JOIN Characters c ON c.CharacterId = csp.character_id
+                        WHERE (LOWER(COALESCE(c.Name,'')) LIKE $like OR LOWER(csp.character_id) LIKE $like)
+                          AND NOT EXISTS (
+                              SELECT 1 FROM EntertainmentArtists ea
+                              WHERE ea.CharacterId = csp.character_id AND LOWER(COALESCE(ea.PrivacyBoundary,'')) = 'anonymous'
+                          )
+                        LIMIT $lim;
+                    """;
+                    cmd.Parameters.AddWithValue("$like", like);
+                    cmd.Parameters.AddWithValue("$lim", maxPerCategory);
+                    using var r = cmd.ExecuteReader();
+                    while (r.Read())
+                    {
+                        string spId = r.GetString(2);
+                        bool unresolved = r.GetInt32(3) != 0 || string.IsNullOrWhiteSpace(spId);
+                        string statusLabel = unresolved
+                            ? "[Unresolved Species Classification — Review Pending]"
+                            : $"[Verified Species: {spId}]";
+                        string realm = r.GetString(4);
+                        hits.Add(new MaiDatabaseRecordHit(
+                            "species_profile",
+                            r.GetString(0),
+                            r.GetString(1),
+                            $"{(string.IsNullOrWhiteSpace(realm) ? "Realm unspecified" : $"Native Realm: {realm}")} · {statusLabel}",
+                            "public",
+                            "CharacterSpeciesProfiles"));
+                    }
+                }
+                catch { }
 
                 // 6. Entertainment Contracts & Auditions (authorized artist/public records)
                 using (var cmd = db.CreateCommand())
@@ -293,7 +425,38 @@ namespace MiraverseOSx.Ai.Mai
                 }
                 catch { /* Additive table may not exist in older minimal DB fixtures */ }
 
-                // 7. Documents (strictly respects encryption/clearance boundary)
+                try
+                {
+                    using var cmd = db.CreateCommand();
+                    cmd.CommandText = """
+                        SELECT t.TrackId, t.Title, t.StageName, COALESCE(t.Genre,''), COALESCE(r.Status, 'draft')
+                        FROM EntertainmentTracks t
+                        LEFT JOIN EntertainmentReleases r ON r.TrackId = t.TrackId AND r.RunId = t.RunId
+                        WHERE LOWER(t.Title) LIKE $like OR LOWER(t.StageName) LIKE $like OR LOWER(COALESCE(t.Genre,'')) LIKE $like
+                        ORDER BY CASE WHEN LOWER(COALESCE(r.Status,'')) = 'released' THEN 0 ELSE 1 END
+                        LIMIT $lim;
+                    """;
+                    cmd.Parameters.AddWithValue("$like", like);
+                    cmd.Parameters.AddWithValue("$lim", maxPerCategory);
+                    using var r = cmd.ExecuteReader();
+                    while (r.Read())
+                    {
+                        var st = r.GetString(4);
+                        var tag = string.Equals(st, "released", StringComparison.OrdinalIgnoreCase)
+                            ? "[Verified Released]"
+                            : "[Draft / Unreleased]";
+                        hits.Add(new MaiDatabaseRecordHit(
+                            "entertainment_track",
+                            r.GetString(0),
+                            r.GetString(1),
+                            $"{r.GetString(2)} · {r.GetString(3)} · {tag}",
+                            "public",
+                            "EntertainmentTracks"));
+                    }
+                }
+                catch { }
+
+                // 7. Documents (strictly respects encryption/clearance & Development Archives boundary)
                 using (var cmd = db.CreateCommand())
                 {
                     cmd.CommandText = """
@@ -301,17 +464,22 @@ namespace MiraverseOSx.Ai.Mai
                         FROM Documents
                         WHERE (LOWER(title) LIKE $like OR LOWER(COALESCE(content,'')) LIKE $like)
                           AND (COALESCE(is_encrypted, 0) = 0 OR $canReadRestricted = 1)
+                          AND ($isAdmin = 1 OR COALESCE(folder, '') NOT LIKE '/Development Archives/%')
                         LIMIT $lim;
                     """;
                     cmd.Parameters.AddWithValue("$like", like);
                     cmd.Parameters.AddWithValue("$canReadRestricted", (access.IsAdmin || access.ClearanceLevel >= 3) ? 1 : 0);
+                    cmd.Parameters.AddWithValue("$isAdmin", access.IsAdmin ? 1 : 0);
                     cmd.Parameters.AddWithValue("$lim", maxPerCategory);
                     using var r = cmd.ExecuteReader();
                     while (r.Read())
                     {
                         bool enc = r.GetInt32(4) != 0;
-                        string summary = $"Folder: {r.GetString(2)} · Author: {r.GetString(3)}" + (enc ? " [Restricted Clearance]" : "");
-                        hits.Add(new MaiDatabaseRecordHit("document", r.GetString(0), r.GetString(1), summary, enc ? "restricted" : "public", "Documents"));
+                        string folder = r.GetString(2);
+                        bool isDevArchive = folder.StartsWith("/Development Archives/", StringComparison.OrdinalIgnoreCase);
+                        string badge = enc ? " [Restricted Clearance]" : (isDevArchive ? " [Development Archive / Proposed]" : " [Public Record]");
+                        string summary = $"Folder: {folder} · Author: {r.GetString(3)}{badge}";
+                        hits.Add(new MaiDatabaseRecordHit("document", r.GetString(0), r.GetString(1), summary, (enc || isDevArchive) ? "restricted" : "public", "Documents"));
                     }
                 }
                 // 8. Authorized DGA Institutional Service Records & Duty Assignments (strictly respects clearance & Blackout gates)
@@ -357,7 +525,7 @@ namespace MiraverseOSx.Ai.Mai
                 // Non-fatal: return whatever authorized records were retrieved
             }
 
-            return hits.Take(10).ToList();
+            return hits.Take(Math.Max(12, maxPerCategory * 5)).ToList();
         }
 
         public MaiLivingWorldSnapshot GetLivingWorldSnapshot()

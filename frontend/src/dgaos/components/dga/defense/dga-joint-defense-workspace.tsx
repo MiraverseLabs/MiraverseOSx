@@ -43,22 +43,22 @@ export function DgaJointDefenseWorkspace({
   const blackoutUnit = (overview?.subunits ?? []).find((s) => s.parentDivision === 'Blackout');
 
   return (
-    <div className="flex-1 flex flex-col h-full bg-[#f0eff5] text-[#1f1e30] overflow-hidden font-sans">
-      <div className="h-12 bg-white border-b border-[#cfcddb] px-4 flex items-center justify-between shrink-0">
+    <div data-dga-theme="operations" className="flex-1 flex flex-col h-full bg-[#202B33] text-[#F4F0E9] overflow-hidden dga-font-ui">
+      <div className="h-12 bg-[#192229] border-b border-[#64828F] px-4 flex items-center justify-between shrink-0">
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-8 h-8 rounded-[4px] bg-[#edeaf6] border border-[#cfcddb] flex items-center justify-center text-[#4b4372] shrink-0">
+          <div className="w-8 h-8 rounded-[4px] bg-[#293843] border border-[#64828F] flex items-center justify-center text-[#9CAEA5] shrink-0">
             <Layers className="w-4 h-4" />
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <span className="text-[13px] font-bold tracking-wide truncate">
+              <span className="text-[13px] font-bold tracking-wide truncate text-[#F4F0E9]">
                 {overview?.workingNames.jointDefenseCommand?.toUpperCase() || 'JOINT DEFENSE COMMAND'} // DGA STRUCTURE
               </span>
-              <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[#edeaf6] text-[#4b4372] border border-[#cfcddb]">
+              <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[#344C5A] text-[#D3CAB9] border border-[#64828F]">
                 WORKING NAME
               </span>
             </div>
-            <div className="text-[11px] text-[#5e5c7a] truncate">
+            <div className="text-[11px] text-[#9CAEA5] truncate">
               Independent peer coordination: Shield Operations • Armed Forces • Eyes Intelligence
             </div>
           </div>
@@ -68,7 +68,7 @@ export function DgaJointDefenseWorkspace({
           {onNavigateTab && (
             <button
               onClick={() => onNavigateTab('armed_forces')}
-              className="px-2.5 py-1.5 rounded text-xs font-semibold bg-[#4f4d6d] text-white cursor-pointer flex items-center gap-1"
+              className="px-2.5 py-1.5 rounded text-xs font-semibold bg-[#465444] hover:bg-[#556653] border border-[#78846B] text-[#E1DDD1] cursor-pointer flex items-center gap-1"
             >
               <span>Armed Forces</span>
               <ArrowRight className="w-3 h-3" />
@@ -76,7 +76,7 @@ export function DgaJointDefenseWorkspace({
           )}
           <button
             onClick={() => void load()}
-            className="p-1.5 rounded border border-[#cfcddb] bg-white text-[#5e5c7a] hover:text-[#1f1e30] cursor-pointer"
+            className="p-1.5 rounded border border-[#64828F] bg-[#293843] text-[#D3CAB9] hover:text-[#F4F0E9] cursor-pointer"
             title="Refresh readiness"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
@@ -91,7 +91,7 @@ export function DgaJointDefenseWorkspace({
         </div>
       )}
 
-      <div className="flex-1 overflow-y-auto p-4 max-w-6xl mx-auto w-full space-y-4">
+      <div className="flex-1 overflow-y-auto dga-scroll p-4 max-w-6xl mx-auto w-full space-y-4 text-[#1f1e30]">
         {/* Readiness strip */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           <div className="bg-white border border-[#cfcddb] rounded p-3">

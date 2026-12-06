@@ -67,6 +67,22 @@ try
 
     var briefing = gateway.BuildBriefing(citizenCtx);
     Assert(briefing.CanonicalCitizenCount > 0 && briefing.SpeciesCount > 0, "Briefing must read real DB counts.");
+
+    // Expanded DB integration: careers, lore, events, drafts vs released, unresolved species, and archive privacy
+    var careerHits = gateway.SearchAuthorizedRecords("Army Service", citizenCtx, 3);
+    Assert(careerHits.Any(h => h.EntityType == "career" || h.EntityType == "mission"), "MAI must retrieve expanded career/mission records.");
+    var loreHitsDb = gateway.SearchAuthorizedRecords("Nephilim", citizenCtx, 3);
+    Assert(loreHitsDb.Any(h => h.EntityType == "lore"), "MAI must retrieve Lore_Entries records.");
+    var draftHits = gateway.SearchAuthorizedRecords("Where the Roots Remember", citizenCtx, 3);
+    Assert(draftHits.Any(h => h.EntityType == "entertainment_track" && h.Summary.Contains("Draft / Unreleased")),
+        "MAI must distinguish unreleased draft entertainment works from released works.");
+    var devArchiveHitsForCitizen = gateway.SearchAuthorizedRecords("Dawn University Institutional", citizenCtx, 5);
+    Assert(!devArchiveHitsForCitizen.Any(h => h.SourceTable == "Documents" && h.AccessTier == "restricted"),
+        "Non-admin citizens must not receive /Development Archives/ documents.");
+    var adminCtx = new MaiAccessContext("admin", "Admin", "MAID-OR-00000001", "Orynvell", 5, true);
+    var devArchiveHitsForAdmin = gateway.SearchAuthorizedRecords("Dawn University Institutional", adminCtx, 5);
+    Assert(devArchiveHitsForAdmin.Any(h => h.SourceTable == "Documents" && h.Summary.Contains("Development Archive")),
+        "Admin queries may view development archives explicitly tagged as Development Archive / Proposed.");
     Console.WriteLine($"[PASS] MaiDataGateway ({briefing.CanonicalCitizenCount} canonical chars, {briefing.SpeciesCount} species, {dbHits.Count} hits for 'Jeremie')");
 
     // 4. End-to-end MaiHttpHandler.HandleChatAsync (grounded offline reply + explicit memory capture)

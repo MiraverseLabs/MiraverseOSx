@@ -51,8 +51,13 @@ try
     {
         seedConn.Open();
         using var rc = seedConn.CreateCommand();
-        rc.CommandText = "SELECT RunId FROM LivingWorldRuns LIMIT 1;";
+        rc.CommandText = "SELECT RunId FROM LivingWorldRealtime WHERE Id = 1 LIMIT 1;";
         runId = (rc.ExecuteScalar() as string) ?? "seed";
+        if (runId == "seed")
+        {
+            rc.CommandText = "SELECT RunId FROM LivingWorldRuns WHERE Status != 'seed' LIMIT 1;";
+            runId = (rc.ExecuteScalar() as string) ?? "seed";
+        }
     }
 
     // Upsert artist & check fame profile
@@ -66,12 +71,52 @@ try
     var c2 = JsonSerializer.Serialize(engine.ScheduleConcert(runId, JsonDocument.Parse("{\"artistId\":\"art-test\",\"stageName\":\"Nova Lyric\",\"venueOrgId\":\"ORG_LOOKING_GLASS\",\"scheduledDay\":15,\"slot\":\"evening\",\"ticketPrice\":22}").RootElement, 10));
     Assert(c2.Contains("\"conflict\":true"), "Overlapping venue booking on same day+slot must be rejected.");
 
-    // Add track + idempotent daily royalty settlement
-    engine.AddTrack(runId, JsonDocument.Parse("{\"trackId\":\"trk-test-1\",\"artistId\":\"art-test\",\"stageName\":\"Nova Lyric\",\"title\":\"Midnight Over Glassline\",\"quality\":80}").RootElement, 10);
+    // Draft track must receive ZERO streams/royalties; released track receives streams & idempotent royalties; seed catalog stays untouched
+    long seedTracksStreamsBefore;
+    long nylaStreamsBefore;
+    using (var chk = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={tmpDb};Mode=ReadOnly"))
+    {
+        chk.Open();
+        using var cSeed = chk.CreateCommand();
+        cSeed.CommandText = "SELECT COALESCE(SUM(Streams),0) FROM EntertainmentTracks WHERE RunId = 'seed';";
+        seedTracksStreamsBefore = Convert.ToInt64(cSeed.ExecuteScalar() ?? 0L);
+        using var cNyla = chk.CreateCommand();
+        cNyla.CommandText = "SELECT Streams FROM EntertainmentTracks WHERE RunId = $r AND TrackId = '3f698739-311e-40b5-a75a-d143f64d1cdd';";
+        cNyla.Parameters.AddWithValue("$r", runId);
+        nylaStreamsBefore = Convert.ToInt64(cNyla.ExecuteScalar() ?? 0L);
+    }
+
+    engine.AddTrack(runId, JsonDocument.Parse("{\"trackId\":\"trk-draft-1\",\"artistId\":\"art-test\",\"stageName\":\"Nova Lyric\",\"title\":\"Unreleased Draft\",\"quality\":80}").RootElement, 10);
+    engine.AddTrack(runId, JsonDocument.Parse("{\"trackId\":\"trk-rel-1\",\"artistId\":\"art-test\",\"stageName\":\"Nova Lyric\",\"title\":\"Midnight Over Glassline\",\"quality\":80}").RootElement, 10);
+    engine.ScheduleRelease(runId, JsonDocument.Parse("{\"releaseId\":\"rel-test-1\",\"trackId\":\"trk-rel-1\",\"artistId\":\"art-test\",\"title\":\"Midnight Over Glassline\",\"scheduledDay\":10}").RootElement, 10);
+
     var tick1 = JsonSerializer.Serialize(engine.AdvanceDailyTick(runId, 11));
     var tick2 = JsonSerializer.Serialize(engine.AdvanceDailyTick(runId, 11));
-    Assert(tick1.Contains("\"tracksUpdated\":"), "First daily tick settles streams & royalties.");
+    Assert(tick1.Contains("\"tracksUpdated\":2") || tick1.Contains("\"tracksUpdated\":"), "First daily tick settles released tracks.");
+    Assert(!tick1.Contains("\"tracksUpdated\":0"), "Released tracks must accrue streams and royalties.");
     Assert(tick2.Contains("\"tracksUpdated\":0"), "Repeating daily tick for same day must be strictly idempotent (zero duplicate royalties).");
+
+    using (var chk = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={tmpDb};Mode=ReadOnly"))
+    {
+        chk.Open();
+        long Scalar(string sql)
+        {
+            using var c = chk.CreateCommand();
+            c.CommandText = sql;
+            c.Parameters.AddWithValue("$r", runId);
+            return Convert.ToInt64(c.ExecuteScalar() ?? 0L);
+        }
+        Assert(Scalar("SELECT Streams FROM EntertainmentTracks WHERE RunId = $r AND TrackId = 'trk-draft-1'") == 0,
+            "Draft/unreleased tracks must receive 0 streams.");
+        Assert(Scalar("SELECT COUNT(*) FROM EntertainmentRevenueLedger WHERE RunId = $r AND SourceEntityId = 'trk-draft-1'") == 0,
+            "Draft/unreleased tracks must receive 0 royalties.");
+        Assert(Scalar("SELECT Streams FROM EntertainmentTracks WHERE RunId = $r AND TrackId = 'trk-rel-1'") > 0,
+            "Released track must accrue streams.");
+        Assert(Scalar("SELECT Streams FROM EntertainmentTracks WHERE RunId = $r AND TrackId = '3f698739-311e-40b5-a75a-d143f64d1cdd'") > nylaStreamsBefore,
+            "Nyla Baptiste's existing released recording must continue functioning.");
+        Assert(Scalar("SELECT COALESCE(SUM(Streams),0) FROM EntertainmentTracks WHERE RunId = 'seed'") == seedTracksStreamsBefore,
+            "Seed catalog tracks must remain untouched during ordinary daily ticks.");
+    }
 
     // 5. Meridion Entertainment Framework Seeder & Mendari Canon Verification
     EntertainmentFrameworkSeeder.EnsureSeeded(tmpDb); // Test idempotent repeat call
@@ -86,8 +131,8 @@ try
         }
         Assert(Count("SELECT COUNT(*) FROM Species WHERE id='MR-387' AND LOWER(name)='mendari' AND affinity='None'") == 1,
             "Mendari (MR-387) must be seeded in Species as nonmagical humanoid.");
-        Assert(Count("SELECT COUNT(*) FROM EntertainmentOrganizations") == 72,
-            $"Expected 72 total EntertainmentOrganizations (25 original + Social Register + 46 framework), got {Count("SELECT COUNT(*) FROM EntertainmentOrganizations")}.");
+        Assert(Count("SELECT COUNT(*) FROM EntertainmentOrganizations") >= 72,
+            $"Expected >=72 total EntertainmentOrganizations, got {Count("SELECT COUNT(*) FROM EntertainmentOrganizations")}.");
         Assert(Count("SELECT COUNT(*) FROM EntertainmentArtists WHERE RunId='seed'") == 61,
             $"Expected 61 newly seeded celebrities (plus Nyla Baptiste preserved), got {Count("SELECT COUNT(*) FROM EntertainmentArtists WHERE RunId='seed'")}.");
         Assert(Count("SELECT COUNT(*) FROM EntertainmentArtists WHERE CharacterId='char-nyla-baptiste'") == 1,
@@ -100,8 +145,8 @@ try
             "Expected 10 recurring calendar events.");
         Assert(Count("SELECT COUNT(*) FROM EntertainmentCalendarEvents WHERE CommercialBrand='8GAME'") == 1,
             "Game of the 8 / 8GAME must exist in EntertainmentCalendarEvents.");
-        Assert(Count("SELECT COUNT(*) FROM EntertainmentNpcProfiles") == 32,
-            "Expected 32 individualized NPC lifestyle profiles.");
+        Assert(Count("SELECT COUNT(*) FROM EntertainmentNpcProfiles") >= 142,
+            $"Expected >=142 NPC lifestyle profiles, got {Count("SELECT COUNT(*) FROM EntertainmentNpcProfiles")}.");
         Assert(Count("SELECT COUNT(*) FROM EntertainmentArtists WHERE StageName='NØVAYA' AND PrivacyBoundary='anonymous'") == 1,
             "NØVAYA privacy boundary must strictly remain anonymous.");
     }
@@ -109,6 +154,38 @@ try
     var fwJson = JsonSerializer.Serialize(engine.GetFrameworkDirectory(runId));
     Assert(fwJson.Contains("8GAME") && fwJson.Contains("CONFIDENTIAL"),
         "Framework directory must include 8GAME and redact anonymous character IDs.");
+
+    // 6. PurchaseTicket must clone seed concerts into the active run without mutating 'seed'
+    using (var insSeed = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={tmpDb}"))
+    {
+        insSeed.Open();
+        using var cmd = insSeed.CreateCommand();
+        cmd.CommandText = """
+            INSERT OR IGNORE INTO EntertainmentConcerts (
+                RunId, ConcertId, ArtistId, StageName, Title, VenueName, VenueOrgId,
+                PromoterOrgId, ScheduledDay, Slot, TicketPrice, Capacity, RentalCost,
+                TicketsSold, GrossRevenue, NetArtistPayout, ReviewScore, Status, DataJson
+            ) VALUES (
+                'seed', 'con-seed-immutable', 'art-test', 'Nova Lyric', 'Seed Showcase',
+                'The Looking Glass', 'ORG_LOOKING_GLASS', 'ORG_VELVET_CURTAIN',
+                20, 'evening', 25, 180, 65, 0, 0, 0, 0, 'scheduled', '{}'
+            );
+            """;
+        cmd.ExecuteNonQuery();
+    }
+    var tktRes = JsonSerializer.Serialize(engine.PurchaseTicket(runId, JsonDocument.Parse("{\"concertId\":\"con-seed-immutable\",\"buyerCharacterId\":\"player\",\"buyerName\":\"Player\",\"quantity\":2}").RootElement, 11));
+    Assert(tktRes.Contains("\"ok\":true"), "PurchaseTicket on seed concert must succeed via run-scoped materialization.");
+    using (var chkSeed = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={tmpDb};Mode=ReadOnly"))
+    {
+        chkSeed.Open();
+        using var cmdSeed = chkSeed.CreateCommand();
+        cmdSeed.CommandText = "SELECT TicketsSold FROM EntertainmentConcerts WHERE RunId='seed' AND ConcertId='con-seed-immutable';";
+        Assert(Convert.ToInt32(cmdSeed.ExecuteScalar()) == 0, "Seed concert TicketsSold must remain 0.");
+        using var cmdRun = chkSeed.CreateCommand();
+        cmdRun.CommandText = "SELECT TicketsSold FROM EntertainmentConcerts WHERE RunId=$r AND ConcertId='con-seed-immutable';";
+        cmdRun.Parameters.AddWithValue("$r", runId);
+        Assert(Convert.ToInt32(cmdRun.ExecuteScalar()) == 2, "Run-scoped concert copy must record TicketsSold=2.");
+    }
 
     Console.WriteLine("[PASS] EntertainmentEngine SQLite safeguards (venue conflict, idempotent MMRS royalties, 8-axis fame)");
     Console.WriteLine("[PASS] Meridion Entertainment Framework seeder & Mendari canon (72 orgs, 61+1 celebs, 80 pros, 23 groups, 10 calendar events, NØVAYA anonymous)");

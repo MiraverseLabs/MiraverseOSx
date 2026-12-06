@@ -53,6 +53,9 @@
 .phone-screen { flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column; }
 .phone-screen-scroll { overflow-y: auto; overscroll-behavior: contain; min-height: 0; padding: 3px 4px 16px; flex: 1; scrollbar-width: thin; scrollbar-color: var(--phone-border) transparent; }
 .phone-home { display: flex; flex-direction: column; gap: 18px; }
+.phone-home-hero { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 0 4px; }
+.phone-hero-time { font-size: 40px; font-weight: 300; letter-spacing: -1.5px; line-height: 1.05; color: var(--phone-text); font-variant-numeric: tabular-nums; }
+.phone-hero-date { font-size: 12px; color: var(--phone-muted); letter-spacing: .01em; }
 .phone-home-intro { padding: 2px 2px 0; }
 .phone-device .phone-home-intro h3 { font-size: 27px; font-weight: 500; letter-spacing: -1px; margin-top: 3px; }
 .phone-device .phone-overline { font-size: 10px; letter-spacing: .09em; }

@@ -6,4 +6,5 @@ export const modules = [
  {id:'firearms',name:'Firearms & Toolmarks',short:'FT',description:'Documentation and comparative examination of marks.',methods:['Item assessment','Comparison documentation'],instrument:'Comparison microscope'},
  {id:'documents',name:'Questioned Documents',short:'QD',description:'Document features, handwriting, and material examination.',methods:['Document imaging','Feature comparison'],instrument:'Document examiner'},
  {id:'digital',name:'Digital Forensics',short:'DF',description:'Preservation, integrity verification, and artifact review.',methods:['Acquisition documentation','Hash verification','Artifact review'],instrument:'Forensic workstation'},
+ {id:'arcane',name:'Magical & Elemental Sciences',short:'ARC',description:'Examination of energetic signatures, enchanted materials, and elemental residues.',methods:['Energetic resonance scan','Enchanted material assay','Elemental signature log'],instrument:'Arcane Spectrometer'},
 ];

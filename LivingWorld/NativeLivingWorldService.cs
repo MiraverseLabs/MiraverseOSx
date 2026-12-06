@@ -28,6 +28,7 @@ internal sealed class NativeLivingWorldService : IDisposable
     private Task? _realtimeWorker;
     private string? _liveRunId;
     private MaiOfflineBriefing? _lastBriefing;
+    public WorldInitializationReport? LastInitializationReport { get; private set; }
 
     public NativeLivingWorldService(string databasePath, bool startRealtimeWorker = false, IWorldRealtimeSink? realtimeServer = null)
     {
@@ -39,6 +40,10 @@ internal sealed class NativeLivingWorldService : IDisposable
         {
             _realtime.ActivityReported += HandleActivityReported;
         }
+
+        // Authoritative unified initialization must succeed before starting the real-time worker.
+        LastInitializationReport = UnifiedWorldInitializer.Initialize(_databasePath, this);
+
         if (startRealtimeWorker)
         {
             StartRealtimeWorker();
@@ -303,6 +308,12 @@ internal sealed class NativeLivingWorldService : IDisposable
                 return true;
             }
 
+            if (clean == "init-report" && method == "GET")
+            {
+                await Reply(res, 200, new { initialization = LastInitializationReport });
+                return true;
+            }
+
             if (clean == "enrollment" && method == "POST")
             {
                 var body = await ReadJsonBodyAsync(req);
@@ -464,7 +475,8 @@ internal sealed class NativeLivingWorldService : IDisposable
                             socialEdges = engine.SocialNetwork.EdgeCount,
                             pendingScheduledEvents = engine.Coordinator.Scheduler.PendingCount,
                             pendingPlayerApprovals = engine.Coordinator.PendingPlayerApprovals.Count,
-                            queuedInvitations = engine.Coordinator.PlayerInvitations.Count
+                            queuedInvitations = engine.Coordinator.PlayerInvitations.Count,
+                            initialization = LastInitializationReport
                         },
                         "schedules" => new
                         {

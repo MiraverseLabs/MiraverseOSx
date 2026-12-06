@@ -77,20 +77,45 @@ export async function syncCareersFromCanonicalBackend(): Promise<CareerDefinitio
     if (!Array.isArray(payload.careers)) return CAREER_CATALOG;
     for (const remote of payload.careers) {
       const shortId = canonicalCareerId(remote.frontendId || remote.id || remote.canonicalId || '');
-      if (!shortId || !CAREER_REGISTRY[shortId]) continue;
+      if (!shortId) continue;
+      const existing = CAREER_REGISTRY[shortId];
+      if (!existing) {
+        CAREER_REGISTRY[shortId] = {
+          id: shortId,
+          canonicalId: remote.canonicalId || `career-${shortId}`,
+          name: remote.name || shortId,
+          category: remote.category || remote.archetype || 'General',
+          description: remote.description || '',
+          baseSalaryCredits: Number.isFinite(remote.baseSalaryCredits) ? remote.baseSalaryCredits : 150,
+          stationId: remote.stationId || 'questnotice',
+          reputationKey: remote.reputationKey || shortId,
+          primaryAttribute: remote.primaryAttribute || remote.primaryStat || 'Intellect',
+          specialistLabel: remote.specialistLabel || `Advanced ${remote.name || shortId}`,
+          supervisoryLabel: remote.supervisoryLabel || `Lead ${remote.name || shortId}`,
+          requirements: remote.requirements || '',
+          gameplayConnections: remote.gameplayConnections || '',
+          primaryWorkplaces: Array.isArray(remote.primaryWorkplaces) ? remote.primaryWorkplaces : [],
+          tierTitles: Array.isArray(remote.tierTitles) && remote.tierTitles.length ? remote.tierTitles : ['Apprentice', 'Specialist', 'Senior', 'Lead'],
+          relevantSkills: Array.isArray(remote.relevantSkills) ? remote.relevantSkills : [],
+          xpThresholds: Array.isArray(remote.xpThresholds) && remote.xpThresholds.length ? remote.xpThresholds : [0, 100, 300, 700],
+          duties: Array.isArray(remote.duties) ? remote.duties : [],
+          qualificationMissionIds: Array.isArray(remote.qualificationMissionIds) ? remote.qualificationMissionIds : [],
+        } as unknown as CareerDefinition;
+        continue;
+      }
       CAREER_REGISTRY[shortId] = {
-        ...CAREER_REGISTRY[shortId],
-        canonicalId: remote.canonicalId || CAREER_REGISTRY[shortId].canonicalId,
-        name: remote.name || CAREER_REGISTRY[shortId].name,
-        category: remote.category || CAREER_REGISTRY[shortId].category,
+        ...existing,
+        canonicalId: remote.canonicalId || existing.canonicalId,
+        name: remote.name || existing.name,
+        category: remote.category || existing.category,
         baseSalaryCredits: Number.isFinite(remote.baseSalaryCredits)
           ? remote.baseSalaryCredits
-          : CAREER_REGISTRY[shortId].baseSalaryCredits,
-        stationId: remote.stationId || CAREER_REGISTRY[shortId].stationId,
-        tierTitles: Array.isArray(remote.tierTitles) && remote.tierTitles.length ? remote.tierTitles : CAREER_REGISTRY[shortId].tierTitles,
-        relevantSkills: Array.isArray(remote.relevantSkills) && remote.relevantSkills.length ? remote.relevantSkills : CAREER_REGISTRY[shortId].relevantSkills,
-        xpThresholds: Array.isArray(remote.xpThresholds) && remote.xpThresholds.length ? remote.xpThresholds : CAREER_REGISTRY[shortId].xpThresholds,
-        duties: Array.isArray(remote.duties) && remote.duties.length ? remote.duties : CAREER_REGISTRY[shortId].duties,
+          : existing.baseSalaryCredits,
+        stationId: remote.stationId || existing.stationId,
+        tierTitles: Array.isArray(remote.tierTitles) && remote.tierTitles.length ? remote.tierTitles : existing.tierTitles,
+        relevantSkills: Array.isArray(remote.relevantSkills) && remote.relevantSkills.length ? remote.relevantSkills : existing.relevantSkills,
+        xpThresholds: Array.isArray(remote.xpThresholds) && remote.xpThresholds.length ? remote.xpThresholds : existing.xpThresholds,
+        duties: Array.isArray(remote.duties) && remote.duties.length ? remote.duties : existing.duties,
       };
     }
     CAREER_CATALOG.splice(0, CAREER_CATALOG.length, ...Object.values(CAREER_REGISTRY));

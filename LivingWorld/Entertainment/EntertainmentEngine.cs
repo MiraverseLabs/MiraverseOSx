@@ -36,21 +36,89 @@ namespace MiraverseOSx.LivingWorld.Entertainment
             {
                 runId,
                 organizations = QueryRows(db, "SELECT OrganizationId, Name, ShortName, Sector, Kind, Domain, Handle, Realm, Seat, Tagline, CommissionRate, RoyaltySplitArtist, VenueCapacity, MinRecognitionRequired, RentalCostCredits FROM EntertainmentOrganizations ORDER BY Name", null),
-                artists = QueryRows(db, "SELECT * FROM EntertainmentArtists WHERE RunId = $r OR RunId = 'seed' ORDER BY Recognition DESC", runId),
-                staff = QueryRows(db, "SELECT * FROM EntertainmentStaff WHERE RunId = $r OR RunId = 'seed' ORDER BY Name ASC", runId),
+                artists = QueryDeduplicated(db, """
+                    SELECT RunId, ArtistId,
+                           CASE WHEN PrivacyBoundary = 'anonymous' THEN 'CONFIDENTIAL' ELSE CharacterId END AS CharacterId,
+                           StageName, Origin, CareerStatus, PrivacyBoundary, Tier, GuildMember,
+                           ManagerOrgId, LabelOrgId, PublisherOrgId, PrOrgId, DistributorOrgId,
+                           Recognition, Favorability, IndustryReputation, FanLoyalty, ArtisticCredibility,
+                           CommercialInfluence, CulturalInfluence, MediaVisibility,
+                           FanCount, MonthlyListeners, TotalRoyaltiesEarned, TotalBoxOfficeEarned, UnclaimedPlayerRoyalties,
+                           DisciplinesJson, GenresJson, Bio, LastActiveDay, UpdatedAt
+                    FROM EntertainmentArtists
+                    WHERE RunId = $r OR RunId = 'seed'
+                    ORDER BY CASE WHEN RunId = $r THEN 0 ELSE 1 END, Recognition DESC
+                    """, "ArtistId", runId),
+                staff = QueryDeduplicated(db, """
+                    SELECT * FROM EntertainmentStaff
+                    WHERE RunId = $r OR RunId = 'seed'
+                    ORDER BY CASE WHEN RunId = $r THEN 0 ELSE 1 END, Name ASC
+                    """, "StaffId", runId),
                 groups = QueryRows(db, "SELECT * FROM EntertainmentGroups ORDER BY GroupKind, Name", null),
                 calendarEvents = QueryRows(db, "SELECT * FROM EntertainmentCalendarEvents ORDER BY NextOccurrenceDay ASC, Name ASC", null),
-                tracks = QueryRows(db, "SELECT * FROM EntertainmentTracks WHERE RunId = $r OR RunId = 'seed' ORDER BY CreatedDay DESC LIMIT 100", runId),
-                releases = QueryRows(db, "SELECT * FROM EntertainmentReleases WHERE RunId = $r OR RunId = 'seed' ORDER BY ScheduledDay DESC LIMIT 100", runId),
-                concerts = QueryRows(db, "SELECT * FROM EntertainmentConcerts WHERE RunId = $r OR RunId = 'seed' ORDER BY ScheduledDay ASC LIMIT 100", runId),
-                auditions = QueryRows(db, "SELECT * FROM EntertainmentAuditions WHERE RunId = $r OR RunId = 'seed' ORDER BY DeadlineDay ASC LIMIT 100", runId),
-                applications = QueryRows(db, "SELECT * FROM EntertainmentAuditionApplications WHERE RunId = $r ORDER BY SubmittedDay DESC LIMIT 100", runId),
-                contracts = QueryRows(db, "SELECT * FROM EntertainmentContracts WHERE RunId = $r OR RunId = 'seed' ORDER BY StartDay DESC LIMIT 100", runId),
-                productions = QueryRows(db, "SELECT * FROM EntertainmentProductions WHERE RunId = $r OR RunId = 'seed' ORDER BY Progress DESC LIMIT 100", runId),
-                tickets = QueryRows(db, "SELECT * FROM EntertainmentTickets WHERE RunId = $r ORDER BY PurchasedDay DESC LIMIT 100", runId),
-                revenueLedger = QueryRows(db, "SELECT * FROM EntertainmentRevenueLedger WHERE RunId = $r ORDER BY CreatedAt DESC LIMIT 100", runId),
-                awardCycles = QueryRows(db, "SELECT * FROM EntertainmentAwardCycles WHERE RunId = $r OR RunId = 'seed' ORDER BY Year DESC LIMIT 20", runId),
-                awardNominations = QueryRows(db, "SELECT * FROM EntertainmentAwardNominations WHERE RunId = $r OR RunId = 'seed' ORDER BY Score DESC LIMIT 100", runId),
+                tracks = QueryDeduplicated(db, """
+                    SELECT * FROM EntertainmentTracks
+                    WHERE RunId = $r OR RunId = 'seed'
+                    ORDER BY CASE WHEN RunId = $r THEN 0 ELSE 1 END, CreatedDay DESC
+                    """, "TrackId", runId),
+                releases = QueryDeduplicated(db, """
+                    SELECT * FROM EntertainmentReleases
+                    WHERE RunId = $r OR RunId = 'seed'
+                    ORDER BY CASE WHEN RunId = $r THEN 0 ELSE 1 END, ScheduledDay DESC
+                    """, "ReleaseId", runId),
+                concerts = QueryDeduplicated(db, """
+                    SELECT * FROM EntertainmentConcerts
+                    WHERE RunId = $r OR RunId = 'seed'
+                    ORDER BY CASE WHEN RunId = $r THEN 0 ELSE 1 END, ScheduledDay ASC
+                    """, "ConcertId", runId),
+                auditions = QueryDeduplicated(db, """
+                    SELECT * FROM EntertainmentAuditions
+                    WHERE RunId = $r OR RunId = 'seed'
+                    ORDER BY CASE WHEN RunId = $r THEN 0 ELSE 1 END, DeadlineDay ASC
+                    """, "AuditionId", runId),
+                applications = QueryRows(db, "SELECT * FROM EntertainmentAuditionApplications WHERE RunId = $r ORDER BY SubmittedDay DESC LIMIT 500", runId),
+                contracts = QueryDeduplicated(db, """
+                    SELECT * FROM EntertainmentContracts
+                    WHERE RunId = $r OR RunId = 'seed'
+                    ORDER BY CASE WHEN RunId = $r THEN 0 ELSE 1 END, StartDay DESC
+                    """, "ContractId", runId),
+                productions = QueryDeduplicated(db, """
+                    SELECT * FROM EntertainmentProductions
+                    WHERE RunId = $r OR RunId = 'seed'
+                    ORDER BY CASE WHEN RunId = $r THEN 0 ELSE 1 END, Progress DESC
+                    """, "ProductionId", runId),
+                fashionItems = QueryDeduplicated(db, """
+                    SELECT * FROM EntertainmentFashionItems
+                    WHERE RunId = $r OR RunId = 'seed'
+                    ORDER BY CASE WHEN RunId = $r THEN 0 ELSE 1 END, Title ASC
+                    """, "FashionItemId", runId),
+                photoSessions = QueryDeduplicated(db, """
+                    SELECT * FROM EntertainmentPhotoSessions
+                    WHERE RunId = $r OR RunId = 'seed'
+                    ORDER BY CASE WHEN RunId = $r THEN 0 ELSE 1 END, DayIndex DESC, Title ASC
+                    """, "SessionId", runId),
+                fanCommunities = QueryDeduplicated(db, """
+                    SELECT * FROM EntertainmentFanCommunities
+                    WHERE RunId = $r OR RunId = 'seed'
+                    ORDER BY CASE WHEN RunId = $r THEN 0 ELSE 1 END, MemberCount DESC
+                    """, "CommunityId", runId),
+                mediaItems = QueryDeduplicated(db, """
+                    SELECT * FROM EntertainmentMediaItems
+                    WHERE RunId = $r OR RunId = 'seed'
+                    ORDER BY CASE WHEN RunId = $r THEN 0 ELSE 1 END, DayIndex DESC
+                    """, "MediaId", runId),
+                tickets = QueryRows(db, "SELECT * FROM EntertainmentTickets WHERE RunId = $r ORDER BY PurchasedDay DESC LIMIT 500", runId),
+                revenueLedger = QueryRows(db, "SELECT * FROM EntertainmentRevenueLedger WHERE RunId = $r ORDER BY CreatedAt DESC LIMIT 500", runId),
+                awardCycles = QueryDeduplicated(db, """
+                    SELECT * FROM EntertainmentAwardCycles
+                    WHERE RunId = $r OR RunId = 'seed'
+                    ORDER BY CASE WHEN RunId = $r THEN 0 ELSE 1 END, Year DESC
+                    """, "CycleId", runId),
+                awardNominations = QueryDeduplicated(db, """
+                    SELECT * FROM EntertainmentAwardNominations
+                    WHERE RunId = $r OR RunId = 'seed'
+                    ORDER BY CASE WHEN RunId = $r THEN 0 ELSE 1 END, Score DESC
+                    """, "NominationId", runId),
                 venues = QueryRows(db, "SELECT * FROM EntertainmentVenues ORDER BY Capacity ASC", null)
             };
         }
@@ -62,21 +130,21 @@ namespace MiraverseOSx.LivingWorld.Entertainment
         public object GetFrameworkDirectory(string runId)
         {
             using var db = Open();
-            var celebrities = QueryRows(db, """
+            var celebrities = QueryDeduplicated(db, """
                 SELECT ArtistId, CASE WHEN PrivacyBoundary = 'anonymous' THEN 'CONFIDENTIAL' ELSE CharacterId END AS CharacterId,
                        StageName, Origin, CareerStatus, PrivacyBoundary, Tier, Recognition, Favorability,
                        FanCount, MonthlyListeners, DisciplinesJson, GenresJson, Bio
                 FROM EntertainmentArtists
                 WHERE RunId = $r OR RunId = 'seed'
-                ORDER BY Recognition DESC, StageName ASC
-                """, runId);
+                ORDER BY CASE WHEN RunId = $r THEN 0 ELSE 1 END, Recognition DESC, StageName ASC
+                """, "ArtistId", runId);
 
-            var professionals = QueryRows(db, """
+            var professionals = QueryDeduplicated(db, """
                 SELECT StaffId, CharacterId, Name, OrganizationId, CareerFamily, RoleTitle, EmploymentKind, SkillLevel, Status, DataJson
                 FROM EntertainmentStaff
                 WHERE RunId = $r OR RunId = 'seed'
-                ORDER BY CareerFamily, Name ASC
-                """, runId);
+                ORDER BY CASE WHEN RunId = $r THEN 0 ELSE 1 END, CareerFamily, Name ASC
+                """, "StaffId", runId);
 
             var groups = QueryRows(db, "SELECT GroupId, Name, GroupKind, Affiliation, Description FROM EntertainmentGroups ORDER BY GroupKind, Name", null);
             var groupMembers = QueryRows(db, "SELECT GroupId, MemberName, RoleNote FROM EntertainmentGroupMembers ORDER BY GroupId, MemberName", null);
@@ -532,18 +600,29 @@ namespace MiraverseOSx.LivingWorld.Entertainment
             int qty = Math.Clamp(GetInt(body, "quantity", 1), 1, 10);
 
             using var db = Open();
+            using var tx = db.BeginTransaction();
+
             int capacity = 0, sold = 0;
             double price = 20;
+            bool existsInRun = false;
             using (var check = db.CreateCommand())
             {
-                check.CommandText = "SELECT Capacity, TicketsSold, TicketPrice FROM EntertainmentConcerts WHERE (RunId = $r OR RunId = 'seed') AND ConcertId = $cid LIMIT 1;";
+                check.Transaction = tx;
+                check.CommandText = """
+                    SELECT RunId, Capacity, TicketsSold, TicketPrice
+                    FROM EntertainmentConcerts
+                    WHERE (RunId = $r OR RunId = 'seed') AND ConcertId = $cid
+                    ORDER BY CASE WHEN RunId = $r THEN 0 ELSE 1 END
+                    LIMIT 1;
+                    """;
                 check.Parameters.AddWithValue("$r", runId);
                 check.Parameters.AddWithValue("$cid", concertId);
                 using var r = check.ExecuteReader();
                 if (!r.Read()) return new { ok = false, message = "Concert not found." };
-                capacity = r.GetInt32(0);
-                sold = r.GetInt32(1);
-                price = r.GetDouble(2);
+                existsInRun = string.Equals(r.GetString(0), runId, StringComparison.Ordinal);
+                capacity = r.GetInt32(1);
+                sold = r.GetInt32(2);
+                price = r.GetDouble(3);
             }
 
             // Safeguard: Never exceed venue capacity
@@ -552,10 +631,31 @@ namespace MiraverseOSx.LivingWorld.Entertainment
                 return new { ok = false, soldOut = true, message = $"Insufficient seats remaining ({Math.Max(0, capacity - sold)} left of {capacity})." };
             }
 
+            // Never mutate immutable 'seed' concert records during gameplay: materialize run-scoped copy first
+            if (!existsInRun && !string.Equals(runId, "seed", StringComparison.Ordinal))
+            {
+                using var clone = db.CreateCommand();
+                clone.Transaction = tx;
+                clone.CommandText = """
+                    INSERT OR IGNORE INTO EntertainmentConcerts (
+                        RunId, ConcertId, ArtistId, StageName, Title, VenueName, VenueOrgId,
+                        PromoterOrgId, ScheduledDay, Slot, TicketPrice, Capacity, RentalCost,
+                        TicketsSold, GrossRevenue, NetArtistPayout, ReviewScore, Status, DataJson
+                    )
+                    SELECT $r, ConcertId, ArtistId, StageName, Title, VenueName, VenueOrgId,
+                           PromoterOrgId, ScheduledDay, Slot, TicketPrice, Capacity, RentalCost,
+                           TicketsSold, GrossRevenue, NetArtistPayout, ReviewScore, Status, DataJson
+                    FROM EntertainmentConcerts
+                    WHERE RunId = 'seed' AND ConcertId = $cid;
+                    """;
+                clone.Parameters.AddWithValue("$r", runId);
+                clone.Parameters.AddWithValue("$cid", concertId);
+                clone.ExecuteNonQuery();
+            }
+
             string ticketId = "tkt-" + Guid.NewGuid().ToString("N")[..10];
             double totalPaid = Math.Round(price * qty, 2);
 
-            using var tx = db.BeginTransaction();
             using (var ins = db.CreateCommand())
             {
                 ins.Transaction = tx;
@@ -577,7 +677,7 @@ namespace MiraverseOSx.LivingWorld.Entertainment
             using (var upd = db.CreateCommand())
             {
                 upd.Transaction = tx;
-                upd.CommandText = "UPDATE EntertainmentConcerts SET TicketsSold = TicketsSold + $qty, GrossRevenue = GrossRevenue + $paid WHERE (RunId = $r OR RunId = 'seed') AND ConcertId = $cid;";
+                upd.CommandText = "UPDATE EntertainmentConcerts SET TicketsSold = TicketsSold + $qty, GrossRevenue = GrossRevenue + $paid WHERE RunId = $r AND ConcertId = $cid;";
                 upd.Parameters.AddWithValue("$qty", qty);
                 upd.Parameters.AddWithValue("$paid", totalPaid);
                 upd.Parameters.AddWithValue("$r", runId);
@@ -629,51 +729,88 @@ namespace MiraverseOSx.LivingWorld.Entertainment
 
         /// <summary>
         /// Advances daily entertainment simulation under the authoritative WorldClock.
-        /// Settles due streams, royalties (strictly idempotent by EntryId), and Radiance Awards cycles.
+        /// Processes only run-scoped, MMRS-registered, validly released tracks (never draft or seed catalog entries),
+        /// validates rights ownership, settles royalties atomically and idempotently, and advances calendar occurrences.
         /// </summary>
         public object AdvanceDailyTick(string runId, int currentDay)
         {
+            if (string.Equals(runId, "seed", StringComparison.OrdinalIgnoreCase))
+            {
+                return new { ok = true, currentDay, tracksUpdated = 0, royaltiesSettled = 0.0, note = "Seed catalog is immutable." };
+            }
+
             using var db = Open();
             int tracksUpdated = 0;
             double royaltiesSettled = 0;
 
             using var tracksCmd = db.CreateCommand();
-            tracksCmd.CommandText = "SELECT TrackId, ArtistId, Quality, CreatedDay FROM EntertainmentTracks WHERE RunId = $r OR RunId = 'seed' LIMIT 60;";
+            tracksCmd.CommandText = """
+                SELECT t.TrackId,
+                       t.ArtistId,
+                       t.Quality,
+                       t.CreatedDay,
+                       t.MasterOwnedByArtist,
+                       COALESCE(NULLIF(r.RoyaltyRate, 0), 0.78) AS RoyaltyRate,
+                       COALESCE(a.Recognition, 32.0) AS Recognition,
+                       COALESCE(a.FanLoyalty, 28.0) AS FanLoyalty,
+                       COALESCE((
+                           SELECT SUM(er.OwnershipSharePct)
+                           FROM EntertainmentRights er
+                           WHERE er.RunId = $r AND er.WorkId = t.TrackId AND er.MmrsRegistered != 0
+                       ), -1.0) AS VerifiedRightsSharePct
+                FROM EntertainmentTracks t
+                INNER JOIN EntertainmentReleases r
+                    ON r.RunId = t.RunId AND r.TrackId = t.TrackId
+                LEFT JOIN EntertainmentArtists a
+                    ON a.RunId = t.RunId AND a.ArtistId = t.ArtistId
+                WHERE t.RunId = $r
+                  AND COALESCE(t.MmrsRegistered, 0) != 0
+                  AND LOWER(COALESCE(r.Status, '')) = 'released'
+                  AND COALESCE(r.ReleasedDay, r.ScheduledDay, 0) <= $day
+                ORDER BY t.CreatedDay ASC, t.TrackId ASC;
+                """;
             tracksCmd.Parameters.AddWithValue("$r", runId);
-            var trackRows = new List<(string TrackId, string ArtistId, double Quality, int CreatedDay)>();
+            tracksCmd.Parameters.AddWithValue("$day", currentDay);
+            var trackRows = new List<(string TrackId, string ArtistId, double Quality, int CreatedDay, int MasterOwned, double RoyaltyRate, double Recognition, double FanLoyalty, double VerifiedRightsShare)>();
             using (var tr = tracksCmd.ExecuteReader())
             {
-                while (tr.Read()) trackRows.Add((tr.GetString(0), tr.GetString(1), tr.GetDouble(2), tr.GetInt32(3)));
+                while (tr.Read())
+                {
+                    trackRows.Add((
+                        tr.GetString(0),
+                        tr.GetString(1),
+                        tr.GetDouble(2),
+                        tr.GetInt32(3),
+                        tr.GetInt32(4),
+                        tr.GetDouble(5),
+                        tr.GetDouble(6),
+                        tr.GetDouble(7),
+                        tr.GetDouble(8)));
+                }
             }
 
             foreach (var t in trackRows)
             {
+                // Rights & ownership validation: require either verified MMRS rights share > 0 or artist master ownership
+                bool rightsAuthorized = t.VerifiedRightsShare > 0 || (t.VerifiedRightsShare < 0 && t.MasterOwned != 0);
+                if (!rightsAuthorized) continue;
+
                 // Idempotency safeguard: one settlement per (runId, trackId, day)
                 string entryId = $"ROY:{runId}:{t.TrackId}:D{currentDay}";
-                using var exists = db.CreateCommand();
-                exists.CommandText = "SELECT 1 FROM EntertainmentRevenueLedger WHERE EntryId = $eid LIMIT 1;";
-                exists.Parameters.AddWithValue("$eid", entryId);
-                if (exists.ExecuteScalar() is not null) continue;
-
                 var forecast = EntertainmentNumerics.ForecastDailyStreams(
-                    t.Quality, 32.0, 28.0, Math.Max(0, currentDay - t.CreatedDay), 0.78,
+                    t.Quality,
+                    t.Recognition,
+                    t.FanLoyalty,
+                    Math.Max(0, currentDay - t.CreatedDay),
+                    Math.Clamp(t.RoyaltyRate, 0.05, 0.95),
                     HashCode.Combine(runId, t.TrackId, currentDay));
 
                 using var tx = db.BeginTransaction();
-                using (var upd = db.CreateCommand())
-                {
-                    upd.Transaction = tx;
-                    upd.CommandText = "UPDATE EntertainmentTracks SET Streams = Streams + $s, RadioSpins = RadioSpins + $sp WHERE TrackId = $tid;";
-                    upd.Parameters.AddWithValue("$s", forecast.DailyStreams);
-                    upd.Parameters.AddWithValue("$sp", forecast.RadioSpins);
-                    upd.Parameters.AddWithValue("$tid", t.TrackId);
-                    upd.ExecuteNonQuery();
-                }
                 using (var led = db.CreateCommand())
                 {
                     led.Transaction = tx;
                     led.CommandText = """
-                        INSERT INTO EntertainmentRevenueLedger (
+                        INSERT OR IGNORE INTO EntertainmentRevenueLedger (
                             RunId, EntryId, ArtistId, CharacterId, OrganizationId, SourceEntityId,
                             Kind, GrossAmount, NetAmount, DayIndex, Description, CreatedAt
                         ) VALUES ($r, $eid, $aid, '', 'ORG_MUSIC_RIGHTS_SOCIETY', $tid, 'royalty', $gross, $net, $day, $desc, $now);
@@ -687,7 +824,22 @@ namespace MiraverseOSx.LivingWorld.Entertainment
                     led.Parameters.AddWithValue("$day", currentDay);
                     led.Parameters.AddWithValue("$desc", $"Daily MMRS/Songbird royalty settlement ({forecast.DailyStreams} streams, {forecast.RadioSpins} spins)");
                     led.Parameters.AddWithValue("$now", DateTime.UtcNow.ToString("O"));
-                    led.ExecuteNonQuery();
+                    int inserted = led.ExecuteNonQuery();
+                    if (inserted == 0)
+                    {
+                        tx.Rollback();
+                        continue;
+                    }
+                }
+                using (var upd = db.CreateCommand())
+                {
+                    upd.Transaction = tx;
+                    upd.CommandText = "UPDATE EntertainmentTracks SET Streams = Streams + $s, RadioSpins = RadioSpins + $sp WHERE RunId = $r AND TrackId = $tid;";
+                    upd.Parameters.AddWithValue("$s", forecast.DailyStreams);
+                    upd.Parameters.AddWithValue("$sp", forecast.RadioSpins);
+                    upd.Parameters.AddWithValue("$r", runId);
+                    upd.Parameters.AddWithValue("$tid", t.TrackId);
+                    upd.ExecuteNonQuery();
                 }
                 using (var artUpd = db.CreateCommand())
                 {
@@ -727,6 +879,22 @@ namespace MiraverseOSx.LivingWorld.Entertainment
             catch { /* Calendar progression remains resilient */ }
 
             return new { ok = true, currentDay, tracksUpdated, royaltiesSettled = Math.Round(royaltiesSettled, 2) };
+        }
+
+        private static List<Dictionary<string, object?>> QueryDeduplicated(SqliteConnection db, string sql, string keyColumn, string runId)
+        {
+            var rows = QueryRows(db, sql, runId);
+            var seen = new HashSet<string>(StringComparer.Ordinal);
+            var deduped = new List<Dictionary<string, object?>>(rows.Count);
+            foreach (var row in rows)
+            {
+                var key = row.TryGetValue(keyColumn, out var val) ? val?.ToString() ?? "" : "";
+                if (string.IsNullOrEmpty(key) || seen.Add(key))
+                {
+                    deduped.Add(row);
+                }
+            }
+            return deduped;
         }
 
         private static List<Dictionary<string, object?>> QueryRows(SqliteConnection db, string sql, string? runId)

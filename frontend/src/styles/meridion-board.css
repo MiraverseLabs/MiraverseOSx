@@ -120,3 +120,42 @@ html .mira-desktop :is(.personal-shortcut-icon,.drawer-app) { transition: backgr
 }
 html[data-mira-reduced-motion=reduce] .mira-desktop .purple-star { animation: none; }
 html[data-mira-reduced-motion=reduce] .mira-desktop :is(.personal-shortcut-icon,.drawer-app) { transition: none; }
+
+/* Light directory surfaces require their own ink, independent of the dark masthead. */
+html .mira-desktop .drawer-sidebar, html .mira-desktop .drawer-category, html .mira-desktop .drawer-citizen strong { color: var(--studio-ink); }
+html .mira-desktop .drawer-category:is(:hover,.is-active) { background: var(--studio-soft); color: var(--studio-ink); border-color: var(--studio-line); }
+html .mira-desktop :is(.drawer-section-label,.drawer-section-heading > span,.drawer-feature-category,.drawer-app-meta dt,.drawer-launch-hint,.drawer-inspector-top,.drawer-citizen div span) { color: var(--studio-muted); }
+html .mira-desktop .drawer-app { background: color-mix(in srgb, var(--studio-paper) 80%, var(--studio-soft)); border-color: var(--studio-line); box-shadow: none; }
+html .mira-desktop .drawer-search { background: var(--studio-paper); border-color: var(--studio-line); color: var(--studio-accent); }
+html .mira-desktop .drawer-search input { color: var(--studio-ink); }
+html .mira-desktop .drawer-search input::placeholder { color: var(--studio-muted); }
+html .mira-desktop .app-drawer kbd { background: var(--studio-soft); color: var(--studio-ink); }
+html .mira-desktop .drawer-footer { color: #ead2a4; }
+html .mira-desktop .drawer-footer kbd { background: #46364e; color: #fff0d7; }
+html .mira-desktop .drawer-app .app-tile-icon > svg { color: var(--studio-accent); width: 30px; height: 30px; }
+html .mira-desktop .personal-shortcut-icon > svg { color: var(--studio-accent); width: 28px; height: 28px; }
+html[data-mira-transparency=solid] .mira-desktop :is(.desktop-widget-group,.desktop-house-widget) { background: var(--studio-paper); backdrop-filter: none; }
+
+html .mira-desktop .drawer-inspector-top .shell-eyebrow { color: var(--studio-muted); }
+html .mira-desktop .desktop-group-shortcuts .personal-shortcut-icon { background: transparent; border: 0; box-shadow: none; width: 54px; height: 54px; }
+html .mira-desktop .drawer-launch:hover:not(:disabled) { background: color-mix(in srgb, var(--studio-accent) 85%, #211829); color: #fff8ef; }
+
+/* Freestanding app illustrations, as on the board; no permanent tile frames. */
+html .mira-desktop .drawer-app { background: transparent; border-color: transparent; box-shadow: none; }
+html .mira-desktop .drawer-app:is(:hover,.is-selected) { background: color-mix(in srgb, var(--studio-soft) 65%, transparent); border-color: transparent; box-shadow: none; }
+html .mira-desktop .app-glyph::before { display: none; }
+html .mira-desktop .personal-shortcut { border-color: transparent; }
+html .mira-desktop .personal-shortcut:is(:hover,:focus-visible) { background: color-mix(in srgb, var(--studio-soft) 65%, transparent); border-color: transparent; }
+
+/* App icons are freestanding artwork: never draw a tile frame, fill, or shadow behind them. */
+html .mira-desktop .personal-shortcut-icon,
+html .mira-desktop .desktop-group-shortcuts .personal-shortcut-icon,
+html .mira-desktop .desktop-group-shortcuts .personal-shortcut-icon:hover,
+html .mira-desktop .personal-shortcut:hover .personal-shortcut-icon,
+html .mira-desktop .personal-shortcut-icon img {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+html .mira-desktop .personal-shortcut-icon { width: 54px; height: 54px; }
+html .mira-desktop .personal-shortcut-icon img { width: 50px; height: 50px; object-fit: contain; }

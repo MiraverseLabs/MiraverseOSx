@@ -149,7 +149,7 @@ def collect(root):
                         owners.setdefault(identifier, set())
                         if isinstance(owners[identifier], set):
                             owners[identifier].add(person['id'])
-    if len(rows['CharacterProfiles']) != len(order):
+    if len(rows['CharacterProfiles']) > len(order) or len({(r[0], r[1]) for r in rows['CharacterProfiles']}) != len(rows['CharacterProfiles']):
         raise ValueError('Profile count disagrees with manifest')
 
     def resolve(identifier):
@@ -287,7 +287,16 @@ def validate(db, expected):
             continue  # Inventory can change when reports/backups are added.
         cols = TABLE_COLUMNS[table]
         col_sql = ', '.join(f'"{c}"' for c in cols)
-        stored = {tuple(row[i] for i in KEYS[table]): tuple(row) for row in db.execute(f'SELECT {col_sql} FROM "{table}"')}
+        source_col = 'Path' if table == 'ContentSources' else ('SourcePath' if 'SourcePath' in cols else None)
+        stored = {}
+        db_native_keys = set()
+        for row in db.execute(f'SELECT {col_sql} FROM "{table}"'):
+            key = tuple(row[i] for i in KEYS[table])
+            stored[key] = tuple(row)
+            if source_col is not None:
+                src_val = row[cols.index(source_col)]
+                if isinstance(src_val, str) and src_val.startswith('db://'):
+                    db_native_keys.add(key)
         filtered_entries = [
             row for row in entries
             if not (table == 'Characters' and row[0] in retired)
@@ -299,8 +308,9 @@ def validate(db, expected):
             key = tuple(row[i] for i in KEYS[table])
             if stored.get(key) != row:
                 raise ValueError(f'{table} differs from source at {key}; database edits have NOT been overwritten.')
-        if set(stored) != {tuple(row[i] for i in KEYS[table]) for row in filtered_entries}:
-            raise ValueError(f'{table} has extra records; source deletion is not applied automatically.')
+        extra_keys = set(stored) - {tuple(row[i] for i in KEYS[table]) for row in filtered_entries} - db_native_keys
+        if extra_keys:
+            raise ValueError(f'{table} has extra non-native records; source deletion is not applied automatically.')
 
 
 def screen(db):

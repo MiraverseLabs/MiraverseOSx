@@ -104,6 +104,69 @@ export interface CanonicalMissionRecord {
   prerequisites?: string[];
   evidenceRequirements?: string[];
   status?: string;
+  isReadinessAssessment?: boolean;
+  grantsOfficialLicense?: boolean;
+  qualificationNotice?: string | null;
+}
+
+export interface CanonicalDocumentRecord {
+  id: string;
+  name: string;
+  extension: string;
+  folder: string;
+  title: string;
+  content: string;
+  author: string;
+  isEncrypted: boolean;
+  isPrismFlagged: boolean;
+  factionOrigin: string | null;
+  regionOrigin: string | null;
+  createdAt: string;
+  recordStatus: 'public_record' | 'development_archive';
+}
+
+export interface CanonicalLoreRecord {
+  id: string;
+  title: string;
+  category: string;
+  content: string;
+  tags: string;
+  connectedLoreIds: string | null;
+  relatedFaction: string | null;
+  relatedRegion: string | null;
+  createdAt: string;
+}
+
+export interface CanonicalEventRecord {
+  id: string;
+  name: string;
+  type: string;
+  regionId: string | null;
+  factionTrigger: string | null;
+  description: string;
+  durationTicks: number;
+  active: number;
+  createdAt: string;
+}
+
+export interface CanonicalFactionRecord {
+  id: string;
+  name: string;
+  type: string;
+  description: string;
+  ideology: string;
+  hqRegion: string | null;
+  createdAt: string;
+}
+
+export interface CanonicalMailTemplateRecord {
+  id: string;
+  name: string;
+  title: string;
+  content: string;
+  author: string;
+  createdAt: string;
+  deliveryMode: 'trigger_on_event';
 }
 
 export const CANONICAL_UPDATE_EVENT = 'miraverse:canonical-data-updated';
@@ -115,6 +178,11 @@ let careersCache: CacheBucket<CanonicalCareerRecord[]> | null = null;
 let missionsCache: CacheBucket<CanonicalMissionRecord[]> | null = null;
 let organizationsCache: CacheBucket<{ entertainmentOrganizations: any[]; worldOrganizations: any[] }> | null = null;
 let maidsCache: CacheBucket<CanonicalMaidCatalog> | null = null;
+let documentsCache: CacheBucket<CanonicalDocumentRecord[]> | null = null;
+let loreCache: CacheBucket<CanonicalLoreRecord[]> | null = null;
+let eventsCache: CacheBucket<CanonicalEventRecord[]> | null = null;
+let factionsCache: CacheBucket<CanonicalFactionRecord[]> | null = null;
+let mailTemplatesCache: CacheBucket<CanonicalMailTemplateRecord[]> | null = null;
 
 const CACHE_TTL_MS = 30_000;
 
@@ -126,12 +194,17 @@ function canUseBackendFetch(): boolean {
   return typeof fetch === 'function' && typeof window !== 'undefined' && /^https?:$/i.test(window.location?.protocol || '');
 }
 
-export function invalidateCanonicalCaches(scope: 'all' | 'characters' | 'maids' | 'careers' | 'missions' | 'organizations' = 'all'): void {
+export function invalidateCanonicalCaches(scope: 'all' | 'characters' | 'maids' | 'careers' | 'missions' | 'organizations' | 'documents' | 'lore' | 'events' | 'factions' | 'mail-templates' = 'all'): void {
   if (scope === 'all' || scope === 'characters') charactersCache = null;
   if (scope === 'all' || scope === 'maids') maidsCache = null;
   if (scope === 'all' || scope === 'careers') careersCache = null;
   if (scope === 'all' || scope === 'missions') missionsCache = null;
   if (scope === 'all' || scope === 'organizations') organizationsCache = null;
+  if (scope === 'all' || scope === 'documents') documentsCache = null;
+  if (scope === 'all' || scope === 'lore') loreCache = null;
+  if (scope === 'all' || scope === 'events') eventsCache = null;
+  if (scope === 'all' || scope === 'factions') factionsCache = null;
+  if (scope === 'all' || scope === 'mail-templates') mailTemplatesCache = null;
   if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
     window.dispatchEvent(new CustomEvent(CANONICAL_UPDATE_EVENT, { detail: { scope, timestamp: Date.now() } }));
   }
@@ -377,4 +450,129 @@ export async function fetchCanonicalOrganizations(forceRefresh = false): Promise
   };
   organizationsCache = { data: fallback, fetchedAt: Date.now(), fromBackend: false };
   return { ...fallback, fromBackend: false };
+}
+
+export async function fetchCanonicalDocuments(forceRefresh = false): Promise<{
+  documents: CanonicalDocumentRecord[];
+  fromBackend: boolean;
+}> {
+  if (!forceRefresh && isFresh(documentsCache)) {
+    return { documents: documentsCache.data, fromBackend: documentsCache.fromBackend };
+  }
+  if (canUseBackendFetch()) {
+    try {
+      const res = await fetch('/api/canonical/documents', { cache: 'no-store' });
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data.documents)) {
+          documentsCache = { data: data.documents, fetchedAt: Date.now(), fromBackend: true };
+          return { documents: data.documents, fromBackend: true };
+        }
+      }
+    } catch {
+      // fallback
+    }
+  }
+  documentsCache = { data: [], fetchedAt: Date.now(), fromBackend: false };
+  return { documents: [], fromBackend: false };
+}
+
+export async function fetchCanonicalLore(forceRefresh = false): Promise<{
+  lore: CanonicalLoreRecord[];
+  fromBackend: boolean;
+}> {
+  if (!forceRefresh && isFresh(loreCache)) {
+    return { lore: loreCache.data, fromBackend: loreCache.fromBackend };
+  }
+  if (canUseBackendFetch()) {
+    try {
+      const res = await fetch('/api/canonical/lore', { cache: 'no-store' });
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data.lore)) {
+          loreCache = { data: data.lore, fetchedAt: Date.now(), fromBackend: true };
+          return { lore: data.lore, fromBackend: true };
+        }
+      }
+    } catch {
+      // fallback
+    }
+  }
+  loreCache = { data: [], fetchedAt: Date.now(), fromBackend: false };
+  return { lore: [], fromBackend: false };
+}
+
+export async function fetchCanonicalEvents(forceRefresh = false): Promise<{
+  events: CanonicalEventRecord[];
+  fromBackend: boolean;
+}> {
+  if (!forceRefresh && isFresh(eventsCache)) {
+    return { events: eventsCache.data, fromBackend: eventsCache.fromBackend };
+  }
+  if (canUseBackendFetch()) {
+    try {
+      const res = await fetch('/api/canonical/events', { cache: 'no-store' });
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data.events)) {
+          eventsCache = { data: data.events, fetchedAt: Date.now(), fromBackend: true };
+          return { events: data.events, fromBackend: true };
+        }
+      }
+    } catch {
+      // fallback
+    }
+  }
+  eventsCache = { data: [], fetchedAt: Date.now(), fromBackend: false };
+  return { events: [], fromBackend: false };
+}
+
+export async function fetchCanonicalFactions(forceRefresh = false): Promise<{
+  factions: CanonicalFactionRecord[];
+  fromBackend: boolean;
+}> {
+  if (!forceRefresh && isFresh(factionsCache)) {
+    return { factions: factionsCache.data, fromBackend: factionsCache.fromBackend };
+  }
+  if (canUseBackendFetch()) {
+    try {
+      const res = await fetch('/api/canonical/factions', { cache: 'no-store' });
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data.factions)) {
+          factionsCache = { data: data.factions, fetchedAt: Date.now(), fromBackend: true };
+          return { factions: data.factions, fromBackend: true };
+        }
+      }
+    } catch {
+      // fallback
+    }
+  }
+  factionsCache = { data: [], fetchedAt: Date.now(), fromBackend: false };
+  return { factions: [], fromBackend: false };
+}
+
+export async function fetchCanonicalMailTemplates(forceRefresh = false): Promise<{
+  templates: CanonicalMailTemplateRecord[];
+  fromBackend: boolean;
+}> {
+  if (!forceRefresh && isFresh(mailTemplatesCache)) {
+    return { templates: mailTemplatesCache.data, fromBackend: mailTemplatesCache.fromBackend };
+  }
+  if (canUseBackendFetch()) {
+    try {
+      const res = await fetch('/api/canonical/mail-templates', { cache: 'no-store' });
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data.templates)) {
+          mailTemplatesCache = { data: data.templates, fetchedAt: Date.now(), fromBackend: true };
+          return { templates: data.templates, fromBackend: true };
+        }
+      }
+    } catch {
+      // fallback
+    }
+  }
+  mailTemplatesCache = { data: [], fetchedAt: Date.now(), fromBackend: false };
+  return { templates: [], fromBackend: false };
 }

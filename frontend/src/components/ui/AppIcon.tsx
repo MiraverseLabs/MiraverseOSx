@@ -15,7 +15,9 @@ export default function AppIcon({
   strokeWidth?: number;
   className?: string;
 }) {
-  const src = iconAssetFor(appId);
+  const asset = iconAssetFor(appId);
+  // Illustrated emblems for core apps; crisp system glyphs for everyday utilities.
+  const src = asset?.startsWith('/media/app-emblems/') ? asset : undefined;
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
 
   if (src && failedSrc !== src) {
