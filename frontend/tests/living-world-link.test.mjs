@@ -103,3 +103,68 @@ test('employment is assigned only when the citizen has no career', () => {
   assert.equal(bridge.shouldAssignCareer([{ characterId: 'cit-1', title: 'Engineer' }], 'cit-1'), false);
   assert.equal(bridge.shouldAssignCareer([{ characterId: 'cit-2' }], 'cit-1'), true);
 });
+
+test('credit changes queued before a reply reserve distinct mirror revisions', async () => {
+  const values = new Map();
+  globalThis.localStorage = { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value), removeItem: key => values.delete(key) };
+  globalThis.window = { localStorage: globalThis.localStorage, location: { protocol: 'http:' } };
+  const { useOSStore } = await import('../src/store/useOSStore.ts');
+  const { enqueue } = await import('../src/integration/livingWorldLink.ts');
+  const originalFetch = globalThis.fetch;
+  const requests = [];
+  let releaseFirst;
+  const firstReply = new Promise(resolve => { releaseFirst = resolve; });
+  globalThis.fetch = async (_url, options) => {
+    const body = JSON.parse(options.body);
+    requests.push(body);
+    if (requests.length === 1) await firstReply;
+    return Response.json({ alreadyApplied: false });
+  };
+  try {
+    const initial = useOSStore.getState();
+    useOSStore.setState(state => ({ gameplay: { ...state.gameplay, timeCycleCount: 28, player: { ...state.gameplay.player, credits: 100 }, livingWorldLink: { ...link } } }));
+    useOSStore.getState().addCredits(5);
+    useOSStore.getState().addCredits(7);
+    assert.equal(useOSStore.getState().gameplay.livingWorldLink.creditMirrorRevision, 2);
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(requests.length, 1);
+    assert.equal(requests[0].requestId, 'player-mirror:run-1:cit-1:28:0');
+    const nextLink = { ...link, runId: 'run-2', characterId: 'cit-2', creditMirrorRevision: 9 };
+    useOSStore.setState(state => ({ gameplay: { ...state.gameplay, livingWorldLink: nextLink } }));
+    releaseFirst();
+    await enqueue(() => Promise.resolve());
+    assert.equal(requests.length, 2);
+    assert.notEqual(requests[0].requestId, requests[1].requestId);
+    assert.equal(requests[1].requestId, 'player-mirror:run-1:cit-1:28:1');
+    assert.equal(useOSStore.getState().gameplay.livingWorldLink.characterId, 'cit-2');
+    assert.equal(useOSStore.getState().gameplay.livingWorldLink.creditMirrorRevision, 9);
+    useOSStore.setState(initial, true);
+  } finally {
+    releaseFirst();
+    await enqueue(() => Promise.resolve());
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test('fresh citizen starts without the previous Living World link or postal keepsakes', async () => {
+  const values = new Map();
+  globalThis.localStorage = { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value), removeItem: key => values.delete(key) };
+  globalThis.window = { localStorage: globalThis.localStorage, location: { protocol: 'http:' } };
+  globalThis.location = { hostname: 'localhost' };
+  const { useOSStore } = await import('../src/store/useOSStore.ts');
+  const { usePostalStore } = await import('../src/store/usePostalStore.ts');
+  const { STARTER_RESIDENCES, STARTER_BACKGROUNDS } = await import('../src/gameplay/FreshPlayerSave.ts');
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => Response.json({});
+  try {
+    useOSStore.setState(state => ({ gameplay: { ...state.gameplay, livingWorldLink: { ...link } } }));
+    usePostalStore.setState({ shipments: [], collectedItems: ['Previous keepsake'] });
+    const result = await useOSStore.getState().startFreshPlayerSave({
+      displayName: 'New Citizen', homeRealm: 'Orynvell',
+      residenceId: STARTER_RESIDENCES[0].id, backgroundId: STARTER_BACKGROUNDS[0].id,
+    });
+    assert.equal(result.ok, true);
+    assert.equal(useOSStore.getState().gameplay.livingWorldLink, null);
+    assert.deepEqual(usePostalStore.getState().collectedItems, []);
+  } finally { globalThis.fetch = originalFetch; }
+});

@@ -9,6 +9,7 @@ import { evaluateCareerPromotion } from '../../../gameplay/WorldEventEngine';
 import { evaluateFiveDimensions } from '../../../gameplay/WorknetCoreSystems';
 import { employed, stationTrack } from '../workplaceModel';
 import { INSTITUTIONAL_REGISTRY } from '../worknetData';
+import { DIRECTORY_ONLY_INSTITUTIONS } from '../../../gameplay/WorkplaceDefinitions';
 import type { WorkplaceStationId } from '../../JobWorkstationApp';
 import { ENTERTAINMENT_DISCIPLINES, restoreEntertainmentState } from '../../../gameplay/EntertainmentEcosystem';
 import {
@@ -119,6 +120,22 @@ export default function WorknetCareerRecord({
     setSelectedTrack(stationTrack(activeStation));
   }, [activeStation]);
 
+  const selectedCareer = CAREER_REGISTRY[selectedTrack];
+  if (!selectedCareer) {
+    const directoryEntry = INSTITUTIONAL_REGISTRY[activeStation];
+    return (
+      <div className="worknet-view-scroll wn-dossier-shell">
+        <section className="worknet-card space-y-2">
+          <span className="worknet-kicker">Institution Directory</span>
+          <h2 className="text-lg font-extrabold text-slate-900">{directoryEntry.fullName}</h2>
+          <p className="text-xs text-slate-600">
+            This institution is listed in WORKNET, but it has no authored career pathway, employment contract, or salary catalog.
+          </p>
+        </section>
+      </div>
+    );
+  }
+
   const currentStation = careerStation(selectedTrack) as WorkplaceStationId;
   const theme = INSTITUTIONAL_REGISTRY[currentStation] || INSTITUTIONAL_REGISTRY.dga;
   const careerEval = evaluateCareerPromotion(selectedTrack, player);
@@ -198,7 +215,7 @@ export default function WorknetCareerRecord({
         <div className="wn-kpi-strip">
           <div className="wn-kpi-tile">
             <small>Active Contracts</small>
-            <strong>{activeContractsCount} / {Object.keys(INSTITUTIONAL_REGISTRY).length}</strong>
+            <strong>{activeContractsCount} / {Object.keys(CAREER_REGISTRY).length}</strong>
             <span>Divisions affiliated</span>
           </div>
           <div className="wn-kpi-tile">
@@ -239,7 +256,9 @@ export default function WorknetCareerRecord({
         <div className="wn-contracts-grid">
           {Object.values(INSTITUTIONAL_REGISTRY).map(inst => {
             const track = stationTrack(inst.id);
-            const contract = contracts[track];
+            const career = CAREER_REGISTRY[track];
+            const directoryOnly = DIRECTORY_ONLY_INSTITUTIONS.some(id => id === inst.id);
+            const contract = career ? contracts[track] : undefined;
             const isSelected = selectedTrack === track;
             const InstIcon = inst.icon;
             const meetsClearance = clearance >= inst.clearanceRequired;
@@ -247,10 +266,11 @@ export default function WorknetCareerRecord({
             return (
               <div
                 key={inst.id}
-                role="button"
-                tabIndex={0}
-                onClick={() => handleSelectStation(inst.id)}
-                onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handleSelectStation(inst.id); } }}
+                role={career ? 'button' : undefined}
+                tabIndex={career ? 0 : undefined}
+                aria-disabled={!career}
+                onClick={career ? () => handleSelectStation(inst.id) : undefined}
+                onKeyDown={career ? e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handleSelectStation(inst.id); } } : undefined}
                 className="wn-contract-card"
                 data-selected={isSelected}
                 data-active-contract={Boolean(contract)}
@@ -284,12 +304,14 @@ export default function WorknetCareerRecord({
 
                 <div className="text-[11px] space-y-0.5">
                   <div className="font-semibold text-slate-800 truncate">
-                    {contract ? contract.position : `Open Appointment · ${inst.shortOrg}`}
+                    {career ? contract ? contract.position : `Open Appointment · ${inst.shortOrg}` : 'Institution directory listing'}
                   </div>
                   <div className="text-[10px] text-slate-500 font-mono">
-                    {contract
-                      ? `${contractSalary(contract, stationTrack(inst.id))} ₢ / cycle · ${contract.pathwayChoice === 'supervisor' ? 'Supervisor' : 'Specialist'}`
-                      : `${CAREER_REGISTRY[stationTrack(inst.id)].baseSalaryCredits} ₢ / cycle · Clearance Tier ${inst.clearanceRequired}+`}
+                    {career
+                      ? contract
+                        ? `${contractSalary(contract, stationTrack(inst.id))} ₢ / cycle · ${contract.pathwayChoice === 'supervisor' ? 'Supervisor' : 'Specialist'}`
+                        : `${career.baseSalaryCredits} ₢ / cycle · Clearance Tier ${inst.clearanceRequired}+`
+                      : directoryOnly ? 'No career contract or salary catalog' : 'Career data unavailable'}
                   </div>
                 </div>
 
@@ -297,7 +319,9 @@ export default function WorknetCareerRecord({
                   <span className="text-[10px] font-mono text-slate-500">
                     Backlog: {worknetSim.workloads[inst.id]?.backlog ?? 0}u
                   </span>
-                  {contract ? (
+                  {!career ? (
+                    <span className="text-[10px] font-semibold text-slate-500">Directory only</span>
+                  ) : contract ? (
                     <span className="text-[10px] font-semibold" style={{ color: inst.accentColor }}>
                       {isSelected ? 'Inspecting File ●' : 'Inspect File →'}
                     </span>

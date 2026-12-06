@@ -2,7 +2,7 @@ import { CAREER_REGISTRY, careerStation, stationCareer } from './CareerRegistry'
 import { MISSION_CATALOG, WORKNET_ASSIGNMENTS } from './MissionCatalog';
 import { WORK_DEFINITIONS, LINKED_ACTIVITIES } from './ActivityEngine';
 import { CAREER_TRACK_SPECS, WORKNET_DOMAIN_TASKS } from './WorldEventEngine';
-import { INSTITUTIONAL_REGISTRY, INITIAL_DELEGATION_TASKS, INITIAL_SCHEDULE_ITEMS, INITIAL_SUBORDINATE_LEAVES, CANONICAL_DYNAMIC_EVENTS } from './WorkplaceDefinitions';
+import { DIRECTORY_ONLY_INSTITUTIONS, INSTITUTIONAL_REGISTRY, INITIAL_DELEGATION_TASKS, INITIAL_SCHEDULE_ITEMS, INITIAL_SUBORDINATE_LEAVES, CANONICAL_DYNAMIC_EVENTS } from './WorkplaceDefinitions';
 import { OPPORTUNITIES, DISPATCH_SCHEDULE } from './AssignmentFlow';
 import { DISCOVERY_POINTS, HIDDEN_OPPORTUNITIES } from './ProgressionEngine';
 
@@ -10,7 +10,7 @@ import { DISCOVERY_POINTS, HIDDEN_OPPORTUNITIES } from './ProgressionEngine';
 export const GAMEPLAY_REGISTRY = {
   careers: CAREER_REGISTRY, missions: WORKNET_ASSIGNMENTS, missionList: MISSION_CATALOG,
   procedures: WORK_DEFINITIONS, activities: LINKED_ACTIVITIES, progression: CAREER_TRACK_SPECS,
-  institutions: INSTITUTIONAL_REGISTRY, delegation: INITIAL_DELEGATION_TASKS,
+  institutions: INSTITUTIONAL_REGISTRY, directoryOnlyInstitutions: DIRECTORY_ONLY_INSTITUTIONS, delegation: INITIAL_DELEGATION_TASKS,
   shifts: INITIAL_SCHEDULE_ITEMS, leaves: INITIAL_SUBORDINATE_LEAVES, events: CANONICAL_DYNAMIC_EVENTS,
   opportunities: OPPORTUNITIES, dispatches: DISPATCH_SCHEDULE, discoveries: DISCOVERY_POINTS,
   hiddenOpportunities: HIDDEN_OPPORTUNITIES, domainTasks: WORKNET_DOMAIN_TASKS,
@@ -26,6 +26,7 @@ export function validateGameplayRegistry(registry = GAMEPLAY_REGISTRY): string[]
   for (const [id, career] of Object.entries(registry.careers)) {
     check(id === career.id, `careers.${id}`, 'key differs from ID');
     check(registry.institutions[careerStation(id)], `careers.${id}`, 'unknown institution');
+    check(stationCareer(career.stationId) === id, `careers.${id}.stationId`, 'career link does not resolve back to this career');
     check(career.relevantSkills.length && career.tierTitles.length === career.xpThresholds.length, `careers.${id}`, 'invalid skills or tiers');
     check(registry.progression[id]?.rankTitles === career.tierTitles, `careers.${id}`, 'progression must use catalog titles');
     for (const missionId of career.qualificationMissionIds) check(registry.missions[missionId]?.track === id, `careers.${id}.qualifications`, `unknown qualification ${missionId}`);
@@ -63,8 +64,19 @@ export function validateGameplayRegistry(registry = GAMEPLAY_REGISTRY): string[]
   }
   const people = Object.values(registry.institutions).flatMap(org => org.coworkers.map(c => c.id));
   unique(people, 'institutions.coworkers');
+  unique([...registry.directoryOnlyInstitutions], 'institutions.directoryOnly');
+  for (const id of registry.directoryOnlyInstitutions) {
+    check(registry.institutions[id], `institutions.directoryOnly.${id}`, 'unknown institution');
+    check(!registry.careers[stationCareer(id)], `institutions.directoryOnly.${id}`, 'directory-only institution has an authored career');
+  }
   for (const org of Object.values(registry.institutions)) {
-    check(registry.careers[stationCareer(org.id)], `institutions.${org.id}`, 'unknown career');
+    const career = registry.careers[stationCareer(org.id)];
+    if (registry.directoryOnlyInstitutions.includes(org.id as typeof registry.directoryOnlyInstitutions[number])) {
+      check(!career, `institutions.${org.id}`, 'directory-only institution has an authored career');
+    } else {
+      check(career, `institutions.${org.id}`, 'unknown career');
+      if (career) check(career.stationId === org.id, `institutions.${org.id}`, 'career is linked to a different institution');
+    }
     for (const duty of org.routineDuties) {
       reward(duty.rewardCredits, `duties.${duty.id}.credits`); reward(duty.rewardXP, `duties.${duty.id}.xp`);
     }

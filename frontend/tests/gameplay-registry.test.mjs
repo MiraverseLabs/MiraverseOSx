@@ -4,6 +4,7 @@ import { registerHooks } from 'node:module';
 registerHooks({ resolve(s, c, next) { try { return next(s, c); } catch (e) { if (e.code !== 'ERR_MODULE_NOT_FOUND' || !s.startsWith('.')) throw e; return next(`${s}.ts`, c); } } });
 
 const { GAMEPLAY_REGISTRY: registry, validateGameplayRegistry } = await import('../src/gameplay/GameplayRegistry.ts');
+const { DIRECTORY_ONLY_INSTITUTIONS } = await import('../src/gameplay/WorkplaceDefinitions.ts');
 const { CAREER_REGISTRY, contractSalary } = await import('../src/gameplay/CareerRegistry.ts');
 const { CAREERS, MISSIONS } = await import('../src/db/miraverseDb.ts');
 const { evaluateFiveDimensions, calculateCompensation } = await import('../src/gameplay/WorknetCoreSystems.ts');
@@ -27,6 +28,21 @@ test('invalid authoring produces actionable errors for dangling stages, compensa
   assert.ok(errors.some(e => e.includes('missions.qn-01.rewardCredits')));
   assert.ok(errors.some(e => e.includes('activities.broken.m')));
   assert.ok(errors.some(e => e.includes('shifts.sch-01')));
+});
+
+test('directory-only institutions are explicit and ordinary career links remain validated', () => {
+  assert.deepEqual([...DIRECTORY_ONLY_INSTITUTIONS], ['armed-forces', 'royal-service', 'chivalric-service', 'professional-sports']);
+  assert.deepEqual(validateGameplayRegistry(), []);
+
+  const { dga: _dga, ...careersWithoutDga } = registry.careers;
+  const missingCareer = validateGameplayRegistry({ ...registry, careers: careersWithoutDga });
+  assert.ok(missingCareer.some(e => e === 'institutions.dga: unknown career'));
+
+  const invalidCareerLink = validateGameplayRegistry({
+    ...registry,
+    careers: { ...registry.careers, dga: { ...registry.careers.dga, stationId: 'finance' } },
+  });
+  assert.ok(invalidCareerLink.some(e => e === 'careers.dga.stationId: career link does not resolve back to this career'));
 });
 
 test('career summary excludes unrelated skills, global XP and other career assignments', () => {

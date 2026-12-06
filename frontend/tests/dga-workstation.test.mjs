@@ -67,6 +67,8 @@ test('default session opens Briefings for authorized command director and preser
   const session = createDefaultWorkstationSession(auth);
   assert.equal(session.windows.length, 1);
   assert.equal(session.windows[0].appId, 'briefings');
+  assert.equal(session.windows[0].maximized, true);
+  assert.equal(session.rightRailOpen, false);
   assert.equal(session.activeWindowId, session.windows[0].id);
 });
 
@@ -157,6 +159,13 @@ test('session persistence round-trip and corrupt storage recovery', () => {
   const storage = memoryStorage();
 
   let session = createDefaultWorkstationSession(auth);
+  session = {
+    ...session,
+    windows: session.windows.map((win) => win.appId === 'briefings'
+      ? { ...win, x: 63, y: 47, width: 880, height: 540, maximized: false }
+      : win),
+    rightRailOpen: true,
+  };
   session = openOrFocusAppWindow(session, 'trace', auth).session;
   session.shiftPhase = 'active';
   session.shiftHandoverNotes = 'Monitor DGA-26-356 toxicology chain.';
@@ -164,6 +173,12 @@ test('session persistence round-trip and corrupt storage recovery', () => {
 
   const restored = loadWorkstationSession(auth, storage);
   assert.equal(restored.windows.length, 2);
+  const restoredBriefing = restored.windows.find((win) => win.appId === 'briefings');
+  assert.deepEqual(
+    { x: restoredBriefing.x, y: restoredBriefing.y, width: restoredBriefing.width, height: restoredBriefing.height, maximized: restoredBriefing.maximized },
+    { x: 63, y: 47, width: 880, height: 540, maximized: false },
+  );
+  assert.equal(restored.rightRailOpen, true);
   assert.equal(restored.shiftPhase, 'active');
   assert.equal(restored.shiftHandoverNotes, 'Monitor DGA-26-356 toxicology chain.');
 
@@ -172,6 +187,8 @@ test('session persistence round-trip and corrupt storage recovery', () => {
   const recovered = loadWorkstationSession(auth, storage);
   assert.equal(recovered.windows.length, 1);
   assert.equal(recovered.windows[0].appId, 'briefings');
+  assert.equal(recovered.windows[0].maximized, true);
+  assert.equal(recovered.rightRailOpen, false);
 
   // Unavailable/throwing storage returns false without throwing
   const brokenStorage = {

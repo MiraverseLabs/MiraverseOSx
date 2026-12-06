@@ -1,4 +1,4 @@
-import { worldStorageKeys, validWorldEntries, validWorldRecord, type StorageLike, type WorldEntries } from './worldRecords.ts';
+import { inspectWorldRecords, validWorldEntries, type StorageLike, type WorldEntries } from './worldRecords.ts';
 export { WORLD_KEYS, type WorldEntries } from './worldRecords.ts';
 export interface WorldSnapshot { serverId: string; revision: number; updatedAt: string | null; entries: WorldEntries }
 export interface SaveStatus { state: 'loading' | 'saved' | 'saving' | 'offline' | 'conflict'; message: string; updatedAt?: string | null }
@@ -6,14 +6,9 @@ interface SyncMeta { serverId: string; revision: number; hash: string }
 const META_KEY = 'miraverse-world-sync-v1';
 export function serializeEntries(entries: WorldEntries) { return JSON.stringify(Object.fromEntries(Object.keys(entries).sort().map(key => [key, entries[key]]))); }
 export function readWorldEntries(storage: StorageLike): WorldEntries {
-  const entries: WorldEntries = {};
-  for (const key of worldStorageKeys(storage)) {
-    const raw = storage.getItem(key);
-    if (raw !== null) {
-      if (!validWorldRecord(key, raw)) throw new Error(`Cannot save malformed world record: ${key}`);
-      entries[key] = raw;
-    }
-  }
+  const { entries, damagedRecords } = inspectWorldRecords(storage);
+  const damagedKey = Object.keys(damagedRecords)[0];
+  if (damagedKey) throw new Error(`Cannot save malformed world record: ${damagedKey}`);
   return entries;
 }
 export function validSnapshot(value: any): value is WorldSnapshot {
@@ -62,9 +57,15 @@ export class WorldSyncClient {
     if (this.busy) return;
     this.busy = true;
     try {
-      const local = readWorldEntries(this.storage); const localHash = await fingerprint(local);
+      const { entries: local, damagedRecords } = inspectWorldRecords(this.storage);
+      const localHash = await fingerprint(local);
       const { snapshot } = await this.call('GET'); this.remote = snapshot;
       const remoteHash = await fingerprint(snapshot.entries);
+      if (Object.keys(damagedRecords).length) {
+        this.connected = true;
+        this.report('conflict', 'Review saved world · damaged device records');
+        return;
+      }
       const sameServer = this.meta?.serverId === snapshot.serverId;
       if (localHash === remoteHash) await this.remember(snapshot);
       else if (snapshot.revision === 0) { this.meta = { serverId: snapshot.serverId, revision: 0, hash: remoteHash }; this.connected = true; await this.upload(local); }
@@ -90,7 +91,16 @@ export class WorldSyncClient {
     if (this.busy || this.status.state === 'conflict') return;
     if (!this.connected) { if (reconnectNow || Date.now() >= this.nextReconnectAt) await this.start(false); return; }
     this.busy = true;
-    try { const entries = readWorldEntries(this.storage); if (await fingerprint(entries) !== this.meta?.hash) await this.upload(entries); }
+    try {
+      const { entries, damagedRecords } = inspectWorldRecords(this.storage);
+      if (Object.keys(damagedRecords).length) {
+        const { snapshot } = await this.call('GET');
+        this.remote = snapshot; this.connected = true;
+        this.report('conflict', 'Review saved world · damaged device records');
+        return;
+      }
+      if (await fingerprint(entries) !== this.meta?.hash) await this.upload(entries);
+    }
     catch { this.offline(); }
     finally { this.busy = false; }
   }

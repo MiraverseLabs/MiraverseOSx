@@ -19,7 +19,7 @@ function backend(entries = {}, revision = 0) {
     return Response.json(world);
   } }; return api;
 }
-function client(storage, api) { const restored = []; let reloads = 0; return { restored, get reloads() { return reloads; }, sync: new WorldSyncClient(storage, api.fetch, async entries => { restored.push(readWorldEntries(storage)); for (const key of Object.keys(readWorldEntries(storage))) storage.removeItem(key); for (const [key,value] of Object.entries(entries)) storage.setItem(key,value); }, () => reloads++) }; }
+function client(storage, api) { const restored = []; let reloads = 0; return { restored, get reloads() { return reloads; }, sync: new WorldSyncClient(storage, api.fetch, async entries => { restored.push(Object.fromEntries(storage.data)); for (const key of storage.data.keys()) storage.removeItem(key); for (const [key,value] of Object.entries(entries)) storage.setItem(key,value); }, () => reloads++) }; }
 
 test('first connection imports existing progress and mail together without resetting local state', async () => {
   const storage = memory({ [OS]: save('Existing player'), [MAIL]: JSON.stringify({ state: { emails: [{ id: 'dispatch' }] } }) });
@@ -75,6 +75,21 @@ test('unsupported endpoints and malformed snapshots keep device progress usable'
   assert.equal(sync.getStatus().state, 'offline'); assert.equal(storage.getItem(OS), save('Retained'));
   assert.equal(validSnapshot({ serverId: 'test', revision: 1, entries: { credentials: '{}' } }), false);
   assert.equal(validSnapshot({ serverId: 'test', revision: -1, entries: {} }), false);
+});
+test('malformed local data reports a reachable-server conflict without uploading or replacing device progress', async () => {
+  const damaged = '{"broken":';
+  const storage = memory({ [OS]: save('Device'), 'miraverse-medical-v1': damaged });
+  const api = backend({ [OS]: save('Database') }, 2);
+  const { sync } = client(storage, api);
+  await sync.start();
+  assert.equal(sync.getStatus().state, 'conflict');
+  assert.equal(api.puts, 0);
+  assert.equal(storage.getItem(OS), save('Device'));
+  assert.equal(storage.getItem('miraverse-medical-v1'), damaged);
+  await sync.loadDatabaseCopy();
+  assert.equal(sync.getStatus().state, 'saved');
+  assert.equal(storage.getItem(OS), save('Database'));
+  assert.equal(storage.getItem('miraverse-medical-v1'), null);
 });
 test('unrelated local storage and credentials never enter the world snapshot', () => {
   const storage = memory({ [OS]: save('Player'), password: 'private', unrelated: 'not JSON' });

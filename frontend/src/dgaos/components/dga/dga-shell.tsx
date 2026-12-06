@@ -591,7 +591,7 @@ export function DgaShell({ traceWorkbenchNode, onOpenCaseNotebook }: DgaShellPro
     <div
       data-dga-theme="workstation"
       data-phone-active={activeWindow?.appId === 'phone' && !activeWindow.minimized}
-      className="dga-shell h-full w-full flex flex-col bg-[#181B20] text-[#DCE1E4] dga-font-ui antialiased overflow-hidden select-none"
+      className="dga-shell h-full w-full flex flex-col bg-[#181B20] text-[#DCE1E4] dga-font-ui antialiased overflow-hidden"
     >
       {/* 1. MATTE INSTITUTIONAL TOP BAR */}
       <header className="bg-[#181B20] text-[#DCE1E4] border-b border-[#303740] flex items-center justify-between gap-2 text-[11px] shrink-0 z-30 whitespace-nowrap">
@@ -842,7 +842,7 @@ export function DgaShell({ traceWorkbenchNode, onOpenCaseNotebook }: DgaShellPro
       <div className="flex-1 min-h-0 flex overflow-hidden">
         <main
           ref={canvasRef}
-          className="dga-workstation-canvas relative flex-1 min-w-0 min-h-0 overflow-hidden bg-[#181B20]"
+          className="dga-workstation-canvas relative flex-1 min-w-0 min-h-0 overflow-hidden bg-[#181B20] select-text"
         >
           {/* Matte study backdrop image + opaque tonal scrim */}
           <div

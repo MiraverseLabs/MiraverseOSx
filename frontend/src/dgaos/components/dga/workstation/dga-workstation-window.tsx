@@ -103,7 +103,7 @@ export function DgaWorkstationWindow({
     }
   };
 
-  const headerH = density === 'compact' ? 'h-8' : 'h-9';
+  const headerH = density === 'compact' ? 'h-7' : 'h-8';
 
   return (
     <section
@@ -126,11 +126,11 @@ export function DgaWorkstationWindow({
             }
       }
       className={`dga-wm-window absolute flex flex-col overflow-hidden bg-[var(--dga-bg-surface)] text-[var(--dga-ink)] transition-shadow duration-150 ${
-        win.maximized ? 'rounded-none border-0' : 'rounded-[6px] border'
-      } ${
-        isActive
-          ? 'border-[var(--dga-accent-warm)] shadow-[0_18px_42px_rgba(0,0,0,0.58)]'
-          : 'border-[var(--dga-border-subtle)] shadow-[0_10px_28px_rgba(0,0,0,0.42)]'
+        win.maximized
+          ? 'rounded-none border-0 shadow-none'
+          : isActive
+            ? 'rounded-[5px] border border-[var(--dga-accent-warm)] shadow-[0_12px_28px_rgba(0,0,0,0.42)]'
+            : 'rounded-[5px] border border-[var(--dga-border-subtle)] shadow-[0_8px_20px_rgba(0,0,0,0.32)]'
       }`}
     >
       {/* Matte Window Titlebar */}
@@ -139,7 +139,7 @@ export function DgaWorkstationWindow({
         onPointerMove={handleTitlePointerMove}
         onPointerUp={handleTitlePointerUp}
         onDoubleClick={() => onToggleMaximize(win.id)}
-        className={`${headerH} shrink-0 px-3 flex items-center justify-between gap-2 select-none border-b ${
+        className={`${headerH} shrink-0 px-2.5 flex items-center justify-between gap-2 select-none border-b ${
           isActive
             ? 'bg-[var(--dga-bg-canvas)] border-[var(--dga-border)]'
             : 'bg-[var(--dga-bg-surface)] border-[var(--dga-border-subtle)]'

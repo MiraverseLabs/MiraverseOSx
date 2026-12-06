@@ -441,7 +441,7 @@ export function createDefaultWorkstationSession(
       height: defaultApp.defaultSize.height,
       zIndex: 10,
       minimized: false,
-      maximized: Boolean(defaultApp.defaultMaximized),
+      maximized: true,
     },
     canvasSize
   );
@@ -450,7 +450,7 @@ export function createDefaultWorkstationSession(
     windows: [initialWindow],
     activeWindowId: initialWindow.id,
     nextZIndex: 11,
-    rightRailOpen: true,
+    rightRailOpen: false,
     density: 'comfortable',
     notificationsMuted: false,
     shiftPhase: 'briefing',
@@ -497,7 +497,7 @@ export function sanitizeWorkstationSession(
     const fallback = createDefaultWorkstationSession(authority, canvasSize);
     return {
       ...fallback,
-      rightRailOpen: typeof session.rightRailOpen === 'boolean' ? session.rightRailOpen : true,
+      rightRailOpen: typeof session.rightRailOpen === 'boolean' ? session.rightRailOpen : fallback.rightRailOpen,
       density: session.density === 'compact' ? 'compact' : 'comfortable',
       notificationsMuted: Boolean(session.notificationsMuted),
       shiftPhase: session.shiftPhase || 'briefing',
@@ -519,7 +519,7 @@ export function sanitizeWorkstationSession(
     windows: filteredWindows,
     activeWindowId: activeValid,
     nextZIndex: Math.max(session.nextZIndex || 11, maxZ + 1),
-    rightRailOpen: typeof session.rightRailOpen === 'boolean' ? session.rightRailOpen : true,
+    rightRailOpen: typeof session.rightRailOpen === 'boolean' ? session.rightRailOpen : false,
     density: session.density === 'compact' ? 'compact' : 'comfortable',
     notificationsMuted: Boolean(session.notificationsMuted),
     shiftPhase:

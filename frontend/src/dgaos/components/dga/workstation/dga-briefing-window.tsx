@@ -134,14 +134,14 @@ export function DgaBriefingWindow({
   };
 
   return (
-    <div className="flex-1 min-h-0 flex bg-[#181B20] text-[#DCE1E4] dga-font-ui overflow-hidden">
+    <div className="dga-briefing-layout flex-1 min-h-0 flex bg-[#181B20] text-[#DCE1E4] dga-font-ui overflow-hidden">
       {/* Left Matte Correspondence Navigation */}
       <nav
         aria-label="Briefing sections"
-        className="w-48 shrink-0 bg-[#1B1F26] border-r border-[#303740] p-2.5 flex flex-col justify-between gap-3"
+        className="dga-briefing-navigation w-48 shrink-0 bg-[#1B1F26] border-r border-[#303740] p-2.5 flex flex-col justify-between gap-3"
       >
-        <div className="space-y-1">
-          <div className="px-2 py-1 text-[10px] font-bold uppercase tracking-[0.14em] text-[#B4A99A]">
+        <div className="dga-briefing-nav-list space-y-1">
+          <div className="px-2 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-[#B4A99A]">
             Desk Folio
           </div>
           {navItems.map((item) => {
@@ -151,7 +151,7 @@ export function DgaBriefingWindow({
                 key={item.id}
                 type="button"
                 onClick={() => setSection(item.id)}
-                className={`w-full px-2.5 py-2 rounded-[4px] flex items-center justify-between text-[12px] transition-colors cursor-pointer ${
+                className={`w-full px-2.5 py-2 rounded-[4px] flex items-center justify-between text-[13px] transition-colors cursor-pointer ${
                   active
                     ? 'bg-[#303740] text-[#F4F0E9] font-semibold border border-[#4E626F]'
                     : 'text-[#B4A99A] hover:bg-[#242A33] hover:text-[#DCE1E4] border border-transparent'
@@ -172,9 +172,9 @@ export function DgaBriefingWindow({
         </div>
 
         {/* Shift Lifecycle Box */}
-        <div className="p-2.5 rounded-[4px] bg-[#222730] border border-[#303740] space-y-2 text-[11px]">
+        <div className="p-2.5 rounded-[4px] bg-[#222730] border border-[#303740] space-y-2 text-[12px]">
           <div className="flex items-center justify-between text-[#B4A99A]">
-            <span className="uppercase tracking-wider text-[9.5px] font-bold">Shift Status</span>
+            <span className="uppercase tracking-wider text-[10.5px] font-bold">Shift Status</span>
             <span className="font-mono text-[#DCE1E4] uppercase">{shiftPhase}</span>
           </div>
           <div className="grid grid-cols-1 gap-1">
@@ -210,42 +210,42 @@ export function DgaBriefingWindow({
       </nav>
 
       {/* Main Warm Parchment Document Surface */}
-      <div className="flex-1 min-w-0 overflow-y-auto dga-scroll bg-[#222730] p-4 md:p-6">
-        <div className="max-w-4xl mx-auto bg-[#F4F0E9] text-[#181B20] border border-[#C9B6A4] rounded-[4px] shadow-[0_12px_30px_rgba(0,0,0,0.35)] overflow-hidden">
+      <div className="flex-1 min-w-0 overflow-y-auto dga-scroll bg-[#F4F0E9]">
+        <div className="min-h-full w-full max-w-[1200px] mx-auto bg-[#F4F0E9] text-[#181B20] overflow-hidden">
           {/* Official Masthead */}
-          <div className="px-6 py-4 bg-[#EAE3D5] border-b border-[#C9B6A4] flex flex-wrap items-center justify-between gap-4">
+          <div className="dga-briefing-masthead px-5 md:px-8 py-4 bg-[#EAE3D5] border-b border-[#C9B6A4] flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-3">
               <DgaDepartmentInsignia insignia="DGA" size={34} />
               <div>
-                <div className="dga-font-insignia text-[12px] font-bold tracking-[0.14em] text-[#2A241E]">
+                <div className="dga-font-insignia text-[14px] font-bold tracking-[0.14em] text-[#2A241E]">
                   DEPARTMENT OF GLOBAL AFFAIRS
                 </div>
-                <div className="text-[10.5px] uppercase tracking-[0.16em] text-[#665B4D] font-semibold">
+                <div className="text-[12px] uppercase tracking-[0.16em] text-[#665B4D] font-semibold">
                   Internal Correspondence · Secure Enclave HQ-04
                 </div>
               </div>
             </div>
-            <div className="text-right font-mono text-[10.5px] text-[#4C4338]">
+            <div className="text-right font-mono text-[12px] text-[#4C4338]">
               <div>OPERATOR: <strong className="text-[#181B20]">{profile.name}</strong></div>
               <div>{authority.roleLabel} · CLEARANCE L{authority.clearanceLevel}</div>
             </div>
           </div>
 
-          <div className="p-6 space-y-6 dga-font-records">
+          <div className="p-5 md:p-8 space-y-7 dga-font-records">
             {section === 'briefing' && (
               <>
                 <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#D9CFBE] pb-4">
                   <div>
-                    <h1 className="dga-font-display text-2xl font-bold text-[#181B20] tracking-tight">
+                    <h1 className="dga-font-display text-3xl font-bold text-[#181B20] tracking-tight">
                       Shift Briefing
                     </h1>
-                    <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-0.5 text-[12px] text-[#4C4338]">
+                    <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-0.5 text-[13px] text-[#4C4338]">
                       <dt className="font-semibold">From:</dt>
                       <dd>Executive Operations, DGA HQ</dd>
                       <dt className="font-semibold">To:</dt>
                       <dd>{profile.name} ({authority.department})</dd>
                       <dt className="font-semibold">Shift Phase:</dt>
-                      <dd className="uppercase font-mono text-[11px] text-[#202B33]">{shiftPhase}</dd>
+                      <dd className="uppercase font-mono text-[12px] text-[#202B33]">{shiftPhase}</dd>
                     </dl>
                   </div>
 
@@ -253,7 +253,7 @@ export function DgaBriefingWindow({
                     <button
                       type="button"
                       onClick={() => onOpenApp('operations')}
-                      className="px-3 py-1.5 rounded-[3px] bg-[#202B33] hover:bg-[#344C5A] text-[#F4F0E9] text-[12px] font-semibold flex items-center gap-1.5 cursor-pointer"
+                      className="px-3 py-1.5 rounded-[3px] bg-[#202B33] hover:bg-[#344C5A] text-[#F4F0E9] text-[13px] font-semibold flex items-center gap-1.5 cursor-pointer"
                     >
                       <span>Open Operations Table</span>
                       <ChevronRight className="w-3.5 h-3.5" />
@@ -262,7 +262,7 @@ export function DgaBriefingWindow({
                       <button
                         type="button"
                         onClick={() => onOpenApp('trace')}
-                        className="px-3 py-1.5 rounded-[3px] bg-[#182B29] hover:bg-[#30463F] text-[#E9E2D4] text-[12px] font-semibold flex items-center gap-1.5 cursor-pointer"
+                        className="px-3 py-1.5 rounded-[3px] bg-[#182B29] hover:bg-[#30463F] text-[#E9E2D4] text-[13px] font-semibold flex items-center gap-1.5 cursor-pointer"
                       >
                         <span>Open TRACE Lab</span>
                         <ArrowUpRight className="w-3.5 h-3.5" />
@@ -274,13 +274,13 @@ export function DgaBriefingWindow({
                 {/* Active Alerts */}
                 {alerts.length > 0 && (
                   <div className="space-y-2">
-                    <div className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#6D2832]">
+                    <div className="text-[12px] font-bold uppercase tracking-[0.14em] text-[#6D2832]">
                       Active Advisories ({alerts.length})
                     </div>
                     {alerts.slice(0, 3).map((al) => (
                       <div
                         key={al.id}
-                        className="px-3 py-2 rounded-[3px] bg-[#EAE1DA] border border-[#C59B95] flex items-center justify-between gap-3 text-[12px]"
+                        className="px-3 py-2 rounded-[3px] bg-[#EAE1DA] border border-[#C59B95] flex items-center justify-between gap-3 text-[13px]"
                       >
                         <div>
                           <span className="font-bold text-[#6D2832] mr-2">{al.title}</span>
@@ -301,20 +301,20 @@ export function DgaBriefingWindow({
                 {/* Current Operational Priorities */}
                 <div className="space-y-2.5">
                   <div className="flex items-center justify-between">
-                    <h2 className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#4C4338]">
+                    <h2 className="text-[13px] font-bold uppercase tracking-[0.14em] text-[#4C4338]">
                       Current Operational Priorities
                     </h2>
                     <button
                       type="button"
                       onClick={() => setSection('priorities')}
-                      className="text-[11px] font-semibold text-[#344C5A] hover:underline cursor-pointer"
+                      className="text-[12px] font-semibold text-[#344C5A] hover:underline cursor-pointer"
                     >
                       View all ({activeCases.length})
                     </button>
                   </div>
 
                   {activeCases.length === 0 ? (
-                    <div className="p-4 rounded-[3px] bg-[#EAE3D5] border border-[#D4C7B2] text-[12.5px] text-[#4C4338]">
+                    <div className="p-4 rounded-[3px] bg-[#EAE3D5] border border-[#D4C7B2] text-[14px] leading-relaxed text-[#4C4338]">
                       No active dockets assigned for your current clearance level. Open Operations Table or Service Directory to review new intake.
                     </div>
                   ) : (
@@ -331,10 +331,10 @@ export function DgaBriefingWindow({
                               {c.id}
                             </span>
                             <div className="min-w-0">
-                              <div className="text-[13px] font-bold text-[#181B20] truncate">
+                              <div className="text-[14px] font-bold text-[#181B20] truncate">
                                 {c.title}
                               </div>
-                              <div className="text-[11.5px] text-[#5D5346] truncate">
+                              <div className="text-[12.5px] text-[#5D5346] truncate">
                                 {c.leadSystem} · {c.incidentLocationText || c.department || 'Inter-Realm'} · {c.tasks.filter((t) => !t.completed).length} open tasks
                               </div>
                             </div>
@@ -355,10 +355,10 @@ export function DgaBriefingWindow({
                 {/* Additional Briefing Items */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
                   <div className="p-3.5 rounded-[3px] bg-[#EAE3D5] border border-[#D4C7B2] space-y-2">
-                    <div className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#4C4338]">
+                    <div className="text-[12px] font-bold uppercase tracking-[0.12em] text-[#4C4338]">
                       Additional Items
                     </div>
-                    <ul className="space-y-1.5 text-[12px] text-[#2B251E] list-disc pl-4">
+                    <ul className="space-y-1.5 text-[14px] text-[#2B251E] list-disc pl-4">
                       <li>{unreadComms.length} unread institutional message(s) in Secure Comms</li>
                       <li>{forensicRequests.length} active TRACE examination request(s) across dockets</li>
                       <li>{allTasks.filter((t) => !t.completed).length} pending case assignment(s)</li>
@@ -370,7 +370,7 @@ export function DgaBriefingWindow({
                     <div className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#4C4338]">
                       Duty Continuity Note
                     </div>
-                    <p className="text-[12px] text-[#3B332A] leading-relaxed">
+                    <p className="text-[14px] text-[#3B332A] leading-relaxed">
                       Work across investigation dossiers, forensic submissions, military personnel orders, and sovereign liaison remains optional per shift and persists automatically across sessions.
                     </p>
                   </div>

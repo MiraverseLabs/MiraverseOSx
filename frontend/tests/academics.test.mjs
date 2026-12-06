@@ -12,6 +12,7 @@ registerHooks({ resolve(specifier, context, next) {
 } });
 
 const { COURSES, academicSummary, calculateGpa, degreeProgress, emptyAcademics, isAdmittedToInstitution } = await import('../src/gameplay/Academics.ts');
+const { ENTRANCE_EXAMS } = await import('../src/gameplay/EnrollmentCatalog.ts');
 const { createAcademicActions, recordAcademicCompilation } = await import('../src/store/academicActions.ts');
 const { mergeSavedProgress } = await import('../src/store/osPersistence.ts');
 const { externalWebUrl } = await import('../src/apps/Browser/externalWeb.ts');
@@ -19,8 +20,8 @@ const { IN_GAME_PORTALS, browserTitle, resolveBrowserInput } = await import('../
 const { parseEduUrl, eduUrl } = await import('../src/apps/Browser/edu/eduRouter.ts');
 const { channelAccess } = await import('../src/integration/communicationsAccess.ts');
 
-function fixture(admin = false) {
-  let state = { isLoggedIn: true, gameplay: { academics: emptyAcademics(), identity: { canonicalPersonId: 'self' }, player: { isAdmin: admin, xp: 0, research: 0, organizationMemberships: {} } } };
+function fixture(admin = false, identity = {}) {
+  let state = { isLoggedIn: true, gameplay: { academics: emptyAcademics(), identity: { canonicalPersonId: 'self', ...identity }, player: { isAdmin: admin, xp: 0, research: 0, organizationMemberships: {} } } };
   const set = update => { state = { ...state, ...update(state) }; };
   const get = () => state;
   Object.assign(state, { addXP: n => state.gameplay.player.xp += n, addSkillXP: (_, n) => state.gameplay.player.research += n }, createAcademicActions(set, get));
@@ -30,10 +31,18 @@ function fixture(admin = false) {
 
 async function prepare(f, course) {
   if (!isAdmittedToInstitution(f.get().gameplay.academics, 'self', course.institution)) {
-    assert.equal((await f.run({ type: 'apply', institution: course.institution })).ok, true);
+    await matriculate(f, course.institution);
   }
   assert.equal((await f.run({ type: 'enroll', course: course.id })).ok, true);
   for (let lesson = 0; lesson < 3; lesson++) await f.run({ type: 'lesson', course: course.id, lesson });
+}
+async function matriculate(f, institution, application = {}) {
+  assert.equal((await f.run({ type: 'apply', institution, ...application })).ok, true);
+  const questions = ENTRANCE_EXAMS[institution] || [];
+  if (questions.length) {
+    assert.equal((await f.run({ type: 'submit-entrance-exam', institution, answers: questions.map(q => q.correctIndex) })).ok, true);
+  }
+  assert.equal((await f.run({ type: 'accept-offer', institution, enrollmentRole: application.enrollmentRole })).ok, true);
 }
 const answers = c => c.quiz.map(q => q.correct);
 
@@ -66,12 +75,18 @@ test('eighteen courses across three schools have valid prerequisites, lessons, a
 });
 
 test('admissions gates enrollment, issues Student IDs, unlocks Comms channels, and supports club memberships', async () => {
-  const f = fixture();
+  const f = fixture(false, { title: 'Empress-in-Training' });
   assert.equal(channelAccess(f.get().gameplay.player, 'regent-hall-commons'), false);
   assert.equal((await f.run({ type: 'enroll', course: 'empress-track-1' })).ok, false);
-  const admit = await f.run({ type: 'apply', institution: 'regent', programId: 'deg-rgh-empress', statement: 'Pursuing the Empress Track across all eight realms.' });
+  const admission = { programId: 'deg-rgh-empress', pathwayId: 'rhu-path-empress', statement: 'Pursuing the Empress Track across all eight realms.' };
+  const admit = await f.run({ type: 'apply', institution: 'regent', ...admission });
   assert.equal(admit.ok, true);
   assert.ok(f.get().gameplay.academics.admissions.self.regent.studentId.startsWith('RGH-1000-'));
+  assert.equal(f.get().gameplay.academics.admissions.self.regent.pathwayId, 'rhu-path-empress');
+  assert.equal((await f.run({ type: 'enroll', course: 'empress-track-1' })).ok, false);
+  assert.equal((await f.run({ type: 'submit-entrance-exam', institution: 'regent', answers: ENTRANCE_EXAMS.regent.map(q => q.correctIndex) })).ok, true);
+  assert.equal((await f.run({ type: 'enroll', course: 'empress-track-1' })).ok, false);
+  assert.equal((await f.run({ type: 'accept-offer', institution: 'regent' })).ok, true);
   assert.equal(channelAccess(f.get().gameplay.player, 'regent-hall-commons'), true);
   assert.equal((await f.run({ type: 'toggle-club', institution: 'regent', clubId: 'club-rgh-empress' })).ok, true);
   assert.deepEqual(f.get().gameplay.academics.clubs.self, ['club-rgh-empress']);
@@ -80,13 +95,15 @@ test('admissions gates enrollment, issues Student IDs, unlocks Comms channels, a
 
 test('dual enrollment is free after admission; lessons and prerequisite gates are enforced', async () => {
   const f = fixture();
-  await f.run({ type: 'apply', institution: 'cyberium' });
-  await f.run({ type: 'apply', institution: 'dawn' });
+  await matriculate(f, 'cyberium');
+  await matriculate(f, 'dawn');
+  assert.equal(f.get().gameplay.academics.admissions.self.cyberium.enrollmentRole, 'primary');
+  assert.equal(f.get().gameplay.academics.admissions.self.dawn.enrollmentRole, 'visiting');
   assert.equal((await f.run({ type: 'enroll', course: 'signals-2' })).ok, false);
   for (const course of ['signals-1', 'natural-sciences-1']) assert.equal((await f.run({ type: 'enroll', course })).ok, true);
   assert.equal((await f.run({ type: 'quiz', course: 'signals-1', answers: [0,0,0,0,0] })).ok, false);
   assert.equal((await f.run({ type: 'lesson', course: 'signals-1', lesson: 99 })).ok, false);
-  assert.equal(f.get().gameplay.player.xp, 50); // +25 per admission
+  assert.equal(f.get().gameplay.player.xp, 70); // +35 per matriculation
 });
 
 test('archive projects need opened sources and correct responses; retries preserve the best grade and reward once', async () => {
@@ -103,7 +120,7 @@ test('archive projects need opened sources and correct responses; retries preser
   await f.run({ type: 'project', course: c.id, answer: c.project.question.correct });
   assert.equal(f.record(c.id).bestScore, 100);
   assert.equal(calculateGpa(f.get().gameplay.academics.records.self, 'dawn'), 4.0);
-  assert.equal(f.get().gameplay.player.xp, 125); // 25 admission + 100 course completion
+  assert.equal(f.get().gameplay.player.xp, 135); // 35 matriculation + 100 course completion
   assert.equal(f.get().gameplay.player.research, 25);
   assert.equal((await f.run({ type: 'enroll', course: 'natural-sciences-2' })).ok, true);
 });
@@ -116,7 +133,7 @@ test('compiler evidence only comes from a successful compilation after opening t
   assert.equal((await f.run({ type: 'project', course: c.id, answer: c.project.question.correct })).ok, false);
   f.compile(); assert.ok(f.record(c.id).projectCompletedAt);
   await f.run({ type: 'quiz', course: c.id, answers: answers(c) }); f.compile();
-  assert.equal(f.get().gameplay.player.xp, 125); // 25 admission + 100 course completion
+  assert.equal(f.get().gameplay.player.xp, 135); // 35 matriculation + 100 course completion
 });
 
 test('students cannot mutate other citizens; registrar changes retain audit values and award no rewards', async () => {

@@ -75,7 +75,7 @@ export function DgaWorkstationDock({
         <div
           role="dialog"
           aria-label="DGAOS Application Launcher"
-          className="absolute left-3 bottom-[68px] w-[min(740px,calc(100vw-24px))] max-h-[70vh] overflow-y-auto dga-scroll bg-[#181B20] border border-[#4E626F] rounded-[6px] shadow-[0_20px_48px_rgba(0,0,0,0.72)] p-4 text-[#DCE1E4] dga-font-ui"
+          className="absolute left-3 bottom-[68px] w-[min(740px,calc(100cqw-24px))] max-h-[min(70cqh,calc(100cqh-88px))] overflow-y-auto dga-scroll bg-[#181B20] border border-[#4E626F] rounded-[6px] shadow-[0_20px_48px_rgba(0,0,0,0.72)] p-4 text-[#DCE1E4] dga-font-ui"
         >
           <div className="flex items-center justify-between border-b border-[#303740] pb-2.5 mb-3">
             <div>

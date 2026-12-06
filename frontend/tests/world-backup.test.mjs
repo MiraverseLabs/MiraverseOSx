@@ -21,8 +21,10 @@ const records = {
   trace_open_lab_notes: 'Unfinished notes - not JSON', trace_open_lab_logs: '[]',
   'trace_exam_draft_EX-1': '{"draft":"unsubmitted"}', 'DGAOS_SUGGESTION_STATE_case-A': '{"dismissed":["one"]}',
   'miraverse-issued-document-snapshots-v1': '[{"id":"issued"}]',
+  'miraverse-medical-v1': '{"state":{"prescriptions":[{"productId":"rx-aura-tonic","dosesRemaining":1}]},"version":0}',
+  'miraverse-postal-v1': '{"state":{"shipments":[{"id":"parcel-1"}],"collectedItems":["Keepsake"]},"version":0}',
 };
-test('portable backups round-trip agency, TRACE, draft, issued-document and per-case records', () => {
+test('portable backups round-trip agency, TRACE, draft, issued-document, medical, postal and per-case records', () => {
   const storage = memory({ ...records, password: 'do not export', unrelated: '{}' });
   const backup = createWorldBackup(storage);
   assert.deepEqual(parseWorldBackup(JSON.stringify(backup)), records);
@@ -31,6 +33,15 @@ test('portable backups round-trip agency, TRACE, draft, issued-document and per-
   assert.deepEqual(readWorldEntries(target), records);
   assert.equal(target.getItem('trace_exam_draft_stale'), null);
   assert.equal(target.getItem('password'), 'keep');
+});
+test('restoring an older world clears newer medical and postal progress', () => {
+  const target = memory({
+    'miraverse-medical-v1': records['miraverse-medical-v1'],
+    'miraverse-postal-v1': records['miraverse-postal-v1'],
+  });
+  applyWorldEntries(target, { 'miraverse-os-progress': '{"state":{"gameplay":{}},"version":1}' });
+  assert.equal(target.getItem('miraverse-medical-v1'), null);
+  assert.equal(target.getItem('miraverse-postal-v1'), null);
 });
 test('unknown keys and invalid record shapes are rejected before any restore writes', () => {
   const storage = memory(records);
@@ -48,4 +59,26 @@ test('restore preserves the displaced device world and rolls back a failed write
   assert.deepEqual(readWorldEntries(storage), records);
   const raw = [...storage.data.entries()].find(([key]) => key.startsWith('miraverse-world-backup-'))[1];
   assert.deepEqual(parseWorldBackup(raw), records);
+});
+test('explicit restore preserves malformed raw device records and can restore a good world', async () => {
+  const damaged = '{"state":{"prescriptions":["broken"]';
+  const storage = memory({ ...records, 'miraverse-medical-v1': damaged }); globalThis.localStorage = storage;
+  await restoreWorldEntries({ 'miraverse-os-progress': '{"state":{"gameplay":{"player":{"name":"Restored"}}},"version":1}' });
+  assert.equal(storage.getItem('miraverse-medical-v1'), null);
+  assert.equal(storage.getItem('miraverse-os-progress'), '{"state":{"gameplay":{"player":{"name":"Restored"}}},"version":1}');
+  const raw = [...storage.data.entries()].find(([key]) => key.startsWith('miraverse-world-backup-'))[1];
+  const saved = JSON.parse(raw);
+  assert.equal(saved.damagedRecords['miraverse-medical-v1'], damaged);
+  assert.equal(saved.entries['miraverse-postal-v1'], records['miraverse-postal-v1']);
+});
+test('failed restore rolls malformed local bytes back exactly', async () => {
+  const damaged = '{"state":{"collectedItems":["lost"]';
+  const previous = '{"state":{"gameplay":{"player":{"name":"Previous"}}},"version":1}';
+  const storage = memory({ 'miraverse-medical-v1': damaged, 'miraverse-os-progress': previous }); globalThis.localStorage = storage;
+  const original = storage.setItem;
+  let failOnce = true;
+  storage.setItem = (key, value) => { if (key === 'trace_records_v2' && failOnce) { failOnce = false; throw new Error('Storage full'); } original(key, value); };
+  await assert.rejects(restoreWorldEntries({ trace_records_v2: '[]' }), /Storage full/);
+  assert.equal(storage.getItem('miraverse-medical-v1'), damaged);
+  assert.equal(storage.getItem('miraverse-os-progress'), previous);
 });

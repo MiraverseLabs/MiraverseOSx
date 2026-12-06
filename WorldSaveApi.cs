@@ -18,7 +18,8 @@ internal sealed class WorldSaveApi
         "DGAOS_WORKSTATION_STATE_V3", "trace_active_case_data_v2", "trace_case_library_v1",
         "trace_records_v2", "trace_templates_v2", "trace_drafts_v2", "trace_session_v2", "trace_transmissions_v2",
         "trace_open_lab_notes", "trace_open_lab_logs", "miraverse-creator-studio-state-v1",
-        "miraverse-issued-document-snapshots-v1", "miraverse-external-services-v1", "miraverse-active-citizen-context-v1"
+        "miraverse-issued-document-snapshots-v1", "miraverse-external-services-v1", "miraverse-active-citizen-context-v1",
+        "miraverse-medical-v1", "miraverse-postal-v1"
     };
     private static readonly HashSet<string> ArrayKeys = new(StringComparer.Ordinal)
     {

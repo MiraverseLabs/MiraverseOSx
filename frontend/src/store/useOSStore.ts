@@ -341,19 +341,30 @@ export const useOSStore = create<OSStoreState>()(persist((rawSet, get) => {
     // Money is a one-way projection: player credits are authoritative, and the
     // linked simulation citizen's balance mirrors the delta idempotently.
     const link = state.gameplay?.livingWorldLink;
+    const updatedLink = nextPatch.gameplay && Object.prototype.hasOwnProperty.call(nextPatch.gameplay, 'livingWorldLink')
+      ? nextPatch.gameplay.livingWorldLink
+      : link;
     const before = state.gameplay?.player?.credits ?? 0;
     const after = player.credits ?? 0;
-    if (link && after !== before && Number.isSafeInteger(after - before)) {
+    if (link && updatedLink?.runId === link.runId && updatedLink.characterId === link.characterId
+      && after !== before && Number.isSafeInteger(after - before)) {
       const delta = after - before;
       const cycle = nextPatch.gameplay?.timeCycleCount ?? state.gameplay?.timeCycleCount ?? 0;
-      const requestId = creditMirrorRequestId(link, cycle);
-      enqueue(() => transact(link.runId, {
-        characterId: link.characterId,
-        kind: 'player_mirror',
-        amount: delta,
-        description: 'Player credit mirror',
-        requestId,
-      }).then((result) => { if (!result?.alreadyApplied) get().bumpCreditMirrorRevision(); }));
+      const requestLink = { ...link, creditMirrorRevision: link.creditMirrorRevision ?? 0 };
+      const requestId = creditMirrorRequestId(requestLink, cycle);
+      nextPatch.gameplay = {
+        ...nextPatch.gameplay,
+        livingWorldLink: { ...requestLink, creditMirrorRevision: requestLink.creditMirrorRevision + 1 },
+      };
+      enqueue(async () => {
+        await transact(link.runId, {
+          characterId: link.characterId,
+          kind: 'player_mirror',
+          amount: delta,
+          description: 'Player credit mirror',
+          requestId,
+        });
+      });
     }
     return nextPatch;
   });
@@ -913,6 +924,7 @@ export const useOSStore = create<OSStoreState>()(persist((rawSet, get) => {
         academics: emptyAcademics(),
         sessions: {},
         activeGameId: null,
+        livingWorldLink: null,
         claimedComms: [],
         onboardingPhase: 1,
         characterProfile: fresh.characterProfile,
@@ -951,7 +963,7 @@ export const useOSStore = create<OSStoreState>()(persist((rawSet, get) => {
     } catch {}
     try {
       const postMod = await import('./usePostalStore');
-      postMod.usePostalStore.setState({ shipments: [] } as any);
+      postMod.usePostalStore.setState({ shipments: [], collectedItems: [] });
     } catch {}
     try {
       const commsMod = commsModule;

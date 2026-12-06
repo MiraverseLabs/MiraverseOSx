@@ -6,12 +6,14 @@ export const WORLD_KEYS = [
   'trace_open_lab_notes', 'trace_open_lab_logs',
   'miraverse-creator-studio-state-v1', 'miraverse-issued-document-snapshots-v1',
   'miraverse-external-services-v1', 'miraverse-active-citizen-context-v1',
+  'miraverse-medical-v1', 'miraverse-postal-v1',
 ] as const;
 export const INDEXED_WORLD_KEYS = [
   'miraverse-canonical-identities-v1', 'trace_records_v2', 'trace_templates_v2',
   'trace_drafts_v2', 'trace_session_v2', 'trace_transmissions_v2',
 ] as const;
 export type WorldEntries = Record<string, string>;
+export interface WorldInspection { entries: WorldEntries; damagedRecords: WorldEntries }
 export interface StorageLike {
   getItem(key: string): string | null;
   setItem(key: string, value: string): void;
@@ -47,6 +49,17 @@ export function worldStorageKeys(storage: StorageLike): string[] {
     if (key && isWorldKey(key)) keys.add(key);
   }
   return [...keys].sort();
+}
+export function inspectWorldRecords(storage: StorageLike): WorldInspection {
+  const entries: WorldEntries = {};
+  const damagedRecords: WorldEntries = {};
+  for (const key of worldStorageKeys(storage)) {
+    const raw = storage.getItem(key);
+    if (raw === null) continue;
+    if (validWorldRecord(key, raw)) entries[key] = raw;
+    else damagedRecords[key] = raw;
+  }
+  return { entries, damagedRecords };
 }
 export function applyWorldEntries(storage: StorageLike, entries: WorldEntries): void {
   if (!validWorldEntries(entries)) throw new Error('The saved world contains invalid records.');

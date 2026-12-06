@@ -3,6 +3,8 @@
   background-color: #181B20;
   color: #DCE1E4;
   font-family: var(--dga-font-ui, 'Manrope', system-ui, sans-serif);
+  container-type: size;
+  container-name: dga-workstation;
 }
 
 .dga-shell {
@@ -12,21 +14,19 @@
 }
 
 .dga-shell > header {
-  height: 40px;
-  min-height: 40px;
-  max-height: 40px;
-  padding: 0 12px;
-  gap: 8px;
-  flex-wrap: nowrap;
+  min-height: 44px;
+  padding: 6px 12px;
+  gap: 6px 12px;
+  flex-wrap: wrap;
+  align-content: center;
   background: #181B20;
   border-bottom: 1px solid #303740;
-  overflow-x: auto;
-  scrollbar-width: none;
+  overflow: visible;
   align-items: center;
 }
 
-.dga-shell > header::-webkit-scrollbar {
-  display: none;
+.dga-workstation-canvas {
+  user-select: text;
 }
 
 .dga-shell > header > div {
@@ -34,7 +34,7 @@
 }
 
 .dga-shell > header .dga-operator-tools {
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   max-width: none;
   display: flex;
   align-items: center;
@@ -144,9 +144,58 @@
   }
 }
 
-@media (max-width: 1100px) {
+@container dga-window (max-width: 680px) {
+  .dga-shell .dga-briefing-layout {
+    flex-direction: column;
+    overflow-y: auto;
+  }
+
+  .dga-shell .dga-briefing-navigation {
+    width: auto;
+    flex-shrink: 0;
+    border-right: 0;
+    border-bottom: 1px solid #303740;
+    padding: 8px;
+  }
+
+  .dga-shell .dga-briefing-nav-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 4px;
+  }
+
+  .dga-shell .dga-briefing-nav-list > div {
+    grid-column: 1 / -1;
+  }
+
+  .dga-shell .dga-briefing-nav-list > button {
+    min-width: 0;
+  }
+
+  .dga-shell .dga-briefing-masthead {
+    align-items: flex-start;
+  }
+}
+
+@container dga-workstation (max-width: 1000px) {
   .dga-shell > header {
-    gap: 6px;
-    padding: 0 8px;
+    justify-content: flex-start;
+    padding: 6px 10px;
+  }
+
+  .dga-shell > header > div:last-child {
+    flex-basis: 100%;
+    padding-top: 5px;
+    border-top: 1px solid #303740;
+  }
+
+  .dga-shell > header .dga-operator-tools {
+    width: 100%;
+  }
+}
+
+@container dga-workstation (max-width: 680px) {
+  .dga-shell > header > div:first-child > button > span:last-child {
+    display: none;
   }
 }

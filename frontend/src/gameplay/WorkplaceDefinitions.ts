@@ -74,6 +74,10 @@ export interface InstitutionalTheme {
   }[];
 }
 
+export const DIRECTORY_ONLY_INSTITUTIONS = [
+  'armed-forces', 'royal-service', 'chivalric-service', 'professional-sports',
+] as const satisfies readonly WorkplaceStationId[];
+
 export const INSTITUTIONAL_REGISTRY: Record<WorkplaceStationId, InstitutionalTheme> = {
   dga: {
     id: 'dga',
