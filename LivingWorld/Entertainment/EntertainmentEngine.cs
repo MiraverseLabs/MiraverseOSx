@@ -113,14 +113,188 @@ namespace MiraverseOSx.LivingWorld.Entertainment
                     SELECT * FROM EntertainmentAwardCycles
                     WHERE RunId = $r OR RunId = 'seed'
                     ORDER BY CASE WHEN RunId = $r THEN 0 ELSE 1 END, Year DESC
-                    """, "CycleId", runId),
-                awardNominations = QueryDeduplicated(db, """
+                    """, "AwardCycleId", runId),
+                awardNominations = QueryRows(db, """
                     SELECT * FROM EntertainmentAwardNominations
                     WHERE RunId = $r OR RunId = 'seed'
                     ORDER BY CASE WHEN RunId = $r THEN 0 ELSE 1 END, Score DESC
-                    """, "NominationId", runId),
+                    """, runId),
                 venues = QueryRows(db, "SELECT * FROM EntertainmentVenues ORDER BY Capacity ASC", null)
             };
+        }
+
+        public object? GetResourceProjection(string runId, string resource)
+        {
+            using var db = Open();
+            switch (resource.ToLowerInvariant())
+            {
+                case "organizations":
+                    return new
+                    {
+                        organizations = QueryRows(db, """
+                            SELECT OrganizationId, Name, ShortName, Sector, Kind, Domain, Handle, Realm, Seat, Tagline,
+                                   CommissionRate, RoyaltySplitArtist, VenueCapacity, MinRecognitionRequired, RentalCostCredits
+                            FROM EntertainmentOrganizations
+                            ORDER BY Name
+                            """, null)
+                    };
+                case "projects":
+                {
+                    var rows = QueryDeduplicated(db, """
+                        SELECT ProductionId, Title, Kind, StudioOrgId, DirectorOrLeadId, Stage, Progress, BudgetCredits, Quality, Status
+                        FROM EntertainmentProductions
+                        WHERE RunId = $r OR RunId = 'seed'
+                        ORDER BY CASE WHEN RunId = $r THEN 0 ELSE 1 END, Progress DESC
+                        """, "ProductionId", runId);
+                    var projects = rows.Select(r => new
+                    {
+                        projectId = r["ProductionId"]?.ToString() ?? "",
+                        title = r["Title"]?.ToString() ?? "",
+                        kind = r["Kind"]?.ToString() ?? "",
+                        studioOrgId = r["StudioOrgId"]?.ToString() ?? "",
+                        leadId = r["DirectorOrLeadId"]?.ToString() ?? "",
+                        stage = r["Stage"]?.ToString() ?? "",
+                        progress = Convert.ToDouble(r["Progress"] ?? 0.0),
+                        budget = Convert.ToDouble(r["BudgetCredits"] ?? 0.0),
+                        quality = Convert.ToDouble(r["Quality"] ?? 0.0),
+                        status = r["Status"]?.ToString() ?? "active",
+                        milestones = Array.Empty<object>()
+                    }).ToList();
+                    return new { projects };
+                }
+                case "charts":
+                {
+                    var rows = QueryDeduplicated(db, """
+                        SELECT TrackId, Title, ArtistId, Streams, RadioSpins
+                        FROM EntertainmentTracks
+                        WHERE RunId = $r OR RunId = 'seed'
+                        ORDER BY CASE WHEN RunId = $r THEN 0 ELSE 1 END, Streams DESC, RadioSpins DESC
+                        """, "TrackId", runId);
+                    var charts = rows.Select(r => new
+                    {
+                        trackId = r["TrackId"]?.ToString() ?? "",
+                        title = r["Title"]?.ToString() ?? "",
+                        artistId = r["ArtistId"]?.ToString() ?? "",
+                        streams = Convert.ToInt64(r["Streams"] ?? 0),
+                        radioSpins = Convert.ToInt64(r["RadioSpins"] ?? 0)
+                    }).OrderByDescending(c => c.streams).ThenByDescending(c => c.radioSpins).Take(50).ToList();
+                    return new { charts };
+                }
+                case "royalties":
+                {
+                    var ledger = QueryRows(db, "SELECT Kind, NetAmount FROM EntertainmentRevenueLedger WHERE RunId = $r", runId);
+                    var totalsByKind = new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase);
+                    foreach (var entry in ledger)
+                    {
+                        var kind = entry["Kind"]?.ToString() ?? "royalty";
+                        var net = Convert.ToDouble(entry["NetAmount"] ?? 0.0);
+                        totalsByKind[kind] = Math.Round((totalsByKind.TryGetValue(kind, out var cur) ? cur : 0.0) + net, 2);
+                    }
+                    var artists = QueryDeduplicated(db, """
+                        SELECT ArtistId, StageName, TotalRoyaltiesEarned, TotalBoxOfficeEarned, UnclaimedPlayerRoyalties
+                        FROM EntertainmentArtists
+                        WHERE RunId = $r OR RunId = 'seed'
+                        ORDER BY CASE WHEN RunId = $r THEN 0 ELSE 1 END, TotalRoyaltiesEarned DESC
+                        """, "ArtistId", runId);
+                    return new { totalsByKind, artists };
+                }
+                case "rights":
+                    return new
+                    {
+                        rights = QueryDeduplicated(db, """
+                            SELECT * FROM EntertainmentRights
+                            WHERE RunId = $r OR RunId = 'seed'
+                            ORDER BY CASE WHEN RunId = $r THEN 0 ELSE 1 END, UpdatedAt DESC
+                            """, "RightId", runId)
+                    };
+                case "licensing":
+                    return new
+                    {
+                        licenses = QueryDeduplicated(db, """
+                            SELECT ContractId, ArtistId, OrganizationId, ContractType, CommissionRate, RoyaltySplitArtist, StartDay, ExpiresDay, Status
+                            FROM EntertainmentContracts
+                            WHERE RunId = $r OR RunId = 'seed'
+                            ORDER BY CASE WHEN RunId = $r THEN 0 ELSE 1 END, StartDay DESC
+                            """, "ContractId", runId)
+                    };
+                case "media":
+                    return new
+                    {
+                        media = QueryDeduplicated(db, """
+                            SELECT * FROM EntertainmentMediaItems
+                            WHERE RunId = $r OR RunId = 'seed'
+                            ORDER BY CASE WHEN RunId = $r THEN 0 ELSE 1 END, DayIndex DESC
+                            """, "MediaId", runId)
+                    };
+                case "memberships":
+                    return new
+                    {
+                        fanCommunities = QueryDeduplicated(db, """
+                            SELECT * FROM EntertainmentFanCommunities
+                            WHERE RunId = $r OR RunId = 'seed'
+                            ORDER BY CASE WHEN RunId = $r THEN 0 ELSE 1 END, MemberCount DESC
+                            """, "CommunityId", runId),
+                        staff = QueryDeduplicated(db, """
+                            SELECT * FROM EntertainmentStaff
+                            WHERE RunId = $r OR RunId = 'seed'
+                            ORDER BY CASE WHEN RunId = $r THEN 0 ELSE 1 END, Name ASC
+                            """, "StaffId", runId)
+                    };
+                case "bookings":
+                    return new
+                    {
+                        bookings = QueryDeduplicated(db, """
+                            SELECT * FROM EntertainmentConcerts
+                            WHERE RunId = $r OR RunId = 'seed'
+                            ORDER BY CASE WHEN RunId = $r THEN 0 ELSE 1 END, ScheduledDay ASC
+                            """, "ConcertId", runId)
+                    };
+                case "tours":
+                    return new
+                    {
+                        tours = QueryDeduplicated(db, """
+                            SELECT ConcertId, ArtistId, StageName, Title, VenueName, PromoterOrgId, ScheduledDay, Capacity, TicketsSold, Status
+                            FROM EntertainmentConcerts
+                            WHERE RunId = $r OR RunId = 'seed'
+                            ORDER BY CASE WHEN RunId = $r THEN 0 ELSE 1 END, ScheduledDay ASC
+                            """, "ConcertId", runId)
+                    };
+                case "broadcasting":
+                    return new
+                    {
+                        broadcasting = QueryDeduplicated(db, """
+                            SELECT ReleaseId, TrackId, ArtistId, Title, Format, PlatformOrgId, ScheduledDay, ReleasedDay, Status
+                            FROM EntertainmentReleases
+                            WHERE RunId = $r OR RunId = 'seed'
+                            ORDER BY CASE WHEN RunId = $r THEN 0 ELSE 1 END, ScheduledDay DESC
+                            """, "ReleaseId", runId)
+                    };
+                case "campaigns":
+                    return new
+                    {
+                        campaigns = QueryDeduplicated(db, """
+                            SELECT * FROM EntertainmentCampaigns
+                            WHERE RunId = $r OR RunId = 'seed'
+                            ORDER BY CASE WHEN RunId = $r THEN 0 ELSE 1 END, StartDay DESC
+                            """, "CampaignId", runId)
+                    };
+                case "awards":
+                    return new
+                    {
+                        awards = QueryDeduplicated(db, """
+                            SELECT * FROM EntertainmentAwardCycles
+                            WHERE RunId = $r OR RunId = 'seed'
+                            ORDER BY CASE WHEN RunId = $r THEN 0 ELSE 1 END, Year DESC
+                            """, "AwardCycleId", runId),
+                        nominations = QueryRows(db, """
+                            SELECT * FROM EntertainmentAwardNominations
+                            WHERE RunId = $r OR RunId = 'seed'
+                            ORDER BY CASE WHEN RunId = $r THEN 0 ELSE 1 END, Score DESC
+                            """, runId)
+                    };
+                default:
+                    return null;
+            }
         }
 
         /// <summary>

@@ -36,7 +36,7 @@ export function DgaSimulationControls({
   const [scenarioOpen, setScenarioOpen] = useState(false);
 
   return (
-    <div className="flex items-center gap-1.5 text-xs font-mono select-none whitespace-nowrap">
+    <div data-dga-simulation-controls className="flex items-center gap-1.5 text-xs font-mono select-none whitespace-nowrap">
       {/* 1. Live / Paused Status Button */}
       <button
         type="button"

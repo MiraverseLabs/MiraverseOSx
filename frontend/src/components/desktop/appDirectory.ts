@@ -232,10 +232,10 @@ export const PROTOCOLS: ProtocolItem[] = [
 ];
 
 const GROUPS: Record<string, string> = {
-  dgaos: 'Agency', jobs: 'Agency',
+  dgaos: 'Agency', jobs: 'Agency', fieldOperations: 'Agency',
   meridionRegistry: 'Civic', documentStudio: 'Civic', campus: 'Civic', study: 'Civic',
-  passport: 'Personal', housing: 'Personal', post: 'Personal', finance: 'Personal', vitals: 'Personal',
-  browser: 'Connect', comms: 'Connect', mail: 'Connect', maispace: 'Connect', pulse: 'Connect',
+  passport: 'Personal', housing: 'Personal', post: 'Personal', finance: 'Personal', vitals: 'Personal', creativeStudio: 'Personal',
+  browser: 'Connect', comms: 'Connect', mail: 'Connect', maispace: 'Connect',
   files: 'Tools', process: 'Tools', lore: 'Tools', spellforge: 'Tools', terminal: 'Tools', settings: 'Tools',
 };
 
@@ -250,7 +250,7 @@ const additionalApps: ProtocolItem[] = [
   { id: 'settings', code: 'SETTINGS', name: 'SETTINGS // Preferences', sector: 'System Preferences', icon: Settings, clearance: 'Citizen Access', aetherTrace: 'AT-0x0003', flux: '14.2 MHz', desc: 'Make your workspace your own. Manage your system preferences and audio settings.', color: 'text-indigo-800', bg: 'bg-indigo-50', border: 'border-indigo-300' },
 ];
 
-const FALLBACK_ICONS: Record<string, LucideIcon> = { finance: Landmark, board: Bookmark, browser: Globe, process: Cpu, pulse: Radio, vitals: Activity, lore: BookOpen, files: Folder, spellforge: Sparkles, campus: GraduationCap };
+const FALLBACK_ICONS: Record<string, LucideIcon> = { finance: Landmark, browser: Globe, process: Cpu, vitals: Activity, lore: BookOpen, files: Folder, spellforge: Sparkles, campus: GraduationCap };
 
 const APP_ORDER = DESKTOP_APP_IDS;
 

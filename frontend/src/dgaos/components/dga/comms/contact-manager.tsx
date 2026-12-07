@@ -31,7 +31,7 @@ export function ContactManager() {
           </button>
         ))}
       </aside>
-      <form className="p-4 space-y-2 max-w-xl" onSubmit={(event) => { event.preventDefault(); void save(); }}>
+      <form className="p-4 space-y-2 max-w-xl" onSubmit={(event) => { event.preventDefault(); void save().catch(error => setNotice(error.message)); }}>
         <div className="font-bold text-sm">Contact Manager</div>
         <p className="text-[12px] text-[#5c5a74]">Phone, cables, and channels all read this directory.</p>
         {notice && <div className="text-[12px] bg-[#e7f3ec] border border-[#b7d7c4] px-2 py-1">{notice}</div>}

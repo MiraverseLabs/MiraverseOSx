@@ -85,6 +85,7 @@ class TraceDurableStore {
   private transmissionsCache: Record<string, TransmissionRecord> = {};
   private sessionCache: TraceSession;
   private isInitialized = false;
+  private initialization:Promise<void>|null=null;
   private saveState: SaveState = 'saved';
   private subscribers: Array<(state: { saveState: SaveState; lastSaved?: string }) => void> = [];
 
@@ -105,7 +106,12 @@ class TraceDurableStore {
 
   public async init(): Promise<void> {
     if (this.isInitialized) return;
+    if(this.initialization)return this.initialization;
+    this.initialization=this.initialize();
+    try {await this.initialization;}finally{this.initialization=null;}
+  }
 
+  private async initialize():Promise<void> {
     try {
       // 1. Load records from IndexedDB or fallback to localStorage / seed
       const storedRecords = this.loadLocal<LabRecord[]>(STORAGE_KEYS.RECORDS) ?? (await idbGet<LabRecord[]>(STORAGE_KEYS.RECORDS));
@@ -504,4 +510,7 @@ class TraceDurableStore {
   }
 }
 
-export const traceDurableStore = new TraceDurableStore();
+// Vite may load a second module URL during HMR; every workstation must use the same lab.
+const runtimeKey=Symbol.for('miraverse.trace.durable-store');
+const host=typeof window!=='undefined'&&typeof document!=='undefined'?window as any:null;
+export const traceDurableStore:TraceDurableStore=host?(host[runtimeKey] ||= new TraceDurableStore()):new TraceDurableStore();

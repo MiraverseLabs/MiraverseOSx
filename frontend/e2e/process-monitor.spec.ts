@@ -71,7 +71,7 @@ test('DGA diagnostics respect agency workspace authorization',async({page})=>{
  await login(page);
  await page.evaluate(async()=>{const {useOSStore}=await import('/src/store/useOSStore.ts' as string);const s=useOSStore.getState();useOSStore.setState({gameplay:{...s.gameplay,player:{...s.gameplay.player,isAdmin:false,dgaVerified:false,clearanceLevel:1,organizationMemberships:{},careers:{}}}});useOSStore.getState().openAppWorkspace('dgaos','process:PM-PRISM-001');});
  const app=page.locator('.os-window[data-app=dgaos]');await app.getByRole('button',{name:'UNLOCK DGA COMMAND SHELL',exact:true}).click();
- await expect(app.getByRole('button',{name:'Process Diagnostics',exact:true})).toBeVisible();await app.getByRole('button',{name:'Process Diagnostics',exact:true}).click();
+ await app.locator('.dga-agency-tools:not(.dga-window-manager) > summary').click(); await expect(app.getByRole('button',{name:'Process Diagnostics',exact:true})).toBeVisible();await app.getByRole('button',{name:'Process Diagnostics',exact:true}).click();
  await expect(app.locator('.pm-workspace[data-host=dga]')).toHaveCount(0);
  await expect(app.getByText(/requires DGA departmental authorization/)).toBeVisible();
 });

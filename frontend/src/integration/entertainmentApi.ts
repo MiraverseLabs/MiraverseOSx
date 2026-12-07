@@ -40,7 +40,8 @@ export interface ChartEntry {
 }
 
 export function resourceUrl(runId: string, resource: string): string {
-  return `${BASE}/${encodeURIComponent(resource)}?runId=${encodeURIComponent(runId)}`;
+  const encodedPath = resource.split('/').map((seg) => encodeURIComponent(seg)).join('/');
+  return `${BASE}/${encodedPath}?runId=${encodeURIComponent(runId)}`;
 }
 
 async function get<T>(runId: string, resource: string): Promise<T> {

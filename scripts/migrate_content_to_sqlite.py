@@ -184,8 +184,8 @@ def collect(root):
                     if (section, key) in seen:
                         raise ValueError(f'Duplicate catalogue key in {relative}: {section}/{key}')
                     seen.add((section, key))
-                    name = record.get('name', record.get('title', record.get('id'))) if isinstance(record, dict) else str(record)
-                    description = next((record[k] for k in ('description', 'summary', 'bio', 'role')
+                    name = record.get('name', record.get('title', record.get('caption', record.get('id')))) if isinstance(record, dict) else str(record)
+                    description = next((record[k] for k in ('description', 'summary', 'bio', 'role', 'slotRole', 'organizationId')
                         if isinstance(record.get(k), str)), None) if isinstance(record, dict) else None
                     rows['WorldRecords'].append((relative, section, key, index, domain, str(name) if name is not None else None, description, packed(record)))
                 category, status, notes = domain, 'imported', 'Exact source JSON retained; catalogue entries indexed separately.'
@@ -297,6 +297,8 @@ def validate(db, expected):
                 src_val = row[cols.index(source_col)]
                 if isinstance(src_val, str) and src_val.startswith('db://'):
                     db_native_keys.add(key)
+            if table == 'ContentSources' and row[cols.index('Category')] == 'character-source-archive':
+                db_native_keys.add(key)
         filtered_entries = [
             row for row in entries
             if not (table == 'Characters' and row[0] in retired)

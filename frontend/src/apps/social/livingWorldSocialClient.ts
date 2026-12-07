@@ -62,7 +62,7 @@ async function resolveActiveRunId(): Promise<string | null> {
     if (runsRes.ok) {
       const runsData = await runsRes.json();
       const first = Array.isArray(runsData?.runs) ? runsData.runs[0] : null;
-      if (first?.runId || first?.run_id) return String(first.runId || first.run_id);
+      if (first?.RunId || first?.runId || first?.run_id) return String(first.RunId || first.runId || first.run_id);
     }
   } catch {
     // Offline or Living World not running

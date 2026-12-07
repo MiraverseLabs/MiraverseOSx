@@ -104,6 +104,10 @@ import { createRecordId } from './record-id';
 import { applyOperationsCommand, createOperations, type OperationsCommand } from './operations';
 import { hasRequiredClearance, resolveDGAAuthority, type DGAAuthorityContext } from './dga-permissions';
 
+import { communicationsOf, applyCommsCommand, projectComms } from './comms-engine';
+
+import { agencyRecords, professionalWorkOf, classificationFor, type AgencyWorkSnapshot } from './agency-records';
+
 const STORAGE_KEY = 'DGAOS_WORKSTATION_STATE_V3';
 
 /**
@@ -223,6 +227,10 @@ export class LocalStorageDGAAdapter implements DGAStorageAdapter {
         favoriteCaseIds: parsed.favoriteCaseIds || defaultState.favoriteCaseIds,
         favoriteTaskIds: parsed.favoriteTaskIds || defaultState.favoriteTaskIds,
 
+        commsDirectory: parsed.commsDirectory,
+
+        professionalWork: parsed.professionalWork,
+
         systemExchange: { ...defaultState.systemExchange, ...parsed.systemExchange }
       };
     } catch (err) {
@@ -339,6 +347,239 @@ export async function initDGAStore(): Promise<DGAState> {
 
 export function getDGAState(): DGAState {
   return cachedState;
+
+}
+
+export function getCommsSnapshot() {
+  return communicationsOf(cachedState);
+}
+export function recordAgencyRetrieval(recordId: string) {
+  const auth = resolveDGAAuthority({ profile: cachedState.profile });
+  const record = agencyRecords(cachedState, auth).find(
+    (r) => r.id === recordId,
+  );
+  if (!record) throw new Error("Record unavailable at your clearance.");
+  const next = structuredClone(cachedState);
+  const work = (next.professionalWork = professionalWorkOf(next));
+  work.retrievals.unshift({
+    id: createRecordId("READ"),
+    recordId,
+    title: record.title,
+    caseId: record.caseId,
+    actor: next.profile.name,
+    timestamp: new Date().toISOString(),
+  });
+  work.retrievals = work.retrievals.slice(0, 300);
+  commitOperationsSnapshot(next);
+}
+export function saveAgencyHandover(notes: string) {
+  if (!notes.trim()) throw new Error("Enter handover notes before saving.");
+  const auth = resolveDGAAuthority({ profile: cachedState.profile });
+  if (!auth.isAuthorizedAgent) throw new Error("Agency credentials required.");
+  const next = structuredClone(cachedState);
+  const cases = next.cases.filter((c) =>
+    hasRequiredClearance(auth, c.classification),
+  );
+  const work = (next.professionalWork = professionalWorkOf(next));
+  work.handovers.unshift({
+    id: createRecordId("HANDOVER"),
+    notes: notes.trim(),
+    actor: next.profile.name,
+    timestamp: new Date().toISOString(),
+    caseIds: cases
+      .filter((c) => !["CLOSED", "Closed"].includes(c.status))
+      .map((c) => c.id),
+    classification: classificationFor(auth.clearanceLevel),
+    pendingRequests: cases.reduce(
+      (n, c) =>
+        n +
+        c.forensicRequests.filter(
+          (r) => !["COMPLETE", "Completed", "CANCELLED"].includes(r.status),
+        ).length,
+      0,
+    ),
+  });
+  work.handovers = work.handovers.slice(0, 50);
+  commitOperationsSnapshot(next);
+}
+/** Mirror native work by receipt ID; polling never creates another case or reward. */
+export function synchronizeAgencyWork(snapshot: AgencyWorkSnapshot) {
+  if (
+    JSON.stringify(professionalWorkOf(cachedState).native) ===
+    JSON.stringify(snapshot)
+  )
+    return;
+  let next = structuredClone(cachedState);
+  next.professionalWork = { ...professionalWorkOf(next), native: snapshot };
+  for (const event of snapshot.events) {
+    const id = `native-event:${snapshot.runId}:${event.id}`;
+    if (next.agencyActivityFeed.some((a) => a.id === id)) continue;
+    const item = {
+      id,
+      timestamp: new Date().toISOString(),
+      system: "SHIELD" as const,
+      headline: event.title,
+      details: event.content,
+    };
+    next.agencyActivityFeed.unshift(item);
+    next.activityFeed.unshift(item);
+  }
+  let directory = communicationsOf(next);
+  for (const order of snapshot.assignments) {
+    const receipt = `duty:${order.id}:${order.status}:${order.updatedAt}`;
+    const alreadyNotified = directory.messages.some((m) => m.id === receipt);
+    const link = snapshot.links.find((l) => l.assignmentId === order.id);
+    const c =
+      next.cases.find((c) => c.customFields?.nativeDutyId === order.id) ||
+      next.cases.find((c) => c.id === link?.caseId);
+    if (!alreadyNotified)
+      directory.messages.unshift({
+        id: receipt,
+        kind: "cable",
+        folder: "inbox",
+        threadId: `duty:${order.id}`,
+        senderName: "DGA Duty Desk",
+        recipient: order.assigneeName,
+        subject: `${order.status.replaceAll("_", " ")} · ${order.title}`,
+        body: `${order.briefing}\n\n${order.reportText}\n${order.supervisorNotes}`,
+        createdAt: order.updatedAt,
+        read: false,
+        priority: "Routine",
+        caseId: c?.id,
+        classification: classificationFor(order.minClearance),
+      });
+    if (c) {
+      const id = `native-report:${order.id}`;
+      const existing = c.documents.find((d) => d.id === id);
+      const doc = {
+        id,
+        title: `Duty report · ${order.title}`,
+        content: `Status: ${order.status}\nSource: ${link?.sourceKind}/${link?.sourceId}\n${order.reportText}\nSupervisor: ${order.supervisorNotes}`,
+        author: order.assigneeName,
+        date: order.updatedAt,
+        classification: c.classification,
+        sourceSystem: "COMMS" as const,
+      };
+      if (existing) Object.assign(existing, doc);
+      else c.documents.push(doc);
+      if (!c.timeline.some((t) => t.id === receipt))
+        c.timeline.unshift({
+          id: receipt,
+          timestamp: order.updatedAt,
+          type: "NOTE_ADDED",
+          actor: "DGA Duty Desk",
+          description: `Native duty ${order.id}: ${order.status}.`,
+        });
+      const task = c.tasks.find((t) => t.id === `duty-task:${order.id}`);
+      if (task) {
+        task.completed = order.status === "approved";
+        task.status =
+          order.status === "approved"
+            ? "completed"
+            : order.status === "revision_requested"
+              ? "blocked"
+              : "in_progress";
+      }
+    }
+  }
+  next = projectComms(next, directory);
+  commitOperationsSnapshot(next);
+}
+export function linkAgencyDuty(orderId: string, caseId?: string) {
+  const native = professionalWorkOf(cachedState).native;
+  const order = native?.assignments.find((a) => a.id === orderId);
+  const auth = resolveDGAAuthority({ profile: cachedState.profile });
+  if (
+    !order ||
+    !hasRequiredClearance(auth, classificationFor(order.minClearance))
+  )
+    throw new Error("Duty order unavailable.");
+  const next = structuredClone(cachedState);
+  const linked = next.cases.find(
+    (c) => c.customFields?.nativeDutyId === orderId,
+  );
+  if (linked) return linked.id;
+  let c = next.cases.find((c) => c.id === caseId);
+  if (c && !hasRequiredClearance(auth, c.classification))
+    throw new Error("Case unavailable.");
+  if (!c) {
+    c = buildManualIncidentCase(
+      { narrative: order.briefing, title: order.title },
+      allocateIncidentCaseId(next.cases.map((c) => c.id)),
+      next.profile.name,
+    );
+    c.classification = classificationFor(order.minClearance);
+    next.cases.push(c);
+  }
+  c.customFields = {
+    ...c.customFields,
+    nativeDutyId: order.id,
+    nativeCitizenKey: order.citizenKey,
+  };
+  const source = native?.links.find((l) => l.assignmentId === order.id);
+  c.documents.push({
+    id: `duty-brief:${order.id}`,
+    title: order.title,
+    content: order.briefing,
+    author: order.assigneeName,
+    date: order.createdAt,
+    classification: c.classification,
+    sourceSystem: "COMMS",
+  });
+  c.tasks.push({
+    id: `duty-task:${order.id}`,
+    title: "Complete duty report and obtain supervisor review",
+    description: `Reference ${source?.sourceKind || "duty"}/${source?.sourceId || order.id}. Record observations and source references; await independent review.`,
+    completed: order.status === "approved",
+    status: order.status === "approved" ? "completed" : "in_progress",
+    assignedTo: order.assigneeName,
+    phase: "Active Investigation",
+  });
+  next.activeCaseId = c.id;
+  commitOperationsSnapshot(next);
+  // Force the latest report receipt into the newly linked dossier on the next refresh.
+  const refreshed = structuredClone(native!);
+  cachedState.professionalWork!.native = undefined;
+  synchronizeAgencyWork(refreshed);
+  return c.id;
+}
+export function runCommsCommand(action: string, payload: Record<string, any>) {
+  const auth = resolveDGAAuthority({ profile: cachedState.profile });
+  if (!auth.isAuthorizedAgent) throw new Error("Agency credentials required.");
+  const data = communicationsOf(cachedState);
+  const input = payload.message || payload;
+  const target = data.messages.find(
+    (m) => m.id === payload.id || m.threadId === payload.threadId,
+  );
+  for (const caseId of [
+    input.caseId,
+    target?.caseId,
+    payload.event?.action?.caseId,
+  ]) {
+    if (!caseId) continue;
+    const c = cachedState.cases.find((c) => c.id === caseId);
+    if (
+      !c ||
+      !hasRequiredClearance(
+        { clearanceLevel: auth.clearanceLevel },
+        c.classification,
+      )
+    )
+      throw new Error("Case is unavailable at your clearance.");
+  }
+  if (
+    target?.classification &&
+    !hasRequiredClearance(auth, target.classification as any)
+  )
+    throw new Error("Message unavailable at your clearance.");
+  const next = applyCommsCommand(data, action, payload);
+  if (
+    action === "tick" &&
+    JSON.stringify(next) === JSON.stringify(cachedState.commsDirectory)
+  )
+    return next;
+  commitOperationsSnapshot(projectComms(cachedState, next));
+  return next;
 }
 
 /** Persist the entire connected change before publishing it to any subscriber. */
@@ -434,7 +675,11 @@ async function persistVerified(caseId: string) {
 import { isWorldPaused } from '../../integration/worldStateManager';
 export async function runSimulationTick(): Promise<void> {
   if (isWorldPaused()) return;
-  const { updatedState, hasChanges, events } = processSimulationTick(cachedState);
+  const beforeComms=communicationsOf(cachedState);
+  const afterComms=cachedState.simulation.status==='paused'?beforeComms:applyCommsCommand(beforeComms,'tick',{});
+  const commsChanged=JSON.stringify(beforeComms)!==JSON.stringify(afterComms);
+  const previous=cachedState;
+  const { updatedState, hasChanges, events } = processSimulationTick(commsChanged?projectComms(cachedState,afterComms):cachedState);
   cachedState = updatedState;
   const response=cachedState.operations?.response;
   if(cachedState.simulation.status==='live' && response?.automatic && response.assignments.some(a=>a.status!=='cleared'&&a.dueAt<=new Date().toISOString()&&!response.units.find(u=>u.id===a.unitId)?.panic)) {
@@ -443,7 +688,8 @@ export async function runSimulationTick(): Promise<void> {
     events.forEach(evt=>emitDgaEvent(evt));
     return;
   }
-  if (hasChanges) {
+  if(commsChanged){try{commitOperationsSnapshot(cachedState);}catch(error){cachedState=previous;notifyListeners();throw error;}}
+  else if (hasChanges) {
     await persistAndNotify();
   } else {
     notifyListeners();
@@ -542,25 +788,17 @@ export async function clearOfflineSummary(): Promise<void> {
 }
 
 export async function endCurrentShift(notes?: string): Promise<DGAState['session']> {
-  const completedSession = {
-    ...cachedState.session,
-    shiftNotes: notes,
-    lastActiveTime: new Date().toISOString()
-  };
-
-  // Start fresh session
-  cachedState.session = {
-    sessionId: createRecordId('SESS'),
-    startTime: new Date().toISOString(),
-    lastActiveTime: new Date().toISOString(),
-    casesWorked: 0,
-    actionsTaken: 0,
-    evidenceSubmitted: 0,
-    messagesSent: 0,
-    decisionsMade: 0
-  };
-
-  await persistAndNotify();
+  const auth=resolveDGAAuthority({profile:cachedState.profile});
+  if(!auth.isAuthorizedAgent)throw new Error('Agency credentials required.');
+  const next=structuredClone(cachedState);
+  const now=new Date().toISOString();
+  const completedSession={...next.session,shiftNotes:notes,lastActiveTime:now};
+  const cases=next.cases.filter(c=>hasRequiredClearance(auth,c.classification));
+  const work=next.professionalWork=professionalWorkOf(next);
+  work.handovers.unshift({id:createRecordId('HANDOVER'),notes:notes?.trim()||'Shift concluded without operator notes.',actor:next.profile.name,timestamp:now,caseIds:cases.filter(c=>!['CLOSED','Closed'].includes(c.status)).map(c=>c.id),classification:classificationFor(auth.clearanceLevel),pendingRequests:cases.reduce((n,c)=>n+c.forensicRequests.filter(r=>!['COMPLETE','Completed','CANCELLED'].includes(r.status)).length,0),session:completedSession});
+  work.handovers=work.handovers.slice(0,50);
+  next.session={sessionId:createRecordId('SESS'),startTime:now,lastActiveTime:now,casesWorked:0,actionsTaken:0,evidenceSubmitted:0,messagesSent:0,decisionsMade:0};
+  commitOperationsSnapshot(next);
   return completedSession;
 }
 
@@ -2346,9 +2584,20 @@ export async function recordInvestigativeFinding(
   caseId: string,
   input: { kind: FindingKind; statement: string; supportingRecordIds?: string[] }
 ): Promise<InvestigativeFinding | null> {
-  const c = cachedState.cases.find((item) => item.id === caseId);
+
+  const next=structuredClone(cachedState);
+
+  const c = next.cases.find((item) => item.id === caseId);
   const statement = input.statement?.trim();
   if (!c || !statement) return null;
+
+  const auth=resolveDGAAuthority({profile:cachedState.profile});
+
+  if(!hasRequiredClearance(auth,c.classification))throw new Error('Case unavailable at your clearance.');
+
+  const ids=new Set([...c.evidence,...c.documents,...(c.findings||[]),...(next.operations?.interviews.filter(r=>r.caseId===caseId)||[]),...(next.operations?.records.filter(r=>r.caseId===caseId)||[]),...next.communications.filter(r=>r.caseId===caseId)].map(r=>r.id));
+
+  if(input.supportingRecordIds?.some(id=>!ids.has(id)))throw new Error('Assessment references must belong to this case.');
   const now = new Date().toISOString();
   const finding: InvestigativeFinding = {
     id: createRecordId('FND'),
@@ -2368,7 +2617,8 @@ export async function recordInvestigativeFinding(
     recordId: finding.id,
     description: `Recorded ${finding.kind}: ${statement.slice(0, 180)}`
   });
-  await persistAndNotify();
+
+  commitOperationsSnapshot(next);
   return finding;
 }
 
@@ -2460,4 +2710,3 @@ export async function ensureDGAForensicRequest(
   await persistAndNotify();
   return created;
 }
-

@@ -14,7 +14,7 @@ export function MeridionEntertainmentDirectory({
   initialTab = 'celebrities',
   sectorFilter = '',
 }: MeridionEntertainmentDirectoryProps) {
-  const runId = useOSStore((s) => s.gameplay.world?.runId || 'seed');
+  const runId = useOSStore((s) => s.gameplay.livingWorldLink?.runId || 'seed');
   const [tab, setTab] = useState<DirectoryTab>(initialTab);
   const [search, setSearch] = useState('');
   const [realmFilter, setRealmFilter] = useState('');

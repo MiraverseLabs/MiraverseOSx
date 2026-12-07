@@ -158,6 +158,92 @@ try
     var refreshedCitizen = service.GetPersonnel(5, true, "citizen_test_multi").Single();
     Assert(refreshedCitizen.MeritPoints >= 30, "Approved duty assignment credits merit to citizen service record");
 
+    // Invalid transitions and retry safety must be enforced in the service, not only the UI.
+    var meritBefore = service.GetPersonnel(5,true,"citizen_test_multi").Single().MeritPoints;
+    service.AdvanceAssignment(order.Id,"approve",meritAwarded:100);
+    Assert(service.GetPersonnel(5,true,"citizen_test_multi").Single().MeritPoints == meritBefore,"Repeated approval returns receipt without awarding merit twice");
+    var transitionPerson=service.UpsertPersonnel(new CitizenServiceRecord{CitizenKey="citizen_transition_test",DisplayName="Transition Test Citizen",ClearanceLevel=3});
+    var transitionAuth=service.ResolveActingAuthorization(transitionPerson.CitizenKey);
+    var invalid = service.CreateAssignment(new DutyAssignmentRecord { CitizenKey=transitionPerson.CitizenKey, Title="Transition audit" });
+    bool Rejected(Action action) { try {action();return false;} catch(ArgumentException){return true;} catch(UnauthorizedAccessException){return true;} }
+    Assert(Rejected(()=>service.AdvanceAssignment(invalid.Id,"approve")),"Cannot approve an unsubmitted order");
+    Assert(Rejected(()=>service.AdvanceAssignment(invalid.Id,"submit",reportText:"Premature")),"Cannot submit before starting");
+    service.AdvanceAssignment(invalid.Id,"start");
+    var queued=service.CreateAssignment(new DutyAssignmentRecord{CitizenKey=transitionPerson.CitizenKey,Title="Queued work"});
+    Assert(Rejected(()=>service.AdvanceAssignment(queued.Id,"start")),"Assigned personnel cannot start overlapping duty orders");
+    Assert(Rejected(()=>service.AdvanceAssignment(invalid.Id,"submit",reportText:" ")),"Empty reports are rejected");
+    service.AdvanceAssignment(invalid.Id,"submit",reportText:"Sources reviewed; observation documented.");
+    Assert(Rejected(()=>service.AdvanceAssignment(invalid.Id,"approve",actor:transitionAuth)),"Assignee cannot approve own report");
+    Assert(Rejected(()=>service.AdvanceAssignment(invalid.Id,"request_revision")),"Revision requires supervisor notes");
+    service.AdvanceAssignment(invalid.Id,"request_revision",supervisorNotes:"Include source references.");
+    service.AdvanceAssignment(invalid.Id,"start");
+    service.AdvanceAssignment(invalid.Id,"submit",reportText:"Source references included.");
+    service.AdvanceAssignment(invalid.Id,"approve",supervisorNotes:"Verified.",actor:defaultAuth);
+    Assert(service.GetAssignments(5,true).Single(a=>a.Id==invalid.Id).Status=="approved","Independent supervisor reviews revised report");
+    Assert(Rejected(()=>service.CreateAssignment(new DutyAssignmentRecord {Id=invalid.Id,Title="Overwrite"})),"Existing duty IDs cannot overwrite issued orders");
+
+    Assert(Rejected(()=>service.PatchPersonnel(transitionPerson.Id,"promote",JsonDocument.Parse("{}").RootElement,transitionAuth)),"Service members cannot promote themselves");
+    service.PatchPersonnel(transitionPerson.Id,"grant_qualification",JsonDocument.Parse("{\"qualification\":\"Recorded test qualification\"}").RootElement);
+    var qualificationMerit=service.GetPersonnel(5,true,transitionPerson.CitizenKey).Single().MeritPoints;
+    service.PatchPersonnel(transitionPerson.Id,"grant_qualification",JsonDocument.Parse("{\"qualification\":\"Recorded test qualification\"}").RootElement);
+    Assert(service.GetPersonnel(5,true,transitionPerson.CitizenKey).Single().MeritPoints==qualificationMerit,"Repeated qualification grants cannot duplicate merit");
+
+    // A read-only canonical source library excludes unrelated and restricted documents.
+    var catalogPath=Path.Combine(tempDir,"miraverse.db");
+    using(var catalog=new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={catalogPath}"))
+    {
+        catalog.Open();using var cmd=catalog.CreateCommand();cmd.CommandText="""
+        CREATE TABLE Documents(id TEXT,name TEXT,title TEXT,content TEXT,author TEXT,is_encrypted INTEGER,is_prism_flagged INTEGER,folder TEXT,faction_origin TEXT);
+        INSERT INTO Documents VALUES('doc-duty','Duty','DGA briefing','Recorded sources','Agency',0,0,'Records','DGA');
+        INSERT INTO Documents VALUES('doc-secret','Secret','DGA sealed briefing','Sealed source','Agency',1,0,'Records','DGA');
+        INSERT INTO Documents VALUES('doc-other','Other','Public recipe','Recipe','Citizen',0,0,'Home','');
+        CREATE TABLE Missions(id TEXT,title TEXT,description TEXT,objectives TEXT,faction_id TEXT);
+        INSERT INTO Missions VALUES('mission-duty','DGA relay review','Review recorded relay activity','Document source references','DGA');
+        """;cmd.ExecuteNonQuery();
+    }
+    var library=service.ReadAgencyLibrary(3);
+    Assert(library.Count==2 && library.All(d=>d.Id!="doc-secret"),"Library includes relevant missions and authorized documents only");
+    Assert(service.ReadAgencyLibrary(5).Any(d=>d.Id=="doc-secret"),"Special access includes encrypted agency sources");
+    var sourced=service.IssueSourceWork("mission-duty","mission",defaultAuth.CitizenKey,"CASE-SOURCE",false,defaultAuth);
+    var retried=service.IssueSourceWork("mission-duty","mission",defaultAuth.CitizenKey,"CASE-SOURCE",false,defaultAuth);
+    Assert(sourced.Id==retried.Id && service.GetWorkLinks().Count==1,"Source intake retries retain one duty and stable case link");
+    Assert(Rejected(()=>service.IssueSourceWork("doc-secret","document",psdAuth.CitizenKey,"",false,defaultAuth)),"Restricted sources cannot be assigned below clearance");
+    Assert(Rejected(()=>service.IssueSourceWork("mission-duty","mission",psdAuth.CitizenKey,"",true,psdAuth)),"Operator cannot assign themselves autonomous work");
+
+    // Exercise the full native world -> coworker -> review -> merit loop on a database backup.
+    var liveDir=Path.Combine(tempDir,"native-integration");Directory.CreateDirectory(liveDir);
+    var copyPath=Path.Combine(liveDir,"miraverse.db");
+    var canonicalPath=Path.Combine(Directory.GetCurrentDirectory(),"miraverse.db");
+    using(var sourceDb=new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={canonicalPath};Mode=ReadOnly"))
+    using(var copyDb=new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={copyPath}"))
+    {sourceDb.Open();copyDb.Open();sourceDb.BackupDatabase(copyDb);}
+    using(var native=new MiraverseOSx.LivingWorld.NativeLivingWorldService(copyPath))
+    {
+        var nativeService=new DgaInstitutionalService(liveDir,native);
+        var engine=native.GetOrLoadEngine(native.EnsureLiveWorld());
+        var candidate=nativeService.ReadPersonnelCandidates().FirstOrDefault(c=>engine.LivingCitizens.Any(p=>p.CharacterId==c.CitizenKey));
+        Assert(candidate is not null,"Canonical agency candidate links to an existing living citizen");
+        var actor=nativeService.ResolveActingAuthorization(null);
+        var person=nativeService.RegisterCanonicalPersonnel(candidate!.CitizenKey,actor);
+        Assert(nativeService.RegisterCanonicalPersonnel(candidate.CitizenKey,actor).Id==person.Id,"Canonical service registration is idempotent");
+        var worldEvent=engine.AddEvent("Relay alert for integration verification","security","Review recorded relay source and coordination requirements.");
+        var npcOrder=nativeService.IssueSourceWork(worldEvent.EventId,"world-event",person.CitizenKey,"CASE-NATIVE",true,actor);
+        Assert(npcOrder.Status=="in_progress","World event assigns a source-linked coworker desk review");
+        var snapshot=System.Text.Json.JsonSerializer.Serialize(nativeService.GetWorkSnapshot(actor));
+        Assert(snapshot.Contains(worldEvent.EventId)&&snapshot.Contains(person.CitizenKey),"Agency snapshot exposes the linked native source and personnel");
+        engine.Coordinator.AdvanceOfflineCatchupBatch(DateTimeOffset.UtcNow.AddHours(2).ToUnixTimeMilliseconds());
+        nativeService.ProcessInstitutionalWork(engine);
+        var submitted=nativeService.GetAssignments(5,true,person.CitizenKey).Single(a=>a.Id==npcOrder.Id);
+        Assert(submitted.Status=="submitted"&&submitted.ReportText.Contains(worldEvent.EventId),"Coworker submits a source-grounded review on shared world time");
+        Assert(submitted.MeritAwarded==0,"Automatic coworker review cannot award merit or certify results");
+        var approved=nativeService.AdvanceAssignment(npcOrder.Id,"approve",supervisorNotes:"Source and handover verified.",actor:actor);
+        var awarded=nativeService.GetPersonnel(5,true,person.CitizenKey).Single().MeritPoints;
+        nativeService.AdvanceAssignment(npcOrder.Id,"approve",actor:actor);
+        Assert(nativeService.GetPersonnel(5,true,person.CitizenKey).Single().MeritPoints==awarded,"Approval retries preserve the native merit receipt");
+        Assert(engine.Events.Count(e=>e.Title=="Duty Completed: "+npcOrder.Title)==1,"Approved work produces one Living World completion event");
+        Assert(new DgaInstitutionalService(liveDir).GetWorkLinks().Any(l=>l.AssignmentId==npcOrder.Id&&l.CaseId=="CASE-NATIVE"),"Native source/citizen/case links survive service restart");
+    }
+
     // 5. Persisted government directives survive fresh service instance
     var dir = service.UpsertDirective(new GovernmentDirectiveRecord
     {

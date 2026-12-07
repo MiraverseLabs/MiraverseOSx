@@ -17,6 +17,7 @@ const { resourceUrl } = await import('../src/integration/entertainmentApi.ts');
 test('entertainment resource URLs encode the run and resource', () => {
   assert.equal(resourceUrl('run 1', 'organizations'), '/api/livingworld/organizations?runId=run%201');
   assert.equal(resourceUrl('abc', 'charts'), '/api/livingworld/charts?runId=abc');
+  assert.equal(resourceUrl('seed', 'entertainment/framework'), '/api/livingworld/entertainment/framework?runId=seed');
 });
 
 // Render the real hook against successive synchronized snapshots; no network cache

@@ -14,7 +14,7 @@ namespace MiraverseOSx.LivingWorld.Dga;
 /// Native C# / .NET institutional, military, and government service backed by additive
 /// tables in world-saves.db (preserving canonical miraverse.db strictly read-only).
 /// </summary>
-public sealed class DgaInstitutionalService
+public sealed partial class DgaInstitutionalService
 {
     private readonly string _connectionString;
     private readonly NativeLivingWorldService? _livingWorld;
@@ -43,6 +43,8 @@ public sealed class DgaInstitutionalService
 
         EnsureSchema();
         SeedDefaultsIfEmpty();
+        EnsureWorkSchema();
+        if (_livingWorld is not null) _livingWorld.InstitutionalTick += ProcessInstitutionalWork;
     }
 
     private SqliteConnection Open()
@@ -458,12 +460,19 @@ public sealed class DgaInstitutionalService
     /// Applies targeted lifecycle actions while strictly preserving independent affiliations:
     /// transferring branches, promoting, or retiring NEVER erases KnightAffiliation or EducationCredentials.
     /// </summary>
-    public CitizenServiceRecord PatchPersonnel(string idOrCitizenKey, string action, JsonElement payload)
+    public CitizenServiceRecord PatchPersonnel(string idOrCitizenKey, string action, JsonElement payload, ActingAuthorization? actor = null)
     {
         using var db = Open();
         var record = LoadRecordByIdOrCitizen(db, idOrCitizenKey, idOrCitizenKey)
             ?? throw new KeyNotFoundException($"Service record '{idOrCitizenKey}' not found.");
 
+        if(actor is not null&&!actor.IsAdmin)
+        {
+            if(record.ClearanceLevel>actor.ClearanceLevel)throw new UnauthorizedAccessException("Insufficient service clearance.");
+            if(action=="promote"&&(actor.ClearanceLevel<4||record.CitizenKey==actor.CitizenKey))throw new UnauthorizedAccessException("Promotion requires an independent command officer.");
+            if(record.CitizenKey!=actor.CitizenKey&&actor.ClearanceLevel<4)throw new UnauthorizedAccessException("You may update only your own service record.");
+            if(payload.TryGetProperty("clearanceLevel",out var level)&&level.GetInt32()>actor.ClearanceLevel)throw new UnauthorizedAccessException("Cannot grant clearance above your own authority.");
+        }
         var now = DateTimeOffset.UtcNow.ToString("O");
         switch (action.ToLowerInvariant())
         {
@@ -471,8 +480,8 @@ public sealed class DgaInstitutionalService
             {
                 var qual = GetStr(payload, "qualification");
                 if (string.IsNullOrWhiteSpace(qual)) throw new ArgumentException("qualification is required.");
-                if (!record.Qualifications.Contains(qual, StringComparer.OrdinalIgnoreCase))
-                    record.Qualifications.Add(qual);
+                if (record.Qualifications.Contains(qual, StringComparer.OrdinalIgnoreCase)) return record;
+                record.Qualifications.Add(qual);
                 record.MeritPoints += 15;
                 record.ServiceHistory.Add(new ServiceHistoryEntry { Timestamp = now, EventType = "qualification", Summary = $"Earned qualification: {qual}." });
                 break;
@@ -622,46 +631,78 @@ public sealed class DgaInstitutionalService
         };
 
         using var db = Open();
+        if (LoadAssignmentById(db, assignment.Id) is not null) throw new ArgumentException("This duty order already exists.");
         InsertOrReplaceAssignment(db, assignment);
         return assignment;
     }
 
-    public DutyAssignmentRecord AdvanceAssignment(string assignmentId, string action, string? reportText = null, string? supervisorNotes = null, int meritAwarded = 25)
+    public DutyAssignmentRecord AdvanceAssignment(string assignmentId, string action, string? reportText = null, string? supervisorNotes = null, int meritAwarded = 25, ActingAuthorization? actor = null)
     {
         using var db = Open();
-        var item = LoadAssignmentById(db, assignmentId)
-            ?? throw new KeyNotFoundException($"Duty assignment '{assignmentId}' not found.");
-
-        var now = DateTimeOffset.UtcNow.ToString("O");
-        switch (action.ToLowerInvariant())
+        // A write reservation serializes retries across service instances, not just UI clicks.
+        using var begin = db.CreateCommand();
+        begin.CommandText = "BEGIN IMMEDIATE";
+        begin.ExecuteNonQuery();
+        DutyAssignmentRecord item;
+        bool approved = false;
+        try
         {
-            case "start":
-                item.Status = "in_progress";
-                break;
-            case "submit":
-                item.Status = "submitted";
-                if (!string.IsNullOrWhiteSpace(reportText)) item.ReportText = reportText.Trim();
-                break;
-            case "approve":
-                item.Status = "approved";
-                if (!string.IsNullOrWhiteSpace(supervisorNotes)) item.SupervisorNotes = supervisorNotes.Trim();
-                item.MeritAwarded = Math.Max(0, meritAwarded);
-                AwardMeritToCitizen(db, item.CitizenKey, item.MeritAwarded, $"Approved duty order: {item.Title}");
-                _livingWorld?.RecordInstitutionalEvent(
-                    $"Duty Completed: {item.Title}",
-                    "institutional",
-                    $"{item.AssigneeName} ({item.Division}/{item.Subunit}) completed '{item.Title}' (+{item.MeritAwarded} merit).");
-                break;
-            case "request_revision":
-                item.Status = "revision_requested";
-                if (!string.IsNullOrWhiteSpace(supervisorNotes)) item.SupervisorNotes = supervisorNotes.Trim();
-                break;
-            default:
-                throw new ArgumentException($"Unsupported assignment action '{action}'.");
+            item = LoadAssignmentById(db, assignmentId)
+                ?? throw new KeyNotFoundException($"Duty assignment '{assignmentId}' not found.");
+            action = action.ToLowerInvariant();
+            if (actor is not null)
+            {
+                if (actor.ClearanceLevel < item.MinClearance) throw new UnauthorizedAccessException("Insufficient clearance for this duty order.");
+                var review = action is "approve" or "request_revision";
+                if (review && (!actor.IsAdmin && actor.ClearanceLevel < 4 || actor.CitizenKey == item.CitizenKey))
+                    throw new UnauthorizedAccessException("An independent supervisor with clearance 4 or higher must review this report.");
+                if (!review && actor.CitizenKey != item.CitizenKey && !actor.IsAdmin)
+                    throw new UnauthorizedAccessException("Only the assigned citizen or command may perform this duty.");
+            }
+            // An approval retry returns its original receipt without issuing more merit/events.
+            if (action == "approve" && item.Status == "approved")
+            {
+                using var done = db.CreateCommand(); done.CommandText = "COMMIT"; done.ExecuteNonQuery();
+                return item;
+            }
+            var allowed = action switch
+            {
+                "start" => item.Status is "briefed" or "revision_requested",
+                "submit" => item.Status == "in_progress",
+                "approve" or "request_revision" => item.Status == "submitted",
+                _ => false
+            };
+            if (!allowed) throw new ArgumentException($"Cannot {action} a duty order in {item.Status} status.");
+            if(action=="start")
+            {
+                using var occupied=db.CreateCommand();occupied.CommandText="SELECT COUNT(*) FROM DgaDutyAssignments WHERE CitizenKey=$ck AND Status='in_progress' AND Id!=$id";
+                occupied.Parameters.AddWithValue("$ck",item.CitizenKey);occupied.Parameters.AddWithValue("$id",item.Id);
+                if(Convert.ToInt32(occupied.ExecuteScalar())>0)throw new ArgumentException("This citizen already has an active duty order.");
+            }
+            if (action == "submit" && string.IsNullOrWhiteSpace(reportText)) throw new ArgumentException("A completed duty report is required.");
+            if (action == "request_revision" && string.IsNullOrWhiteSpace(supervisorNotes)) throw new ArgumentException("Describe the required revision.");
+            item.Status = action switch { "start" => "in_progress", "submit" => "submitted", "approve" => "approved", _ => "revision_requested" };
+            if (action == "submit") item.ReportText = reportText!.Trim();
+            if (!string.IsNullOrWhiteSpace(supervisorNotes)) item.SupervisorNotes = supervisorNotes.Trim();
+            if (action == "approve")
+            {
+                item.MeritAwarded = Math.Clamp(meritAwarded, 0, 100);
+                if (LoadRecordByIdOrCitizen(db, null, item.CitizenKey) is null) throw new ArgumentException("The assignee needs a service record before merit can be awarded.");
+                AwardMeritToCitizen(db, item.CitizenKey, item.MeritAwarded, $"Approved duty order: {item.Title} [{item.Id}]");
+                approved = true;
+            }
+            item.UpdatedAt = DateTimeOffset.UtcNow.ToString("O");
+            InsertOrReplaceAssignment(db, item);
+            using var commit = db.CreateCommand(); commit.CommandText = "COMMIT"; commit.ExecuteNonQuery();
         }
-
-        item.UpdatedAt = now;
-        InsertOrReplaceAssignment(db, item);
+        catch
+        {
+            using var rollback = db.CreateCommand(); rollback.CommandText = "ROLLBACK"; rollback.ExecuteNonQuery();
+            throw;
+        }
+        if (approved) _livingWorld?.RecordInstitutionalEvent(
+            $"Duty Completed: {item.Title}", "institutional",
+            $"{item.AssigneeName} ({item.Division}/{item.Subunit}) completed '{item.Title}' [{item.Id}] (+{item.MeritAwarded} merit).");
         return item;
     }
 
@@ -688,6 +729,9 @@ public sealed class DgaInstitutionalService
         using var db = Open();
         var existing = string.IsNullOrWhiteSpace(input.Id) ? null : LoadDirectiveById(db, input.Id);
 
+        var changed=existing is null || existing.Status!=(string.IsNullOrWhiteSpace(input.Status)?"ratified":input.Status.Trim().ToLowerInvariant()) || existing.Title!=input.Title.Trim() || existing.ImpactSummary!=input.ImpactSummary;
+        if(input.BudgetCost<0)throw new ArgumentException("Budget cost cannot be negative.");
+        if(!string.IsNullOrWhiteSpace(input.Status)&&!new[]{"proposed","ratified","deferred","revoked"}.Contains(input.Status.Trim().ToLowerInvariant()))throw new ArgumentException("Unknown directive status.");
         var record = existing ?? new GovernmentDirectiveRecord
         {
             Id = string.IsNullOrWhiteSpace(input.Id) ? $"dir-{Guid.NewGuid():N}"[..16] : input.Id.Trim(),
@@ -707,7 +751,7 @@ public sealed class DgaInstitutionalService
 
         InsertOrReplaceDirective(db, record);
 
-        if (record.Status == "ratified")
+        if (record.Status == "ratified" && changed)
         {
             _livingWorld?.RecordInstitutionalEvent(
                 $"Directive Ratified: {record.Title}",
@@ -778,6 +822,29 @@ public sealed class DgaInstitutionalService
 
             switch (sub)
             {
+                case "work":
+                {
+                    if (method == "GET") { await Reply(context.Response, 200, GetWorkSnapshot(authorization)); return true; }
+                    if (method == "POST")
+                    {
+                        using var doc = await ReadJsonDocumentAsync(context.Request);
+                        var root = doc.RootElement;
+                        if(GetStr(root,"action")=="link-case")
+                        {
+                            LinkDutyCase(GetStr(root,"assignmentId"),GetStr(root,"caseId"),authorization);
+                            await Reply(context.Response,200,new {saved=true});return true;
+                        }
+                        if(GetStr(root,"action")=="register-canonical")
+                        {
+                            var record=RegisterCanonicalPersonnel(GetStr(root,"canonicalCitizenKey"),authorization);
+                            await Reply(context.Response,200,new {record});return true;
+                        }
+                        var result = IssueSourceWork(GetStr(root,"sourceId"), GetStr(root,"sourceKind"), GetStr(root,"assigneeKey"), GetStr(root,"caseId"),
+                            root.TryGetProperty("autonomous",out var automatic) && automatic.ValueKind == JsonValueKind.True, authorization);
+                        await Reply(context.Response, 200, result); return true;
+                    }
+                    await Reply(context.Response,405,new {error="Method not allowed."}); return true;
+                }
                 case "overview":
                 {
                     var personnel = GetPersonnel(clearance, isAdmin, citizenKey, division);
@@ -829,6 +896,11 @@ public sealed class DgaInstitutionalService
                             await Reply(context.Response, 403, new { error = "Clearance Level 5 or Admin authorization required for Blackout records." });
                             return true;
                         }
+                        var prior=GetPersonnel(5,true,body.CitizenKey).FirstOrDefault();
+                        if(!isAdmin&&(body.ClearanceLevel>clearance||body.CitizenKey!=authorization.CitizenKey&&clearance<4))
+                        {await Reply(context.Response,403,new {error="Command authority is required to grant clearance or enroll other citizens."});return true;}
+                        if(!isAdmin&&prior is not null&&(body.ClearanceLevel!=prior.ClearanceLevel||body.Rank!=prior.Rank))
+                        {await Reply(context.Response,403,new {error="Use the independent promotion workflow to change rank or clearance."});return true;}
                         var saved = UpsertPersonnel(body);
                         await Reply(context.Response, 200, new { record = saved });
                         return true;
@@ -856,7 +928,7 @@ public sealed class DgaInstitutionalService
                             await Reply(context.Response, 403, new { error = "Clearance Level 5 or Admin authorization required to transfer into Blackout." });
                             return true;
                         }
-                        var updated = PatchPersonnel(id, action, root);
+                        var updated = PatchPersonnel(id, action, root, authorization);
                         await Reply(context.Response, 200, new { record = updated });
                         return true;
                     }
@@ -902,7 +974,7 @@ public sealed class DgaInstitutionalService
                             return true;
                         }
                         int merit = root.TryGetProperty("meritAwarded", out var m) && m.ValueKind == JsonValueKind.Number ? m.GetInt32() : 25;
-                        var updated = AdvanceAssignment(id, action, GetStr(root, "reportText"), GetStr(root, "supervisorNotes"), merit);
+                        var updated = AdvanceAssignment(id, action, GetStr(root, "reportText"), GetStr(root, "supervisorNotes"), merit, authorization);
                         await Reply(context.Response, 200, new { assignment = updated });
                         return true;
                     }
@@ -921,6 +993,8 @@ public sealed class DgaInstitutionalService
                     {
                         var body = await ReadJsonAsync<GovernmentDirectiveRecord>(context.Request);
                         if (body is null) { await Reply(context.Response, 400, new { error = "Invalid directive payload." }); return true; }
+                        if(!isAdmin&&clearance<4){await Reply(context.Response,403,new {error="Executive clearance is required to issue directives."});return true;}
+                        body.RatifiedBy=authorization.CitizenKey;
                         var saved = UpsertDirective(body);
                         await Reply(context.Response, 200, new { directive = saved });
                         return true;
@@ -967,6 +1041,11 @@ public sealed class DgaInstitutionalService
         catch (KeyNotFoundException ex)
         {
             await Reply(context.Response, 404, new { error = ex.Message });
+            return true;
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            await Reply(context.Response, 403, new { error = ex.Message });
             return true;
         }
         catch (ArgumentException ex)

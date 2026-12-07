@@ -16,7 +16,7 @@ export default function AppIcon({
   className?: string;
 }) {
   const asset = iconAssetFor(appId);
-  // Illustrated emblems for core apps; crisp system glyphs for everyday utilities.
+  // Use shipped /media/app-emblems/ SVGs for desktop apps with Lucide fallbacks.
   const src = asset?.startsWith('/media/app-emblems/') ? asset : undefined;
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
 

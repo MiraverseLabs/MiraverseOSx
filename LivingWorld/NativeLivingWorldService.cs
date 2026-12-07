@@ -7,6 +7,7 @@ using System.Net;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
+using Microsoft.Data.Sqlite;
 
 namespace MiraverseOSx.LivingWorld;
 
@@ -28,6 +29,10 @@ internal sealed class NativeLivingWorldService : IDisposable
     private Task? _realtimeWorker;
     private string? _liveRunId;
     private MaiOfflineBriefing? _lastBriefing;
+    private readonly ConcurrentDictionary<string, List<SocialPostRecord>> _socialPostsByRun = new(StringComparer.Ordinal);
+    private readonly object _socialLock = new();
+    private readonly ConcurrentDictionary<string, List<WorkflowRecord>> _workflowsByRun = new(StringComparer.Ordinal);
+    private readonly object _workflowLock = new();
     public WorldInitializationReport? LastInitializationReport { get; private set; }
 
     public NativeLivingWorldService(string databasePath, bool startRealtimeWorker = false, IWorldRealtimeSink? realtimeServer = null)
@@ -78,6 +83,7 @@ internal sealed class NativeLivingWorldService : IDisposable
     }
 
     public string DatabasePath => _databasePath;
+    internal event Action<PopulationEngine>? InstitutionalTick;
     public MaiOfflineBriefing? LastBriefing => _lastBriefing;
 
     public void StartRealtimeWorker()
@@ -95,6 +101,7 @@ internal sealed class NativeLivingWorldService : IDisposable
                     var engine = GetOrLoadEngine(runId);
                     var beforeMin = engine.Coordinator.Clock.ElapsedMinutes;
                     var batch = engine.Coordinator.AdvanceOfflineCatchupBatch(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
+                    InstitutionalTick?.Invoke(engine);
                     if (batch is not null)
                     {
                         _lastBriefing = NarrativeEngine.BuildOfflineBriefing(beforeMin, batch);
@@ -219,17 +226,40 @@ internal sealed class NativeLivingWorldService : IDisposable
 
             if (clean == "clock")
             {
-                var runId = EnsureLiveWorld();
+                string? requestedRunId = query["runId"];
+                long requestedInitial = RealtimeAnchor.DefaultInitialMinutes;
+                if (method == "POST")
+                {
+                    var body = await ReadJsonBodyAsync(req);
+                    if (body is { ValueKind: JsonValueKind.Object } cb)
+                    {
+                        if (cb.TryGetProperty("runId", out var rProp) && rProp.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(rProp.GetString()))
+                            requestedRunId = rProp.GetString();
+                        if (cb.TryGetProperty("initialMinutes", out var imProp) && imProp.TryGetInt64(out var parsedMin))
+                            requestedInitial = Math.Max(0, parsedMin);
+                    }
+                }
+
+                var runId = !string.IsNullOrWhiteSpace(requestedRunId) && _store.LoadRun(requestedRunId) is not null
+                    ? requestedRunId
+                    : EnsureLiveWorld(requestedInitial);
                 var engine = GetOrLoadEngine(runId);
                 var nowMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
                 var anchor = engine.Coordinator.RealtimeAnchor;
+                long elapsedMinutes = engine.Coordinator.Clock.ElapsedMinutes;
+                long anchorUnixMs = anchor?.AnchorUnixMs ?? ((nowMs / RealtimeAnchor.MinuteMs) * RealtimeAnchor.MinuteMs);
+                long anchorMinutes = Math.Min(elapsedMinutes, anchor?.AnchorMinutes ?? elapsedMinutes);
                 await Reply(res, 200, new
                 {
                     runId,
+                    anchorUnixMs,
+                    anchorMinutes,
+                    elapsedMinutes,
+                    stepMinutes = engine.Coordinator.Clock.StepMinutes,
                     clock = engine.Coordinator.Clock.ToState(),
                     date = engine.Coordinator.CurrentDate(),
                     realtime = anchor is not null,
-                    remainingMinutes = anchor?.RemainingMinutes(engine.Coordinator.Clock.ElapsedMinutes, nowMs) ?? 0
+                    remainingMinutes = anchor?.RemainingMinutes(elapsedMinutes, nowMs) ?? 0
                 });
                 return true;
             }
@@ -403,9 +433,10 @@ internal sealed class NativeLivingWorldService : IDisposable
 
                 if (method == "GET" && op == "get")
                 {
+                    var rec = _store.LoadRun(runId);
                     await Reply(res, 200, new
                     {
-                        run = _store.LoadRun(runId),
+                        run = BuildRunEnvelope(rec, engine),
                         clock = engine.Coordinator.Clock.ToState(),
                         date = engine.Coordinator.CurrentDate(),
                         transactions = engine.RecentTransactions(20)
@@ -573,7 +604,160 @@ internal sealed class NativeLivingWorldService : IDisposable
                 }
             }
 
-            // Entertainment Industry routes (matching livingWorldLink.ts contracts)
+            // Social feed, recommendations, schedule optimization & institutional workflows
+            if (clean == "social/feed" && method == "GET")
+            {
+                var runId = string.IsNullOrWhiteSpace(query["runId"]) ? EnsureLiveWorld() : query["runId"]!;
+                var realm = query["realm"];
+                var engine = GetOrLoadEngine(runId);
+                var date = engine.Coordinator.CurrentDate();
+                var posts = SyncAndFilterSocialPosts(runId, engine, realm);
+                var pulse = engine.LivingCitizens
+                    .Where(c => string.IsNullOrWhiteSpace(realm) || string.Equals(c.Realm, realm, StringComparison.OrdinalIgnoreCase))
+                    .Take(16)
+                    .Select(c => new
+                    {
+                        characterId = c.CharacterId,
+                        name = c.PublicDisplayName,
+                        realm = c.Realm,
+                        occupation = c.PrimaryOccupation,
+                        activity = c.Activity
+                    })
+                    .ToList();
+                await Reply(res, 200, new
+                {
+                    runId,
+                    elapsedMinutes = engine.Coordinator.Clock.ElapsedMinutes,
+                    worldDate = $"{date.Month} {date.Day}, Year {date.Year}",
+                    posts,
+                    pulse
+                });
+                return true;
+            }
+            if (clean == "social/like" && method == "POST")
+            {
+                var body = await ReadJsonBodyAsync(req);
+                if (body is not { ValueKind: JsonValueKind.Object } lb)
+                {
+                    await Reply(res, 400, new { error = "JSON body required." });
+                    return true;
+                }
+                var runId = lb.TryGetProperty("runId", out var rp) && rp.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(rp.GetString())
+                    ? rp.GetString()!
+                    : EnsureLiveWorld();
+                var postId = lb.TryGetProperty("postId", out var pp) ? pp.GetString() ?? "" : "";
+                var engine = GetOrLoadEngine(runId);
+                var updated = ToggleSocialPostLike(runId, engine, postId);
+                if (updated is null)
+                {
+                    await Reply(res, 404, new { error = "Social post not found." });
+                    return true;
+                }
+                await Reply(res, 200, new { post = updated });
+                return true;
+            }
+            if (clean == "social/comment" && method == "POST")
+            {
+                var body = await ReadJsonBodyAsync(req);
+                if (body is not { ValueKind: JsonValueKind.Object } cb)
+                {
+                    await Reply(res, 400, new { error = "JSON body required." });
+                    return true;
+                }
+                var runId = cb.TryGetProperty("runId", out var rp) && rp.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(rp.GetString())
+                    ? rp.GetString()!
+                    : EnsureLiveWorld();
+                var postId = cb.TryGetProperty("postId", out var pp) ? pp.GetString() ?? "" : "";
+                var text = cb.TryGetProperty("text", out var tp) ? (tp.GetString() ?? "").Trim() : "";
+                var authorName = cb.TryGetProperty("authorName", out var ap) && !string.IsNullOrWhiteSpace(ap.GetString())
+                    ? ap.GetString()!.Trim()
+                    : "Citizen";
+                if (string.IsNullOrWhiteSpace(text))
+                {
+                    await Reply(res, 400, new { error = "Comment text is required." });
+                    return true;
+                }
+                var engine = GetOrLoadEngine(runId);
+                var updated = AddSocialPostComment(runId, engine, postId, text, authorName);
+                if (updated is null)
+                {
+                    await Reply(res, 404, new { error = "Social post not found." });
+                    return true;
+                }
+                await Reply(res, 200, new { post = updated });
+                return true;
+            }
+            if (clean == "recommendations" && method == "GET")
+            {
+                var runId = string.IsNullOrWhiteSpace(query["runId"]) ? EnsureLiveWorld() : query["runId"]!;
+                var characterId = query["characterId"] ?? "";
+                var engine = GetOrLoadEngine(runId);
+                await Reply(res, 200, new
+                {
+                    runId,
+                    recommendations = BuildRecommendations(engine, characterId)
+                });
+                return true;
+            }
+            if (clean == "schedule/optimize" && method == "POST")
+            {
+                var body = await ReadJsonBodyAsync(req);
+                if (body is not { ValueKind: JsonValueKind.Object } sb)
+                {
+                    await Reply(res, 400, new { error = "JSON body required." });
+                    return true;
+                }
+                var runId = sb.TryGetProperty("runId", out var rp) && rp.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(rp.GetString())
+                    ? rp.GetString()!
+                    : EnsureLiveWorld();
+                var engine = GetOrLoadEngine(runId);
+                var result = OptimizeInstitutionalSchedule(sb);
+                await Reply(res, 200, new { result, revision = engine.Coordinator.Revision });
+                return true;
+            }
+            if (clean == "workflows")
+            {
+                if (method == "GET")
+                {
+                    var runId = string.IsNullOrWhiteSpace(query["runId"]) ? EnsureLiveWorld() : query["runId"]!;
+                    GetOrLoadEngine(runId);
+                    List<WorkflowRecord> list;
+                    lock (_workflowLock)
+                    {
+                        list = _workflowsByRun.TryGetValue(runId, out var existing) ? existing.ToList() : new List<WorkflowRecord>();
+                    }
+                    await Reply(res, 200, new { runId, workflows = list });
+                    return true;
+                }
+                if (method == "POST")
+                {
+                    var body = await ReadJsonBodyAsync(req);
+                    if (body is not { ValueKind: JsonValueKind.Object } wb)
+                    {
+                        await Reply(res, 400, new { error = "JSON body required." });
+                        return true;
+                    }
+                    var runId = wb.TryGetProperty("runId", out var rp) && rp.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(rp.GetString())
+                        ? rp.GetString()!
+                        : EnsureLiveWorld();
+                    var engine = GetOrLoadEngine(runId);
+                    var wf = TransitionWorkflow(runId, engine, wb);
+                    await Reply(res, 200, new { result = wf, revision = engine.Coordinator.Revision });
+                    return true;
+                }
+            }
+
+            // Entertainment Industry routes (matching livingWorldLink.ts & entertainmentApi.ts contracts)
+            if (method == "GET" && clean is "organizations" or "projects" or "charts" or "royalties" or "rights" or "licensing" or "media" or "memberships" or "bookings" or "tours" or "broadcasting" or "campaigns" or "awards")
+            {
+                string runId = req.QueryString["runId"] ?? EnsureLiveWorld();
+                var projection = _entertainment.GetResourceProjection(runId, clean);
+                if (projection is not null)
+                {
+                    await Reply(res, 200, projection);
+                    return true;
+                }
+            }
             if (method == "GET" && clean == "entertainment")
             {
                 string runId = req.QueryString["runId"] ?? EnsureLiveWorld();
@@ -593,7 +777,7 @@ internal sealed class NativeLivingWorldService : IDisposable
                 await Reply(res, 200, _entertainment.GetFameProfile(runId, artistId));
                 return true;
             }
-            if (method == "POST" && clean is "artists" or "music" or "releases" or "concerts" or "auditions" or "contracts" or "productions" or "tickets" or "publicity" or "entertainment/activity-result")
+            if (method == "POST" && clean is "artists" or "music" or "releases" or "concerts" or "auditions" or "contracts" or "productions" or "projects" or "tickets" or "publicity" or "entertainment/activity-result")
             {
                 var body = await ReadJsonBodyAsync(req);
                 if (body is not JsonElement pb)
@@ -615,7 +799,7 @@ internal sealed class NativeLivingWorldService : IDisposable
                     "concerts" => _entertainment.ScheduleConcert(runId, pb, currentDay),
                     "auditions" => _entertainment.SubmitAudition(runId, pb, currentDay),
                     "contracts" => _entertainment.ManageContract(runId, pb, currentDay),
-                    "productions" => _entertainment.ManageProduction(runId, pb, currentDay),
+                    "productions" or "projects" => _entertainment.ManageProduction(runId, pb, currentDay),
                     "tickets" => _entertainment.PurchaseTicket(runId, pb, currentDay),
                     "entertainment/activity-result" => _entertainment.RecordActivityOutcome(new Entertainment.ActivityValidationInput(
                         RunId: runId,
@@ -628,7 +812,8 @@ internal sealed class NativeLivingWorldService : IDisposable
                         StaminaRemaining: pb.TryGetProperty("staminaRemaining", out var st) && st.TryGetDouble(out var stv) ? stv : 80,
                         Summary: pb.TryGetProperty("summary", out var sm) ? (sm.GetString() ?? "") : ""
                     ), currentDay),
-                    _ => new { ok = true, publicityRecorded = true }
+                    "publicity" => RecordPublicityEvent(engine, pb),
+                    _ => new { ok = true }
                 };
 
                 await Reply(res, 200, new { result, revision = engine.Coordinator.Revision });
@@ -652,6 +837,413 @@ internal sealed class NativeLivingWorldService : IDisposable
             await Reply(res, 400, new { error = ex.Message });
             return true;
         }
+    }
+
+    private static object BuildRunEnvelope(LivingWorldRunRecord? rec, PopulationEngine engine)
+    {
+        var citizens = engine.Citizens.ToDictionary(
+            c => c.CharacterId,
+            c => (object)new
+            {
+                id = c.CharacterId,
+                characterId = c.CharacterId,
+                name = c.PublicDisplayName,
+                realm = c.Realm,
+                occupation = c.PrimaryOccupation,
+                activity = c.Activity,
+                balance = c.Balance,
+                savings = c.Savings
+            });
+
+        object calendarObj = engine.Coordinator.Calendar;
+        if (rec is not null && !string.IsNullOrWhiteSpace(rec.CalendarJson))
+        {
+            try { calendarObj = JsonSerializer.Deserialize<JsonElement>(rec.CalendarJson); } catch { }
+        }
+
+        var stateMap = new Dictionary<string, object?> { ["citizens"] = citizens };
+        if (rec is not null && !string.IsNullOrWhiteSpace(rec.StateJson))
+        {
+            try
+            {
+                using var doc = JsonDocument.Parse(rec.StateJson);
+                if (doc.RootElement.ValueKind == JsonValueKind.Object)
+                {
+                    foreach (var prop in doc.RootElement.EnumerateObject())
+                    {
+                        if (!string.Equals(prop.Name, "citizens", StringComparison.OrdinalIgnoreCase))
+                        {
+                            stateMap[prop.Name] = prop.Value.Clone();
+                        }
+                    }
+                }
+            }
+            catch { }
+        }
+
+        return new
+        {
+            run_id = rec?.RunId ?? engine.Coordinator.RunId,
+            RunId = rec?.RunId ?? engine.Coordinator.RunId,
+            name = rec?.Name ?? "Living World",
+            Name = rec?.Name ?? "Living World",
+            revision = rec?.Revision ?? engine.Coordinator.Revision,
+            Revision = rec?.Revision ?? engine.Coordinator.Revision,
+            status = rec?.Status ?? "active",
+            Status = rec?.Status ?? "active",
+            updatedAt = rec?.UpdatedAt ?? DateTimeOffset.UtcNow.ToString("O"),
+            UpdatedAt = rec?.UpdatedAt ?? DateTimeOffset.UtcNow.ToString("O"),
+            calendar = calendarObj,
+            state = stateMap
+        };
+    }
+
+    private sealed class SocialCommentRecord
+    {
+        public string id { get; set; } = "";
+        public string authorName { get; set; } = "";
+        public string text { get; set; } = "";
+        public string worldTime { get; set; } = "";
+    }
+
+    private sealed class SocialPostRecord
+    {
+        public string id { get; set; } = "";
+        public string authorId { get; set; } = "";
+        public string authorName { get; set; } = "";
+        public string handle { get; set; } = "";
+        public string realm { get; set; } = "";
+        public string occupation { get; set; } = "";
+        public string employer { get; set; } = "";
+        public string activity { get; set; } = "";
+        public string body { get; set; } = "";
+        public List<string> tags { get; set; } = new();
+        public long elapsedMinutes { get; set; }
+        public long day { get; set; }
+        public string worldTime { get; set; } = "";
+        public string worldDate { get; set; } = "";
+        public int likes { get; set; }
+        public bool likedByPlayer { get; set; }
+        public List<SocialCommentRecord> comments { get; set; } = new();
+        public string source { get; set; } = "living-world";
+    }
+
+    private List<SocialPostRecord> SyncAndFilterSocialPosts(string runId, PopulationEngine engine, string? realm)
+    {
+        var date = engine.Coordinator.CurrentDate();
+        long day = engine.Coordinator.Clock.DayIndex;
+        long elapsed = engine.Coordinator.Clock.ElapsedMinutes;
+        string worldTime = $"{engine.Coordinator.Clock.Hour:00}:{engine.Coordinator.Clock.Minute:00}";
+        string worldDate = $"{date.Month} {date.Day}, Year {date.Year}";
+
+        lock (_socialLock)
+        {
+            var list = _socialPostsByRun.GetOrAdd(runId, _ => new List<SocialPostRecord>());
+            var existingIds = new HashSet<string>(list.Select(p => p.id), StringComparer.Ordinal);
+            var candidates = engine.LivingCitizens
+                .OrderByDescending(c => Math.Abs(HashCode.Combine(c.CharacterId, day)))
+                .Take(24)
+                .ToList();
+
+            foreach (var c in candidates)
+            {
+                string postId = $"lw-{runId[..Math.Min(8, runId.Length)]}-{c.CharacterId}-d{day}";
+                if (existingIds.Contains(postId)) continue;
+
+                string displayName = c.PublicDisplayName;
+                string slug = new string(displayName.ToLowerInvariant().Where(char.IsLetterOrDigit).ToArray());
+                if (string.IsNullOrEmpty(slug)) slug = c.CharacterId.ToLowerInvariant();
+                string occ = string.IsNullOrWhiteSpace(c.PrimaryOccupation) ? "Resident" : c.PrimaryOccupation;
+                string emp = string.IsNullOrWhiteSpace(c.Workplace) ? c.Realm : c.Workplace;
+                string act = string.IsNullOrWhiteSpace(c.Activity) ? "Out in the district" : c.Activity;
+                string body = !string.IsNullOrWhiteSpace(c.LastDecisionReason)
+                    ? $"{act} in {c.Realm}. {c.LastDecisionReason}"
+                    : $"{act} around {c.Realm} ({occ} · {emp}).";
+
+                list.Add(new SocialPostRecord
+                {
+                    id = postId,
+                    authorId = c.CharacterId,
+                    authorName = displayName,
+                    handle = $"@{slug}",
+                    realm = c.Realm,
+                    occupation = occ,
+                    employer = emp,
+                    activity = act,
+                    body = body,
+                    tags = new List<string> { c.Realm.ToLowerInvariant(), act.ToLowerInvariant().Replace(' ', '-') },
+                    elapsedMinutes = elapsed,
+                    day = day,
+                    worldTime = worldTime,
+                    worldDate = worldDate,
+                    likes = Math.Abs(HashCode.Combine(postId)) % 14 + 1,
+                    likedByPlayer = false,
+                    comments = new List<SocialCommentRecord>(),
+                    source = "living-world"
+                });
+                existingIds.Add(postId);
+            }
+
+            if (list.Count > 120)
+            {
+                list.RemoveRange(0, list.Count - 120);
+            }
+
+            return list
+                .Where(p => string.IsNullOrWhiteSpace(realm) || string.Equals(p.realm, realm, StringComparison.OrdinalIgnoreCase))
+                .OrderByDescending(p => p.elapsedMinutes)
+                .ThenBy(p => p.authorName, StringComparer.OrdinalIgnoreCase)
+                .Take(24)
+                .ToList();
+        }
+    }
+
+    private SocialPostRecord? ToggleSocialPostLike(string runId, PopulationEngine engine, string postId)
+    {
+        SyncAndFilterSocialPosts(runId, engine, null);
+        lock (_socialLock)
+        {
+            if (!_socialPostsByRun.TryGetValue(runId, out var list)) return null;
+            var post = list.FirstOrDefault(p => p.id == postId);
+            if (post is null) return null;
+            post.likedByPlayer = !post.likedByPlayer;
+            post.likes = Math.Max(0, post.likes + (post.likedByPlayer ? 1 : -1));
+            return post;
+        }
+    }
+
+    private SocialPostRecord? AddSocialPostComment(string runId, PopulationEngine engine, string postId, string text, string authorName)
+    {
+        SyncAndFilterSocialPosts(runId, engine, null);
+        string worldTime = $"{engine.Coordinator.Clock.Hour:00}:{engine.Coordinator.Clock.Minute:00}";
+        lock (_socialLock)
+        {
+            if (!_socialPostsByRun.TryGetValue(runId, out var list)) return null;
+            var post = list.FirstOrDefault(p => p.id == postId);
+            if (post is null) return null;
+            post.comments.Add(new SocialCommentRecord
+            {
+                id = $"cmt-{Guid.NewGuid().ToString("N")[..8]}",
+                authorName = authorName,
+                text = text,
+                worldTime = worldTime
+            });
+            return post;
+        }
+    }
+
+    private object BuildRecommendations(PopulationEngine engine, string characterId)
+    {
+        var target = !string.IsNullOrWhiteSpace(characterId)
+            ? engine.Citizens.FirstOrDefault(c => string.Equals(c.CharacterId, characterId, StringComparison.OrdinalIgnoreCase))
+            : engine.LivingCitizens.FirstOrDefault();
+
+        var careerRecs = new List<object>();
+        if (File.Exists(_databasePath))
+        {
+            try
+            {
+                using var conn = new SqliteConnection($"Data Source={_databasePath};Mode=ReadOnly");
+                conn.Open();
+                using var cmd = conn.CreateCommand();
+                cmd.CommandText = "SELECT id, name, archetype, description, primary_stat FROM Careers ORDER BY name LIMIT 12";
+                using var r = cmd.ExecuteReader();
+                int idx = 0;
+                while (r.Read())
+                {
+                    string id = r.GetString(0);
+                    string name = r.GetString(1);
+                    string arch = r.IsDBNull(2) ? "General" : r.GetString(2);
+                    double baseScore = 0.88 - (idx * 0.04);
+                    if (target is not null && !string.IsNullOrWhiteSpace(target.PrimaryOccupation)
+                        && name.Contains(target.PrimaryOccupation, StringComparison.OrdinalIgnoreCase))
+                    {
+                        baseScore = 0.96;
+                    }
+                    careerRecs.Add(new
+                    {
+                        canonicalId = id,
+                        name,
+                        archetype = arch,
+                        matchScore = Math.Round(Math.Clamp(baseScore, 0.45, 0.99), 2)
+                    });
+                    idx++;
+                }
+            }
+            catch { }
+        }
+
+        var socialRecs = engine.LivingCitizens
+            .Where(c => target is null || !string.Equals(c.CharacterId, target.CharacterId, StringComparison.Ordinal))
+            .Select(c =>
+            {
+                double sim = 0.52;
+                if (target is not null)
+                {
+                    if (string.Equals(c.Realm, target.Realm, StringComparison.OrdinalIgnoreCase)) sim += 0.24;
+                    if (!string.IsNullOrWhiteSpace(target.PrimaryOccupation) && string.Equals(c.PrimaryOccupation, target.PrimaryOccupation, StringComparison.OrdinalIgnoreCase)) sim += 0.16;
+                }
+                return new
+                {
+                    characterId = c.CharacterId,
+                    name = c.PublicDisplayName,
+                    realm = c.Realm,
+                    similarity = Math.Round(Math.Clamp(sim, 0.3, 0.98), 2)
+                };
+            })
+            .OrderByDescending(x => x.similarity)
+            .Take(8)
+            .ToList();
+
+        return new
+        {
+            characterId = target?.CharacterId ?? characterId,
+            name = target?.PublicDisplayName ?? "Citizen",
+            careerRecommendations = careerRecs.Take(6).ToList(),
+            socialRecommendations = socialRecs
+        };
+    }
+
+    private static object OptimizeInstitutionalSchedule(JsonElement body)
+    {
+        string institution = body.TryGetProperty("institution", out var instEl) ? (instEl.GetString() ?? "Institution") : "Institution";
+        int maxSlots = body.TryGetProperty("maxSlotsPerStaff", out var maxEl) && maxEl.TryGetInt32(out var ms) ? Math.Max(1, ms) : 4;
+
+        var staffIds = new List<string>();
+        if (body.TryGetProperty("staffIds", out var sArr) && sArr.ValueKind == JsonValueKind.Array)
+        {
+            foreach (var item in sArr.EnumerateArray())
+            {
+                var id = item.GetString();
+                if (!string.IsNullOrWhiteSpace(id)) staffIds.Add(id);
+            }
+        }
+        if (staffIds.Count == 0) staffIds.Add("PLAYER");
+
+        var unavailable = new Dictionary<string, HashSet<string>>(StringComparer.OrdinalIgnoreCase);
+        if (body.TryGetProperty("unavailable", out var unEl) && unEl.ValueKind == JsonValueKind.Object)
+        {
+            foreach (var prop in unEl.EnumerateObject())
+            {
+                var set = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                if (prop.Value.ValueKind == JsonValueKind.Array)
+                {
+                    foreach (var v in prop.Value.EnumerateArray())
+                    {
+                        var sv = v.GetString();
+                        if (!string.IsNullOrWhiteSpace(sv)) set.Add(sv);
+                    }
+                }
+                unavailable[prop.Name] = set;
+            }
+        }
+
+        var workload = staffIds.ToDictionary(id => id, _ => 0, StringComparer.Ordinal);
+        var assignments = new List<object>();
+
+        if (body.TryGetProperty("slots", out var slotsArr) && slotsArr.ValueKind == JsonValueKind.Array)
+        {
+            foreach (var slot in slotsArr.EnumerateArray())
+            {
+                string slotId = slot.TryGetProperty("slotId", out var sid) ? (sid.GetString() ?? Guid.NewGuid().ToString("N")[..6]) : "slot";
+                string label = slot.TryGetProperty("label", out var lbl) ? (lbl.GetString() ?? slotId) : slotId;
+                string period = slot.TryGetProperty("period", out var per) ? (per.GetString() ?? "shift") : "shift";
+                int reqCount = slot.TryGetProperty("requiredStaff", out var reqEl) && reqEl.TryGetInt32(out var rc) ? Math.Max(1, rc) : 1;
+
+                var chosen = staffIds
+                    .Where(s => workload[s] < maxSlots && (!unavailable.TryGetValue(s, out var blocked) || !blocked.Contains(slotId)))
+                    .OrderBy(s => workload[s])
+                    .ThenBy(s => s, StringComparer.Ordinal)
+                    .Take(reqCount)
+                    .ToList();
+
+                foreach (var c in chosen) workload[c]++;
+
+                assignments.Add(new
+                {
+                    slotId,
+                    label,
+                    period,
+                    assignedStaff = chosen
+                });
+            }
+        }
+
+        int minLoad = workload.Values.Count > 0 ? workload.Values.Min() : 0;
+        int maxLoad = workload.Values.Count > 0 ? workload.Values.Max() : 0;
+
+        return new
+        {
+            status = "optimal",
+            institution,
+            assignments,
+            workloadByStaff = workload,
+            workloadSpread = maxLoad - minLoad
+        };
+    }
+
+    private sealed class WorkflowRecord
+    {
+        public string workflowId { get; set; } = "";
+        public string domain { get; set; } = "application";
+        public string subjectId { get; set; } = "";
+        public string institution { get; set; } = "";
+        public string title { get; set; } = "";
+        public string state { get; set; } = "draft";
+        public string updatedAt { get; set; } = "";
+    }
+
+    private WorkflowRecord TransitionWorkflow(string runId, PopulationEngine engine, JsonElement body)
+    {
+        string? wfId = body.TryGetProperty("workflowId", out var wEl) ? wEl.GetString() : null;
+        string domain = body.TryGetProperty("domain", out var dEl) ? (dEl.GetString() ?? "application") : "application";
+        string trigger = body.TryGetProperty("trigger", out var tEl) ? (tEl.GetString() ?? "submit").ToLowerInvariant() : "submit";
+        string subjectId = body.TryGetProperty("subjectId", out var sEl) ? (sEl.GetString() ?? "PLAYER") : "PLAYER";
+        string institution = body.TryGetProperty("institution", out var iEl) ? (iEl.GetString() ?? "") : "";
+        string title = body.TryGetProperty("title", out var tiEl) ? (tiEl.GetString() ?? $"{domain} Workflow") : $"{domain} Workflow";
+
+        WorkflowRecord? record;
+        lock (_workflowLock)
+        {
+            var list = _workflowsByRun.GetOrAdd(runId, _ => new List<WorkflowRecord>());
+            record = (!string.IsNullOrWhiteSpace(wfId) ? list.FirstOrDefault(w => w.workflowId == wfId) : null)
+                ?? list.FirstOrDefault(w => w.domain == domain && w.subjectId == subjectId && w.institution == institution && w.state != "approved" && w.state != "rejected");
+
+            if (record is null)
+            {
+                record = new WorkflowRecord
+                {
+                    workflowId = string.IsNullOrWhiteSpace(wfId) ? Guid.NewGuid().ToString() : wfId!,
+                    domain = domain,
+                    subjectId = subjectId,
+                    institution = institution,
+                    title = title,
+                    state = "draft"
+                };
+                list.Add(record);
+            }
+
+            record.state = trigger switch
+            {
+                "submit" => "submitted",
+                "review" or "start_review" => "under_review",
+                "approve" or "complete" => "approved",
+                "reject" or "decline" => "rejected",
+                _ => record.state == "draft" ? "submitted" : "under_review"
+            };
+            record.updatedAt = DateTimeOffset.UtcNow.ToString("O");
+        }
+
+        engine.AddEvent($"Workflow: {record.title}", "institutional", $"{record.institution} {record.domain} workflow moved to '{record.state}'.");
+        return record;
+    }
+
+    private static object RecordPublicityEvent(PopulationEngine engine, JsonElement body)
+    {
+        string title = body.TryGetProperty("title", out var t) ? (t.GetString() ?? "Publicity Campaign") : "Publicity Campaign";
+        string desc = body.TryGetProperty("summary", out var s) ? (s.GetString() ?? "Entertainment publicity release recorded.") : "Entertainment publicity release recorded.";
+        engine.AddEvent($"Publicity: {title}", "entertainment", desc);
+        return new { ok = true, publicityRecorded = true, title };
     }
 
     private static async Task Reply(HttpListenerResponse response, int statusCode, object payload)

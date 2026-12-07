@@ -110,6 +110,56 @@ export default function Window({ win, isFocusMode = false, windowIndex = 0, task
     height: normalFrame.height,
   };
 
+  const windowControls = (
+<div
+  className="os-window__controls"
+  data-window-interactive="true"
+  onPointerDown={(e) => e.stopPropagation()}
+  onMouseDown={(e) => e.stopPropagation()}
+>
+          {typeof document !== 'undefined' && document.fullscreenEnabled && <button
+            type="button"
+            onClick={(event) => { event.stopPropagation(); void toggleFullscreen(); }}
+            title={isFullscreen ? 'Exit fullscreen' : 'Fullscreen'}
+            aria-pressed={isFullscreen}
+          >{isFullscreen ? <Minimize size={13} /> : <Maximize size={13} />}</button>}
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              if (soundEnabled) SoundFX.playSnap();
+              toggleMinimize(win.id);
+            }}
+            title="Minimize"
+          >
+            <Minus size={13} />
+          </button>
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              if (soundEnabled) SoundFX.playSnap();
+              toggleMaximize(win.id);
+            }}
+            title={win.isMaximized ? 'Restore window' : 'Maximize'}
+            aria-pressed={!!win.isMaximized}
+          >
+            {win.isMaximized ? <Copy size={12} /> : <Square size={12} />}
+          </button>
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              if (soundEnabled) SoundFX.playSnap();
+              closeWindow(win.id);
+            }}
+            title="Close"
+          >
+            <X size={14} />
+          </button>
+        </div>
+  );
+
   return (
     <motion.div
       ref={windowElement}
@@ -136,9 +186,11 @@ export default function Window({ win, isFocusMode = false, windowIndex = 0, task
         ...(win.isMaximized ? maximizedStyle : normalStyle),
         x: win.isMaximized ? 0 : safeOffset.x,
         y: win.isMaximized ? 0 : safeOffset.y,
-        zIndex: (win.zIndex || 100) + (win.isMaximized && isActive ? 10000 : 0),
+        zIndex: (win.zIndex || 100) + (isActive ? 5000 : 0) + (win.isMaximized && isActive ? 5000 : 0),
       }}
-      onMouseDown={() => focusWindow(win.id)}
+      onMouseDown={() => {
+        if (!isActive) focusWindow(win.id);
+      }}
     >
       <div
         className="os-window__titlebar"
@@ -157,45 +209,7 @@ export default function Window({ win, isFocusMode = false, windowIndex = 0, task
         </div>
         <div ref={setChromeTarget} className="os-window__app-chrome" data-window-interactive="true" />
 
-        {/* Window Controls: Minimize, Maximize, Close */}
-        <div className="os-window__controls">
-          {typeof document !== 'undefined' && document.fullscreenEnabled && <button
-            onClick={(event) => { event.stopPropagation(); void toggleFullscreen(); }}
-            title={isFullscreen ? 'Exit fullscreen' : 'Fullscreen'}
-            aria-pressed={isFullscreen}
-          >{isFullscreen ? <Minimize size={13} /> : <Maximize size={13} />}</button>}
-          <button
-            onClick={(e) => {
-              e.stopPropagation();
-              if (soundEnabled) SoundFX.playSnap();
-              toggleMinimize(win.id);
-            }}
-            title="Minimize"
-          >
-            <Minus size={13} />
-          </button>
-          <button
-            onClick={(e) => {
-              e.stopPropagation();
-              if (soundEnabled) SoundFX.playSnap();
-              toggleMaximize(win.id);
-            }}
-            title={win.isMaximized ? 'Restore window' : 'Maximize'}
-            aria-pressed={!!win.isMaximized}
-          >
-            {win.isMaximized ? <Copy size={12} /> : <Square size={12} />}
-          </button>
-          <button
-            onClick={(e) => {
-              e.stopPropagation();
-              if (soundEnabled) SoundFX.playSnap();
-              closeWindow(win.id);
-            }}
-            title="Close"
-          >
-            <X size={14} />
-          </button>
-        </div>
+        {windowControls}
       </div>
 
       {/* Shared application frame; each app owns its navigation and workspace. */}

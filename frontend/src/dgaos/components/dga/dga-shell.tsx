@@ -54,6 +54,14 @@ import { DgaSimulationControls } from './dga-simulation-controls';
 import { DgaShiftSummaryModal } from './dga-shift-summary-modal';
 import { DgaOfflineModal } from './dga-offline-modal';
 import { DgaAgencyFeedDrawer } from './dga-agency-feed-drawer';
+
+import { DgaAgencyWorkDesk } from './work-management/dga-agency-work-desk';
+
+import { agencyRecords, authorizedAgencyState } from '@/lib/agency-records';
+import { DgaShiftHandover } from './workstation/dga-shift-handover';
+import { synchronizeAgencyWork } from '@/lib/dga-store';
+
+import { normalizeCaseStatus } from '../../data/seed/cases';
 import { DgaWorkWorkspace } from './work-management/dga-work-workspace';
 import DgaServiceWorkspace from './DgaServiceWorkspace';
 import { DgaOperationsWorkspace } from './dga-operations-workspace';
@@ -125,6 +133,10 @@ export function DgaShell({ traceWorkbenchNode, onOpenCaseNotebook }: DgaShellPro
   const [sessionState, setSessionState] = useState<DgaWorkstationSessionState | null>(null);
   const [canvasSize, setCanvasSize] = useState<CanvasDimensions>(DEFAULT_CANVAS_SIZE);
   const canvasRef = useRef<HTMLDivElement>(null);
+
+  const [nativeNotice,setNativeNotice]=useState<string|undefined>();
+  const [recordContext,setRecordContext]=useState<string|null>(null);
+  const [entityContext,setEntityContext]=useState<string|undefined>();
 
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
@@ -210,6 +222,34 @@ export function DgaShell({ traceWorkbenchNode, onOpenCaseNotebook }: DgaShellPro
     roleOverride,
   });
 
+  useEffect(() => {
+
+    if(!dgaAuthority.isAuthorizedAgent)return;
+
+    let stopped=false; let timer:ReturnType<typeof setTimeout>;
+
+    const poll=async()=>{
+
+      try {
+
+        const key=hasCreatorAccess(osPlayer)?undefined:(osPlayer as any)?.maid||(osPlayer as any)?.id;
+
+        if(!key&&!hasCreatorAccess(osPlayer))return;
+
+        const res=await fetch(`/api/dga/work${key?`?citizenKey=${encodeURIComponent(key)}`:''}`,{cache:'no-store'});
+
+        if(res.ok){const data=await res.json();if(!stopped){synchronizeAgencyWork(data);setNativeNotice(undefined);}}else if(!stopped)setNativeNotice('Native agency service unavailable. Showing saved service data; casework remains available.');
+
+      } catch {if(!stopped)setNativeNotice('Native agency service disconnected. Showing saved service data.');}
+
+      if(!stopped)timer=setTimeout(poll,15000);
+
+    };
+
+    void poll();return()=>{stopped=true;clearTimeout(timer);};
+
+  },[dgaAuthority.isAuthorizedAgent,(osPlayer as any)?.id]);
+
   // Load and sanitize persisted workstation session whenever authority or boot state updates
   useEffect(() => {
     if (!dgaState) return;
@@ -294,13 +334,17 @@ export function DgaShell({ traceWorkbenchNode, onOpenCaseNotebook }: DgaShellPro
     );
   }
 
+  const visibleState=authorizedAgencyState(dgaState,dgaAuthority);
   const authorizedCases = filterAuthorizedDgaCases(dgaState.cases, dgaAuthority);
   const activeWindow = sessionState.windows.find((w) => w.id === sessionState.activeWindowId) || null;
   const traceWindowOpen = sessionState.windows.some((w) => w.appId === 'trace' && !w.minimized);
-  const unreadCommsCount = dgaState.communications.filter((c) => !c.read).length;
-  const activeCasesCount = authorizedCases.filter((c) => c.status === 'Active').length;
+  const unreadCommsCount = visibleState.communications.filter((c) => !c.read).length;
+
+  const activeCasesCount = authorizedCases.filter((c) => normalizeCaseStatus(c.status) === 'ACTIVE').length;
   const citizenKey =
     (osPlayer as any)?.maid || (osPlayer as any)?.id || dgaState.profile.badgeNumber || 'citizen_active';
+
+  const nativeCitizenKey=hasCreatorAccess(osPlayer)?visibleState.professionalWork?.native?.authorization.citizenKey||citizenKey:citizenKey;
 
   const handleNavigateTab = (tab: string) => {
     launchApp(workspaceIdToAppId(tab));
@@ -383,11 +427,12 @@ export function DgaShell({ traceWorkbenchNode, onOpenCaseNotebook }: DgaShellPro
       case 'briefings':
         return (
           <DgaBriefingWindow
+            handoverNode={<DgaShiftHandover state={visibleState} onOpenCase={handleSelectCase}/>}
             cases={authorizedCases}
             alerts={dgaState.alerts}
             profile={dgaState.profile}
             authority={dgaAuthority}
-            communications={dgaState.communications}
+            communications={visibleState.communications}
             activityFeed={dgaState.activityFeed}
             shiftPhase={sessionState.shiftPhase}
             onChangeShiftPhase={(phase) =>
@@ -421,7 +466,7 @@ export function DgaShell({ traceWorkbenchNode, onOpenCaseNotebook }: DgaShellPro
       case 'cases':
         return (
           <DgaBureauWorkspace
-            dgaState={dgaState}
+            dgaState={visibleState}
             cases={authorizedCases}
             authority={dgaAuthority}
             selectedCaseId={dgaState.activeCaseId}
@@ -434,19 +479,23 @@ export function DgaShell({ traceWorkbenchNode, onOpenCaseNotebook }: DgaShellPro
         );
       case 'assignments':
         return (
-          <DgaWorkWorkspace
+
+          <DgaAgencyWorkDesk nativeNotice={nativeNotice} state={visibleState} authority={dgaAuthority} onSelectCase={handleSelectCase}><DgaWorkWorkspace
             cases={authorizedCases}
             favoriteTaskIds={dgaState.favoriteTaskIds}
             savedFilters={dgaState.savedFilters}
             automationRules={dgaState.automationRules}
             caseTemplates={dgaState.caseTemplates}
             onSelectCase={handleSelectCase}
-          />
+
+          /></DgaAgencyWorkDesk>
         );
       case 'comms':
         return (
           <DgaCommsHub
-            messages={dgaState.communications}
+
+            state={visibleState}
+            messages={visibleState.communications}
             cases={authorizedCases}
             onOpenCase={handleSelectCase}
             onNavigateTab={handleNavigateTab}
@@ -483,7 +532,7 @@ export function DgaShell({ traceWorkbenchNode, onOpenCaseNotebook }: DgaShellPro
           </div>
         ) : (
           <DgaBureauWorkspace
-            dgaState={dgaState}
+            dgaState={visibleState}
             cases={authorizedCases}
             authority={dgaAuthority}
             selectedCaseId={dgaState.activeCaseId}
@@ -497,7 +546,7 @@ export function DgaShell({ traceWorkbenchNode, onOpenCaseNotebook }: DgaShellPro
       case 'intelligence':
         return (
           <DgaBureauWorkspace
-            dgaState={dgaState}
+            dgaState={visibleState}
             cases={authorizedCases}
             authority={dgaAuthority}
             selectedCaseId={dgaState.activeCaseId}
@@ -511,6 +560,9 @@ export function DgaShell({ traceWorkbenchNode, onOpenCaseNotebook }: DgaShellPro
       case 'directives':
         return (
           <DgaGovernmentHub
+            state={visibleState}
+            authority={dgaAuthority}
+            citizenKey={nativeCitizenKey}
             onOpenCase={handleSelectCase}
             onNavigateTab={handleNavigateTab}
           />
@@ -520,14 +572,14 @@ export function DgaShell({ traceWorkbenchNode, onOpenCaseNotebook }: DgaShellPro
           <DgaJointDefenseWorkspace
             clearanceLevel={dgaAuthority.clearanceLevel}
             isAdmin={hasCreatorAccess(osPlayer)}
-            citizenKey={citizenKey}
+            citizenKey={nativeCitizenKey}
             onNavigateTab={handleNavigateTab}
           />
         );
       case 'armed_forces':
         return (
           <DgaArmedForcesWorkspace
-            citizenKey={citizenKey}
+            citizenKey={nativeCitizenKey}
             citizenName={(osPlayer as any)?.name || dgaState.profile.name || 'Active Citizen'}
             homeRealm={(osPlayer as any)?.homeRealm || 'Orynvell'}
             clearanceLevel={dgaAuthority.clearanceLevel}
@@ -537,7 +589,7 @@ export function DgaShell({ traceWorkbenchNode, onOpenCaseNotebook }: DgaShellPro
       case 'personnel':
         return (
           <DgaPersonnelDossier
-            citizenKey={citizenKey}
+            citizenKey={nativeCitizenKey}
             profile={dgaState.profile}
             authority={dgaAuthority}
           />
@@ -547,7 +599,7 @@ export function DgaShell({ traceWorkbenchNode, onOpenCaseNotebook }: DgaShellPro
           <DgaRoyalLiaisonWorkspace
             clearanceLevel={dgaAuthority.clearanceLevel}
             isAdmin={hasCreatorAccess(osPlayer)}
-            citizenKey={citizenKey}
+            citizenKey={nativeCitizenKey}
           />
         );
       case 'extranet':
@@ -587,12 +639,10 @@ export function DgaShell({ traceWorkbenchNode, onOpenCaseNotebook }: DgaShellPro
     }
   };
 
-  return (
-    <div
-      data-dga-theme="workstation"
-      data-phone-active={activeWindow?.appId === 'phone' && !activeWindow.minimized}
-      className="dga-shell h-full w-full flex flex-col bg-[#181B20] text-[#DCE1E4] dga-font-ui antialiased overflow-hidden"
-    >
+  const agencyTools = (
+    <details className="dga-agency-tools" onKeyDown={event=>{if(event.key==='Escape'){const details=event.currentTarget;details.open=false;details.querySelector('summary')?.focus();event.stopPropagation();}}}>
+      <summary title="Agency tools"><Sliders size={16}/><span>Agency tools</span></summary>
+      <div className="dga-agency-tools-panel" aria-label="Agency tools menu" onClick={event=>{const button=(event.target as HTMLElement).closest('button');if(button&&!button.closest('[data-dga-simulation-controls]')){const details=event.currentTarget.closest('details');if(details)details.open=false;}}}>
       {/* 1. MATTE INSTITUTIONAL TOP BAR */}
       <header className="bg-[#181B20] text-[#DCE1E4] border-b border-[#303740] flex items-center justify-between gap-2 text-[11px] shrink-0 z-30 whitespace-nowrap">
         <div className="flex items-center gap-2.5 min-w-0 shrink-0">
@@ -821,6 +871,16 @@ export function DgaShell({ traceWorkbenchNode, onOpenCaseNotebook }: DgaShellPro
         </div>
       </header>
 
+      </div>
+    </details>
+  );
+
+  return (
+    <div
+      data-dga-theme="workstation"
+      data-phone-active={activeWindow?.appId === 'phone' && !activeWindow.minimized}
+      className="dga-shell h-full w-full flex flex-col bg-[#181B20] text-[#DCE1E4] dga-font-ui antialiased overflow-hidden"
+    >
       {/* Authorization / Storage Banner */}
       {accessNotice && (
         <div
@@ -839,10 +899,10 @@ export function DgaShell({ traceWorkbenchNode, onOpenCaseNotebook }: DgaShellPro
       )}
 
       {/* 2. MAIN SECURE WORKSTATION CANVAS + STATION SIDEBAR */}
-      <div className="flex-1 min-h-0 flex overflow-hidden">
+      <div className="relative flex-1 min-h-0 flex overflow-hidden">
         <main
           ref={canvasRef}
-          className="dga-workstation-canvas relative flex-1 min-w-0 min-h-0 overflow-hidden bg-[#181B20] select-text"
+          className="dga-workstation-canvas relative flex-1 min-w-0 min-h-0 overflow-hidden bg-[#14171D] select-text"
         >
           {/* Matte study backdrop image + opaque tonal scrim */}
           <div
@@ -911,7 +971,7 @@ export function DgaShell({ traceWorkbenchNode, onOpenCaseNotebook }: DgaShellPro
             setSessionState((s) => (s ? { ...s, rightRailOpen: !s.rightRailOpen } : s))
           }
           cases={authorizedCases}
-          communications={dgaState.communications}
+          communications={visibleState.communications}
           scheduledEvents={dgaState.scheduledEvents}
           authority={dgaAuthority}
           onOpenApp={(appId) => launchApp(appId)}
@@ -920,19 +980,30 @@ export function DgaShell({ traceWorkbenchNode, onOpenCaseNotebook }: DgaShellPro
 
       {/* 3. BOTTOM WORKSTATION APPLICATION DOCK */}
       <DgaWorkstationDock
+        onMinimizeWindow={id=>setSessionState(s=>s?minimizeWindow(s,id):s)}
+        onToggleMaximizeWindow={id=>setSessionState(s=>s?toggleMaximizeWindow(s,id):s)}
+        onCloseWindow={id=>setSessionState(s=>s?closeWindow(s,id):s)}
+        toolsSlot={agencyTools}
         authority={dgaAuthority}
         windows={sessionState.windows}
         activeWindowId={sessionState.activeWindowId}
         unreadCommsCount={unreadCommsCount}
         activeCasesCount={activeCasesCount}
+
         onLaunchApp={(appId) => launchApp(appId)}
         onArrangeWindows={(mode) =>
           setSessionState((s) => (s ? arrangeWindows(s, mode, canvasSize) : s))
+        }
+        sidebarOpen={sessionState.rightRailOpen}
+        onToggleSidebar={() =>
+          setSessionState((s) => (s ? { ...s, rightRailOpen: !s.rightRailOpen } : s))
         }
       />
 
       {/* GLOBAL SEARCH OVERLAY */}
       <DgaGlobalSearch
+        records={agencyRecords(dgaState,dgaAuthority)}
+        onSelectRecord={setRecordContext}
         isOpen={isSearchOpen}
         onClose={() => setIsSearchOpen(false)}
         authority={dgaAuthority}
@@ -940,9 +1011,12 @@ export function DgaShell({ traceWorkbenchNode, onOpenCaseNotebook }: DgaShellPro
         people={dgaState.people}
         organizations={dgaState.organizations}
         locations={dgaState.locations}
-        onLaunchApp={(appId) => launchApp(appId)}
+
+        onLaunchApp={(appId,contextId) => {setEntityContext(contextId);launchApp(appId);}}
         onSelectCase={handleSelectCase}
       />
+
+      {recordContext && (()=>{const record=agencyRecords(dgaState,dgaAuthority).find(r=>r.id===recordContext);return <div role="dialog" aria-modal="true" aria-label="Agency record detail" className="fixed inset-0 z-50 bg-black/65 flex items-center justify-center p-4" onKeyDown={e=>{if(e.key==='Escape')setRecordContext(null);}}><section className="dga-record-workspace dga-record-card w-full max-w-3xl max-h-[85vh] overflow-auto"><div className="dga-record-toolbar"><h2 className="text-xl font-bold">{record?.title||'Record unavailable'}</h2><button autoFocus onClick={()=>setRecordContext(null)}>Close record</button></div>{record&&<><p>{record.kind} · {record.classification} · {record.source}</p><p className="whitespace-pre-wrap my-4">{record.content}</p><div className="dga-record-toolbar">{record.caseId&&<button onClick={()=>{handleSelectCase(record.caseId!);setRecordContext(null);}}>Open originating dossier</button>}{record.kind==='duty'&&<button onClick={()=>{launchApp('assignments');setRecordContext(null);}}>Open duty orders</button>}</div></>}</section></div>;})()}
 
       {/* AGENT PROFILE MODAL */}
       <DgaAgentProfileModal

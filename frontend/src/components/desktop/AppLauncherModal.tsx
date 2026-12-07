@@ -38,7 +38,7 @@ export default function AppLauncherModal({ isOpen, onClose, editing = false, onT
   const desktopAction = useOSStore((state) => state.desktopAction);
   const soundEnabled = useSystemStore((state) => state.soundEnabled);
 
-  const orbitApps = APPS_DIRECTORY.filter((app) => app.id !== 'housing');
+  const orbitApps = APPS_DIRECTORY;
   const query = searchQuery.trim().toLowerCase();
   const filtered = orbitApps.filter((app) =>
     (category === 'All apps' || app.category === category) &&

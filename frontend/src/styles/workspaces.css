@@ -70,12 +70,12 @@
 .os-window[data-app] .os-window__identity .app-glyph { width: 23px; height: 23px; border: 0; border-radius: 3px; background: transparent; box-shadow: none; color: #596974; }
 .os-window[data-app] .os-window__identity .app-glyph::before { display: none; }
 .os-window[data-app] .os-window__identity .app-glyph > svg { width: 15px; height: 15px; filter: none; }
-.os-window[data-app] .os-window__controls { gap: 2px; }
-.os-window[data-app] .os-window__controls button { width: 27px; height: 25px; border-radius: 3px; }
+.os-window[data-app] .os-window__controls { position: relative; z-index: 65; gap: 4px; pointer-events: auto; touch-action: manipulation; }
+.os-window[data-app] .os-window__controls button { width: 32px; height: 30px; border-radius: 7px; pointer-events: auto; cursor: pointer; touch-action: manipulation; }
 .os-window[data-app] .os-window__controls button:hover { color: #202b36; background: #dce1e5; }
-.os-window[data-app] .os-window__body :where(.rounded-xl, .rounded-2xl, .rounded-3xl, .rounded-t-xl) { border-radius: 5px; }
+.os-window[data-app]:not([data-app='dgaos']) .os-window__body :where(.rounded-xl, .rounded-2xl, .rounded-3xl, .rounded-t-xl) { border-radius: 5px; }
 /* Bootstrap marks shadow utilities important; match that only for decorative shadows. */
-.os-window[data-app] .os-window__body :where(.shadow, .shadow-xs, .shadow-2xs, .shadow-sm, .shadow-md, .shadow-lg, .shadow-xl, .shadow-inner) { box-shadow: none !important; }
+.os-window[data-app]:not([data-app='dgaos']) .os-window__body :where(.shadow, .shadow-xs, .shadow-2xs, .shadow-sm, .shadow-md, .shadow-lg, .shadow-xl, .shadow-inner) { box-shadow: none !important; }
 .os-window[data-app] .os-window__body :where(button, select, input, textarea) { font-family: var(--font-ui); }
 .os-window[data-app] .os-window__body :where(button, a, input, select, textarea, summary):focus-visible { outline: 2px solid #667f91; outline-offset: 3px; }
 .os-window[data-app] .os-window__body :where(.animate-ping, .animate-pulse) { animation: none; }

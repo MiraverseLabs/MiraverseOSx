@@ -40,6 +40,8 @@ import { DgaDepartmentInsignia } from '../dga-icons';
 import { DgaCaseCreationWizard } from '../dga-case-creation-wizard';
 import { DgaCaseRegistry } from '../dga-case-registry';
 import { DgaTaskDetailModal } from '../work-management/dga-task-detail-modal';
+import { DgaClassifiedArchives } from './dga-classified-archives';
+import { normalizeCaseStatus } from '../../../data/seed/cases';
 import { DgaIntelligenceHub } from './dga-intelligence-hub';
 import { DgaInvestigationHub } from '../investigation/dga-investigation-hub';
 import { DgaRelationshipBoard } from './dga-relationship-board';
@@ -112,7 +114,7 @@ export function DgaBureauWorkspace({
   const activeCase = useMemo(
     () =>
       cases.find((c) => c.id === selectedCaseId) ||
-      cases.find((c) => c.status === 'Active') ||
+      cases.find((c) => normalizeCaseStatus(c.status) === 'ACTIVE') ||
       cases[0] ||
       null,
     [cases, selectedCaseId]
@@ -132,15 +134,15 @@ export function DgaBureauWorkspace({
       }
       switch (filter) {
         case 'ACTIVE':
-          return c.status === 'Active';
+          return normalizeCaseStatus(c.status) === 'ACTIVE';
         case 'PRIORITY':
           return c.priority === 'Critical' || c.priority === 'High';
         case 'CONNECTED':
           return Boolean(c.linkedTraceCaseId || (c.crossLinks && c.crossLinks.length > 0) || c.forensicRequests.length > 0);
         case 'REVIEW':
-          return c.status === 'Under Review' || c.status === 'Awaiting Acceptance';
+          return ['REFERRED','AVAILABLE'].includes(normalizeCaseStatus(c.status));
         case 'CLOSED':
-          return c.status === 'Closed' || c.status === 'CLOSED';
+          return normalizeCaseStatus(c.status) === 'CLOSED';
         default:
           return true;
       }
@@ -150,11 +152,11 @@ export function DgaBureauWorkspace({
   const caseCounts = useMemo(
     () => ({
       ALL: cases.length,
-      ACTIVE: cases.filter((c) => c.status === 'Active').length,
+      ACTIVE: cases.filter((c) => normalizeCaseStatus(c.status) === 'ACTIVE').length,
       PRIORITY: cases.filter((c) => c.priority === 'Critical' || c.priority === 'High').length,
       CONNECTED: cases.filter((c) => Boolean(c.linkedTraceCaseId || (c.crossLinks && c.crossLinks.length > 0) || c.forensicRequests.length > 0)).length,
-      REVIEW: cases.filter((c) => c.status === 'Under Review' || c.status === 'Awaiting Acceptance').length,
-      CLOSED: cases.filter((c) => c.status === 'Closed' || c.status === 'CLOSED').length,
+      REVIEW: cases.filter((c) => ['REFERRED','AVAILABLE'].includes(normalizeCaseStatus(c.status))).length,
+      CLOSED: cases.filter((c) => normalizeCaseStatus(c.status) === 'CLOSED').length,
     }),
     [cases]
   );
@@ -215,15 +217,6 @@ export function DgaBureauWorkspace({
     });
   }, [activeCase, caseInterviews, ops.records]);
 
-  const classifiedDockets = useMemo(() => {
-    if (authority.clearanceLevel < 4) return [];
-    return cases.filter(
-      (c) =>
-        c.classification === 'TOP SECRET // NOFORN' ||
-        c.classification === 'TOP SECRET // SPECIAL ACCESS REQUIRED'
-    );
-  }, [cases, authority.clearanceLevel]);
-
   const dossierNav: Array<{ id: DossierSection; label: string; icon: React.ReactNode }> = [
     { id: 'overview', label: 'Case Overview', icon: <FileText className="w-3.5 h-3.5" /> },
     { id: 'people', label: 'People & Roles', icon: <Users className="w-3.5 h-3.5" /> },
@@ -250,15 +243,15 @@ export function DgaBureauWorkspace({
       data-dga-theme="intelligence"
       className="flex-1 min-h-0 flex flex-col bg-[#251C29] text-[#F4EDE2] dga-font-ui overflow-hidden"
     >
-      {/* Royal Modernism Bureau Sub-Header */}
-      <div className="bg-[#1D1521] border-b border-[#543247] px-3 py-2 flex flex-wrap items-center justify-between gap-2 shrink-0">
+      {/* Unified Bureau Header */}
+      <div className="bg-[#18131E] border-b border-white/[0.08] px-3.5 py-2 flex flex-wrap items-center justify-between gap-2.5 shrink-0">
         <div className="flex items-center gap-2.5 min-w-0">
           <DgaDepartmentInsignia insignia="Eyes" size={26} />
           <div className="min-w-0">
-            <div className="dga-font-insignia text-[12px] font-bold tracking-[0.12em] text-[#F4EDE2] truncate">
+            <div className="dga-font-insignia text-[12px] font-bold tracking-[0.12em] text-[#FAF6F0] truncate">
               INTELLIGENCE BUREAU
             </div>
-            <div className="text-[10px] uppercase tracking-[0.14em] text-[#C9B6A4] truncate">
+            <div className="text-[10px] uppercase tracking-[0.14em] text-[#B9AEC0] truncate">
               Investigation · Analysis · Records · Liaison
             </div>
           </div>
@@ -282,10 +275,10 @@ export function DgaBureauWorkspace({
                 key={tab.id}
                 type="button"
                 onClick={() => setTopTab(tab.id)}
-                className={`px-2.5 py-1.5 rounded-[3px] text-[11.5px] font-semibold flex items-center gap-1.5 border transition-colors cursor-pointer ${
+                className={`px-3 py-1.5 rounded-lg text-[11.5px] font-semibold flex items-center gap-1.5 transition-colors cursor-pointer ${
                   active
-                    ? 'bg-[#543247] border-[#AC8C58] text-[#F4EDE2]'
-                    : 'bg-[#2B1F30] border-[#422B3D] text-[#C9B6A4] hover:text-[#F4EDE2] hover:bg-[#362535]'
+                    ? 'bg-white/[0.13] text-[#FAF6F0] shadow-xs'
+                    : 'bg-transparent text-[#C6BACD] hover:text-white hover:bg-white/[0.06]'
                 }`}
               >
                 <Icon className="w-3.5 h-3.5" />
@@ -295,41 +288,73 @@ export function DgaBureauWorkspace({
           })}
         </nav>
 
-        {/* Search + NEW CASE + TRACE Quick Action */}
-        <div className="flex items-center gap-2 shrink-0">
-          <div className="relative">
-            <Search className="w-3.5 h-3.5 absolute left-2.5 top-2 text-[#C9B6A4]" />
-            <input
-              type="text"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search cases, persons, records..."
-              className="w-48 lg:w-56 bg-[#2B1F30] border border-[#543247] rounded-[3px] pl-8 pr-2.5 py-1 text-[11.5px] text-[#F4EDE2] placeholder-[#9D898E] focus:outline-none focus:border-[#AC8C58]"
-            />
+        {/* Unified mode switcher & archival tools */}
+        {topTab === 'dossiers' && (
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <div className="flex items-center gap-1 bg-black/25 p-1 rounded-xl">
+              <button
+                type="button"
+                onClick={() => setDossierMode('archival')}
+                className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer ${
+                  dossierMode === 'archival'
+                    ? 'bg-[#613A53] text-[#FAF6F0] shadow-xs'
+                    : 'bg-transparent text-[#C6BACD] hover:text-white hover:bg-white/[0.05]'
+                }`}
+              >
+                Archival Dossier
+              </button>
+              <button
+                type="button"
+                onClick={() => setDossierMode('editor')}
+                className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold flex items-center gap-1 transition-colors cursor-pointer ${
+                  dossierMode === 'editor'
+                    ? 'bg-[#613A53] text-[#FAF6F0] shadow-xs'
+                    : 'bg-transparent text-[#C6BACD] hover:text-white hover:bg-white/[0.05]'
+                }`}
+              >
+                <Edit3 className="w-3 h-3" />
+                <span>Full Case Editor</span>
+              </button>
+            </div>
+
+            {dossierMode === 'archival' && (
+              <>
+                <div className="relative">
+                  <Search className="w-3.5 h-3.5 absolute left-2.5 top-2 text-[#B9AEC0]" />
+                  <input
+                    type="text"
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                    placeholder="Search cases, persons, records..."
+                    className="w-44 lg:w-52 bg-white/[0.07] border border-white/[0.1] rounded-lg pl-8 pr-2.5 py-1 text-[11.5px] text-[#FAF6F0] placeholder-[#9D93A5] focus:outline-none focus:border-[#AC8C58]"
+                  />
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setWizardOpen(true)}
+                  className="px-2.5 py-1.5 rounded-lg bg-[#613A53] hover:bg-[#744564] text-[#FAF6F0] text-[11px] font-bold tracking-wider flex items-center gap-1 transition-colors cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>NEW CASE</span>
+                </button>
+
+                {authority.canAccessTrace && onOpenTraceWithCase && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onOpenTraceWithCase(activeCase?.linkedTraceCaseId || activeCase?.id || '')
+                    }
+                    className="px-2.5 py-1.5 rounded-lg bg-[#1F3431] hover:bg-[#2B4743] text-[#E9E2D4] text-[11px] font-semibold flex items-center gap-1 transition-colors cursor-pointer"
+                  >
+                    <Beaker className="w-3.5 h-3.5" />
+                    <span>TRACE</span>
+                  </button>
+                )}
+              </>
+            )}
           </div>
-
-          <button
-            type="button"
-            onClick={() => setWizardOpen(true)}
-            className="px-2.5 py-1.5 rounded-[3px] bg-[#543247] hover:bg-[#6A405A] border border-[#AC8C58] text-[#F4EDE2] text-[11px] font-bold tracking-wider flex items-center gap-1 cursor-pointer"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            <span>NEW CASE</span>
-          </button>
-
-          {authority.canAccessTrace && onOpenTraceWithCase && (
-            <button
-              type="button"
-              onClick={() =>
-                onOpenTraceWithCase(activeCase?.linkedTraceCaseId || activeCase?.id || '')
-              }
-              className="px-2.5 py-1.5 rounded-[3px] bg-[#182B29] hover:bg-[#30463F] border border-[#638174] text-[#E9E2D4] text-[11px] font-semibold flex items-center gap-1 cursor-pointer"
-            >
-              <Beaker className="w-3.5 h-3.5" />
-              <span>TRACE</span>
-            </button>
-          )}
-        </div>
+        )}
       </div>
 
       {feedback && (
@@ -341,44 +366,6 @@ export function DgaBureauWorkspace({
       {/* TAB 1: CASE DOSSIERS */}
       {topTab === 'dossiers' && (
         <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
-          {/* Mode Bar: Archival Dossier vs Full Case Editor */}
-          <div className="px-3 py-1.5 bg-[#2B1F30] border-b border-[#543247] flex items-center justify-between text-[11px] shrink-0">
-            <div className="text-[#C9B6A4]">
-              {activeCase ? (
-                <span>
-                  Active Docket: <strong className="font-mono text-[#AC8C58]">{activeCase.id}</strong> —{' '}
-                  {activeCase.title}
-                </span>
-              ) : (
-                <span>No case docket selected</span>
-              )}
-            </div>
-            <div className="flex items-center gap-1 bg-[#1D1521] p-0.5 rounded-[3px] border border-[#543247]">
-              <button
-                type="button"
-                onClick={() => setDossierMode('archival')}
-                className={`px-2.5 py-1 rounded-[2px] font-semibold cursor-pointer ${
-                  dossierMode === 'archival'
-                    ? 'bg-[#543247] text-[#F4EDE2]'
-                    : 'text-[#C9B6A4] hover:text-[#F4EDE2]'
-                }`}
-              >
-                Archival Dossier
-              </button>
-              <button
-                type="button"
-                onClick={() => setDossierMode('editor')}
-                className={`px-2.5 py-1 rounded-[2px] font-semibold flex items-center gap-1 cursor-pointer ${
-                  dossierMode === 'editor'
-                    ? 'bg-[#543247] text-[#F4EDE2]'
-                    : 'text-[#C9B6A4] hover:text-[#F4EDE2]'
-                }`}
-              >
-                <Edit3 className="w-3 h-3" />
-                <span>Full Case Editor</span>
-              </button>
-            </div>
-          </div>
 
           {dossierMode === 'editor' ? (
             <div className="flex-1 min-h-0 overflow-hidden bg-[#ebe9f3] text-[#0f0d1a]">
@@ -393,9 +380,9 @@ export function DgaBureauWorkspace({
           ) : (
             <div className="flex-1 min-h-0 flex overflow-hidden">
               {/* LEFT SIDEBAR: CASE REGISTRY */}
-              <aside className="w-60 shrink-0 bg-[#211826] border-r border-[#543247] flex flex-col overflow-hidden">
-                <div className="p-2.5 border-b border-[#3E2A3C] space-y-1">
-                  <div className="px-1.5 pb-1 text-[10px] font-bold uppercase tracking-[0.14em] text-[#AC8C58]">
+              <aside className="w-60 shrink-0 bg-[#1E1722] border-r border-white/[0.08] flex flex-col overflow-hidden">
+                <div className="p-2.5 border-b border-white/[0.07] space-y-1">
+                  <div className="px-2 pb-1 text-[10px] font-bold uppercase tracking-[0.14em] text-[#C8A874]">
                     Case Registry
                   </div>
                   {(
@@ -412,10 +399,10 @@ export function DgaBureauWorkspace({
                       key={key}
                       type="button"
                       onClick={() => setFilter(key)}
-                      className={`w-full px-2.5 py-1.5 rounded-[3px] flex items-center justify-between text-[11.5px] cursor-pointer ${
+                      className={`w-full px-2.5 py-1.5 rounded-lg flex items-center justify-between text-[11.5px] transition-colors cursor-pointer ${
                         filter === key
-                          ? 'bg-[#543247] text-[#F4EDE2] font-semibold'
-                          : 'text-[#C9B6A4] hover:bg-[#2F2135] hover:text-[#F4EDE2]'
+                          ? 'bg-white/[0.12] text-[#FAF6F0] font-semibold'
+                          : 'bg-transparent text-[#C6BACD] hover:bg-white/[0.05] hover:text-white'
                       }`}
                     >
                       <span>{label}</span>
@@ -425,8 +412,8 @@ export function DgaBureauWorkspace({
                 </div>
 
                 <div className="flex-1 overflow-y-auto dga-scroll p-2.5 space-y-4">
-                  <div className="space-y-1">
-                    <div className="px-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-[#AC8C58]">
+                  <div className="space-y-1.5">
+                    <div className="px-2 text-[10px] font-bold uppercase tracking-[0.14em] text-[#C8A874]">
                       My Cases
                     </div>
                     {filteredCases.length === 0 ? (
@@ -439,10 +426,10 @@ export function DgaBureauWorkspace({
                             key={c.id}
                             type="button"
                             onClick={() => handleChooseCase(c.id)}
-                            className={`w-full px-2.5 py-2 rounded-[3px] text-left border transition-colors cursor-pointer ${
+                            className={`w-full px-2.5 py-2 rounded-xl text-left transition-colors cursor-pointer ${
                               isSelected
-                                ? 'bg-[#543247] border-[#AC8C58] text-[#F4EDE2]'
-                                : 'bg-[#291E2E] border-transparent hover:border-[#543247] text-[#C9B6A4] hover:text-[#F4EDE2]'
+                                ? 'bg-[#613A53]/85 ring-1 ring-[#AC8C58]/60 text-[#FAF6F0]'
+                                : 'bg-white/[0.04] hover:bg-white/[0.08] text-[#C6BACD] hover:text-white'
                             }`}
                           >
                             <div className="font-mono text-[11px] font-bold">{c.id}</div>
@@ -455,7 +442,7 @@ export function DgaBureauWorkspace({
 
                   {recentIds.length > 0 && (
                     <div className="space-y-1">
-                      <div className="px-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-[#9D898E]">
+                      <div className="px-2 text-[10px] font-bold uppercase tracking-[0.14em] text-[#9D93A5]">
                         Recently Accessed
                       </div>
                       {recentIds.map((id) => {
@@ -466,7 +453,7 @@ export function DgaBureauWorkspace({
                             key={id}
                             type="button"
                             onClick={() => handleChooseCase(id)}
-                            className="w-full px-2 py-1 rounded-[3px] text-left font-mono text-[10.5px] text-[#C9B6A4] hover:bg-[#2F2135] truncate cursor-pointer"
+                            className="w-full px-2.5 py-1.5 rounded-lg text-left font-mono text-[10.5px] bg-transparent text-[#C6BACD] hover:bg-white/[0.06] truncate cursor-pointer"
                           >
                             {item.id}
                           </button>
@@ -1115,7 +1102,7 @@ export function DgaBureauWorkspace({
       {/* TAB 2: INTELLIGENCE DESK */}
       {topTab === 'intelligence' && (
         <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
-          <DgaIntelligenceHub onOpenCase={handleChooseCase} onNavigateTab={onNavigateTab} />
+          <DgaIntelligenceHub state={{...dgaState,cases}} authority={authority} selectedCaseId={activeCase?.id} onOpenCase={handleChooseCase} onNavigateTab={onNavigateTab} />
         </div>
       )}
 
@@ -1171,57 +1158,7 @@ export function DgaBureauWorkspace({
         </div>
       )}
 
-      {/* TAB 5: CLASSIFIED ARCHIVES */}
-      {topTab === 'classified' && (
-        <div className="flex-1 overflow-y-auto dga-scroll p-6">
-          <div className="max-w-4xl mx-auto space-y-4">
-            {authority.clearanceLevel < 4 ? (
-              <div className="p-6 rounded-[4px] bg-[#362535] border border-[#824858] text-[#F4EDE2] space-y-2">
-                <div className="flex items-center gap-2 font-bold text-sm text-[#AC8C58]">
-                  <Lock className="w-4 h-4" />
-                  <span>Clearance Level 4+ Required for Classified Archives</span>
-                </div>
-                <p className="text-xs text-[#C9B6A4]">
-                  Secret, Top Secret, and compartmentalized Blackout records are strictly excluded below Clearance Level 4 (current: L{authority.clearanceLevel}).
-                </p>
-              </div>
-            ) : (
-              <div className="bg-[#F4EDE2] text-[#251C29] border border-[#AC8C58] rounded-[4px] p-5 space-y-3">
-                <div className="flex items-center justify-between border-b border-[#C9B6A4] pb-2">
-                  <div className="font-bold text-sm text-[#543247]">
-                    Classified &amp; Compartmentalized Archives ({classifiedDockets.length})
-                  </div>
-                  <span className="font-mono text-[10.5px] px-2 py-0.5 rounded bg-[#251C29] text-[#AC8C58]">
-                    {authority.clearanceLevel >= 5 ? 'BLACKOUT ACCESS AUTHORIZED' : 'LEVEL 4 ENCLAVE'}
-                  </span>
-                </div>
-                {classifiedDockets.length === 0 ? (
-                  <p className="text-xs text-[#5D4B52]">No Top Secret dockets currently held in archive.</p>
-                ) : (
-                  classifiedDockets.map((c) => (
-                    <div key={c.id} className="p-3 rounded-[3px] bg-[#FBF6EE] border border-[#C9B6A4] flex items-center justify-between">
-                      <div>
-                        <div className="font-mono text-xs font-bold text-[#543247]">{c.id} · {c.classification}</div>
-                        <div className="text-xs font-semibold">{c.title}</div>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          handleChooseCase(c.id);
-                          setTopTab('dossiers');
-                        }}
-                        className="px-2.5 py-1 rounded-[3px] bg-[#543247] text-[#F4EDE2] text-xs font-semibold cursor-pointer"
-                      >
-                        Open Dossier
-                      </button>
-                    </div>
-                  ))
-                )}
-              </div>
-            )}
-          </div>
-        </div>
-      )}
+      {topTab === 'classified' && <DgaClassifiedArchives state={dgaState} authority={authority} onSelectCase={id=>{handleChooseCase(id);setTopTab('dossiers');}}/>}
 
       {/* Existing Case Creation Wizard (Preserves "NEW CASE" -> #incident-narrative -> Create Case File) */}
       <DgaCaseCreationWizard

@@ -15,6 +15,7 @@ import { resolvePersonalCitizen, personalIssuanceHistory } from '../integration/
 import CitizenServices from './CitizenServices';
 import LivingWorldLinkPanel from './LivingWorldLinkPanel';
 import { MaidIdentityService, type CanonicalPerson } from '../services/maidIdentityService';
+import { ornamentFor } from '../data/designAssets';
 
 const CharacterProfileEditor = React.lazy(() => import('./CharacterProfileEditor'));
 
@@ -222,7 +223,11 @@ export default function CivicProfileApp() {
         <p className="civic-index-note">Your life and civic services. AURA keeps the official identity record.</p>
       </aside>
       <main className="civic-content">
-        <header className="civic-heading"><span className="workspace-kicker">Citizen Hub</span><h1>{!dgaVerified && activeTab === 'record' ? 'Set up your profile' : recordSections.find(item => item.id === activeTab)?.label}</h1></header>
+        <header className="civic-heading">
+          {ornamentFor('passport') && (
+            <img className="app-ornament" src={ornamentFor('passport')} alt="" aria-hidden="true" style={{ marginBottom: 4 }} />
+          )}
+          <span className="workspace-kicker">Citizen Hub</span><h1>{!dgaVerified && activeTab === 'record' ? 'Set up your profile' : recordSections.find(item => item.id === activeTab)?.label}</h1></header>
       {activeTab === 'character' && <React.Suspense fallback={<p role="status">Opening your character profile…</p>}><CharacterProfileEditor /></React.Suspense>}
       {/* ── STEP-BY-STEP DEEPENED BIOMETRIC IDENTITY SETUP SCANNER ── */}
       {!dgaVerified && activeTab === 'record' ? (

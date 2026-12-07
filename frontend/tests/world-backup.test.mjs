@@ -82,3 +82,18 @@ test('failed restore rolls malformed local bytes back exactly', async () => {
   assert.equal(storage.getItem('miraverse-medical-v1'), damaged);
   assert.equal(storage.getItem('miraverse-os-progress'), previous);
 });
+test('multi-realm MAID counters, home state, and DGA board records sync cleanly', () => {
+  const extra = {
+    'miraverse-maid-counter-FR': '12',
+    'miraverse-maid-counter-VR': '4',
+    'miraverse-home-ambiance': '"starlight"',
+    'miraverse-home-memos': '[{"id":"m1","title":"Note","body":"Text"}]',
+    'miraverse-home-personalization-v1': '{"palette":"indigo"}',
+    'miraverse-issued-documents': '[{"id":"doc-1"}]',
+    'dgaos.investigation.boards.v1': '{"INC-1":{"positions":{},"hypotheses":[],"notes":[]}}',
+    'dgaos.workstation.session.v1': '{"windows":[]}',
+  };
+  const storage = memory({ ...extra, 'miraverse-maid-counter-XX': '99' });
+  assert.deepEqual(readWorldEntries(storage), extra);
+  assert.throws(() => applyWorldEntries(storage, { 'miraverse-maid-counter-FR': '-1' }), /invalid records/);
+});

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Globe,
   Building2,
@@ -20,6 +20,7 @@ import {
 } from '@/lib/dga-types';
 
 interface DgaWorldViewerProps {
+  contextId?:string;
   people: DGAEntityPerson[];
   organizations: DGAEntityOrganization[];
   locations: DGAEntityLocation[];
@@ -27,6 +28,7 @@ interface DgaWorldViewerProps {
 }
 
 export function DgaWorldViewer({
+  contextId,
   people,
   organizations,
   locations,
@@ -34,6 +36,12 @@ export function DgaWorldViewer({
 }: DgaWorldViewerProps) {
   const [activeTab, setActiveTab] = useState<'people' | 'organizations' | 'locations' | 'relationships'>('people');
   const [search, setSearch] = useState('');
+
+  useEffect(()=>{
+    if(!contextId)return;
+    const p=people.find(p=>p.id===contextId);const o=organizations.find(o=>o.id===contextId);const l=locations.find(l=>l.id===contextId);
+    if(p){setActiveTab('people');setSearch(p.name);}else if(o){setActiveTab('organizations');setSearch(o.name);}else if(l){setActiveTab('locations');setSearch(l.name);}
+  },[contextId]);
 
   const filterItem = (text: string) => text.toLowerCase().includes(search.toLowerCase());
 

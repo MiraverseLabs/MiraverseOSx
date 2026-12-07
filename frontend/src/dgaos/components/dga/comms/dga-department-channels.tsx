@@ -33,6 +33,7 @@ export const DgaDepartmentChannels: React.FC<DgaDepartmentChannelsProps> = ({
   const [channels, setChannels] = useState<AgencyChannelDef[]>([]);
   const [activeChannelId, setActiveChannelId] = useState<string>('chan-homicide');
   const [messages, setMessages] = useState<ChannelMessage[]>([]);
+  const [notice,setNotice]=useState('');
   const [inputContent, setInputContent] = useState<string>('');
 
   const applySnapshot = (snapshot: Awaited<ReturnType<typeof loadComms>>) => {
@@ -80,10 +81,7 @@ export const DgaDepartmentChannels: React.FC<DgaDepartmentChannelsProps> = ({
       content: inputContent.trim(),
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
     };
-
-    setMessages((prev) => [...prev, newMsg]);
     const sentText = inputContent.trim();
-    setInputContent('');
     const channel = channels.find((item) => item.id === activeChannelId);
     void saveComms('send', {
       message: {
@@ -95,11 +93,12 @@ export const DgaDepartmentChannels: React.FC<DgaDepartmentChannelsProps> = ({
         body: sentText,
         senderName: 'Special Agent'
       }
-    }).then(applySnapshot);
+    }).then(snapshot=>{applySnapshot(snapshot);setInputContent('');setNotice('Channel message saved.');}).catch(error=>setNotice(error.message));
   };
 
   return (
-    <div className="flex-1 flex h-full bg-[#f0eff5] text-[#1f1e30] overflow-hidden select-none font-sans">
+    <div className="dga-channel-layout flex-1 flex h-full bg-[#f0eff5] text-[#1f1e30] overflow-hidden select-none font-sans">
+      {notice&&<p role="status" className="p-2 text-sm">{notice}</p>}
       {/* LEFT CHANNEL DIRECTORY */}
       <div className="w-64 border-r border-[#cfcddb] bg-[#f8f7fc] flex flex-col shrink-0">
         <div className="p-3 border-b border-[#cfcddb] flex items-center justify-between bg-[#f0eef6]">

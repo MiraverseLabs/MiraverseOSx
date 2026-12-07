@@ -414,7 +414,7 @@ export default function Workbench({
                {([...(current.data.custody || [])].reverse() as {from:string;to:string;reason:string;location:string;at:string;seal:string}[]).map((c,i:number)=><div className="timeline-item" key={i}><span className="timeline-dot"/><div><strong>{c.from} <ArrowRight size={13}/> {c.to}</strong><p>{c.reason} · {c.location}</p><small>{new Date(c.at).toLocaleString()} · Seal: {c.seal}</small></div></div>)}
              </div>
            </section>
-           <AttachmentsPanel recordId={current.id} attachments={current.data.attachments} onUpload={async(f)=>{const reader=new FileReader();reader.onload=(e)=>{const data=e.target?.result as string;if(data)void save({action:'upload-attachment',recordId:current.id,filename:f.name,mimeType:f.type,data:data})};reader.readAsDataURL(f)}} onDelete={async(id)=>{await save({action:'delete-attachment',recordId:current.id,attachmentId:id})}} disabled={busy}/>
+           <AttachmentsPanel recordId={current.id} attachments={current.data.attachments} onUpload={async(f)=>{const data=await new Promise<string>((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result));reader.onerror=()=>reject(new Error('Photo could not be read.'));reader.readAsDataURL(f);});const result=await save({action:'upload-attachment',recordId:current.id,filename:f.name,mimeType:f.type,data});if(!result)throw new Error('Photo was not saved.');}} onDelete={async(id)=>{const result=await save({action:'delete-attachment',recordId:current.id,attachmentId:id});if(!result)throw new Error('Photo deletion was not saved.');}} disabled={busy}/>
          </div>
        </div>
       </>:current.kind==='examination'?(()=>{

@@ -16,10 +16,13 @@ import { DgaPhoneConsole } from '../phone/dga-phone-console';
 import { ContactManager } from './contact-manager';
 import { MessageEventBuilder } from './message-builder';
 import { MailDesk } from './mail-desk';
-import { INITIAL_NPC_ROSTER } from '@/lib/simulation/npc-agency-engine';
+import { professionalWorkOf } from '@/lib/agency-records';
+import type { DGAState } from '@/lib/dga-types';
 import { DGACommunication, DGACase } from '@/lib/dga-types';
 
 interface DgaCommsHubProps {
+  state: DGAState;
+  nativeNotice?:string;
   messages: DGACommunication[];
   cases: DGACase[];
   onOpenCase?: (caseId: string) => void;
@@ -29,18 +32,22 @@ interface DgaCommsHubProps {
 
 export function DgaCommsHub({
   messages,
+  state,
+  nativeNotice,
   cases,
   onOpenCase,
   onNavigateTab,
   initialMode = 'mail'
 }: DgaCommsHubProps) {
   const [activeMode, setActiveMode] = useState<'mail' | 'channels' | 'phone' | 'roster' | 'contacts' | 'builder'>(initialMode);
+  const [composeRecipient,setComposeRecipient]=useState('');
+  const personnel=professionalWorkOf(state).native?.personnel || [];
   const unreadMails = messages.filter((m) => !m.read).length;
 
   return (
     <div className="flex-1 flex flex-col h-full bg-[#f0eff5] text-[#1f1e30] overflow-hidden select-none font-sans">
       {/* TOP COMMUNICATIONS MASTER NAVIGATION STRIP */}
-      <div className="h-11 bg-white border-b border-[#cfcddb] px-4 flex items-center justify-between shrink-0 shadow-2xs">
+      <div className="min-h-11 bg-white border-b border-[#cfcddb] px-4 py-2 flex flex-wrap gap-3 items-center justify-between shrink-0 shadow-2xs">
         <div className="flex items-center gap-2">
           <Radio className="w-4 h-4 text-[#5d5a86]" />
           <span className="text-[12px] font-bold text-[#1f1e30] tracking-wide uppercase">
@@ -52,7 +59,7 @@ export function DgaCommsHub({
         </div>
 
         {/* Pillar Switcher Buttons */}
-        <div className="flex items-center gap-1 bg-[#f0eef6] p-1 rounded border border-[#cfcddb]">
+        <div className="flex flex-wrap items-center gap-1 bg-[#f0eef6] p-1 rounded border border-[#cfcddb]">
           <button
             onClick={() => setActiveMode('mail')}
             className={`px-3 py-1 rounded text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer ${
@@ -112,7 +119,7 @@ export function DgaCommsHub({
 
       {/* PILLAR CONTENT */}
       <div className="flex-1 overflow-hidden flex flex-col">
-        {activeMode === 'mail' && <MailDesk />}
+        {activeMode === 'mail' && <MailDesk onOpenCase={onOpenCase} />}
 
         {activeMode === 'channels' && (
           <DgaDepartmentChannels onOpenCase={onOpenCase} onNavigateTab={onNavigateTab} />
@@ -123,80 +130,22 @@ export function DgaCommsHub({
         )}
 
         {activeMode === 'contacts' && <ContactManager />}
-        {activeMode === 'builder' && <MessageEventBuilder />}
+        {activeMode === 'builder' && <MessageEventBuilder initialRecipient={composeRecipient} cases={cases} />}
 
         {activeMode === 'roster' && (
-          <div className="flex-1 overflow-y-auto p-6 max-w-5xl mx-auto w-full space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-[#cfcddb]">
-              <div>
-                <h3 className="text-base font-bold text-[#1f1e30]">ACTIVE INVESTIGATING AGENT COWORKERS</h3>
-                <div className="text-xs text-[#5e5c7a]">
-                  Simulated autonomous NPC agents with dynamic stress levels, on-duty locations, and assigned casework.
-                </div>
-              </div>
-              <span className="text-xs font-mono font-bold text-[#4b4372] bg-purple-50 px-2 py-0.5 rounded border border-purple-200">
-                5 Active Operators
-              </span>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {INITIAL_NPC_ROSTER.map((agent) => (
-                <div
-                  key={agent.id}
-                  className="bg-white border border-[#cfcddb] rounded p-4 space-y-3 shadow-xs hover:border-[#5d5a86] transition-colors"
-                >
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-full bg-[#4b4372] border border-[#646187] flex items-center justify-center font-bold text-sm text-white">
-                        {agent.avatarInitials}
-                      </div>
-                      <div>
-                        <h4 className="text-sm font-bold text-[#1f1e30]">{agent.name}</h4>
-                        <div className="text-xs text-[#5e5c7a] font-medium">{agent.role}</div>
-                      </div>
-                    </div>
-                    <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200">
-                      {agent.status}
-                    </span>
-                  </div>
-
-                  <div className="text-xs bg-[#f8f7fc] p-2.5 rounded border border-[#e4e2ee] space-y-1">
-                    <div>
-                      <span className="text-[10px] font-bold text-[#5e5c7a] uppercase">CURRENT ASSIGNED TASK:</span>
-                      <span className="text-[#1f1e30] ml-1 font-medium block">{agent.currentTaskTitle}</span>
-                    </div>
-                    <div className="flex items-center justify-between pt-1 text-[11px] text-[#5e5c7a]">
-                      <span>Department: {agent.department}</span>
-                      <span>Extension: {agent.phoneExtension}</span>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center justify-between pt-1">
-                    <div className="flex items-center gap-2 text-xs">
-                      <span className="text-[#5e5c7a]">Stress:</span>
-                      <span className={`font-mono font-bold ${
-                        agent.stressLevel === 'Critical'
-                          ? 'text-rose-700'
-                          : agent.stressLevel === 'Elevated'
-                          ? 'text-amber-700'
-                          : 'text-emerald-700'
-                      }`}>
-                        {agent.stressLevel}
-                      </span>
-                    </div>
-
-                    <button
-                      onClick={() => setActiveMode('phone')}
-                      className="px-2.5 py-1 bg-[#4b4372] hover:bg-[#3b355d] text-white rounded text-xs font-semibold flex items-center gap-1 cursor-pointer transition-colors"
-                    >
-                      <PhoneCall className="w-3 h-3 text-purple-200" />
-                      <span>Direct Voice Call</span>
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
+          <section className="overflow-auto p-4 space-y-3 dga-professional-desk" aria-label="Agency personnel roster">
+            {nativeNotice&&<p role="status">{nativeNotice}</p>}
+            <h2 className="text-lg font-bold">Agency Personnel · {personnel.length} authorized service records</h2>
+            <p className="text-sm">Availability follows active duty orders. Live activity and energy are shown only for citizens linked to the Living World.</p>
+            {!personnel.length&&<p>No native personnel are available at your service clearance. Open Service Records to review enrollment or retry the native connection.</p>}
+            {personnel.map(({record,activity,energy,realm,isLivingCitizen,available})=><article key={record.id} className="dga-record-card">
+              <h3 className="font-bold">{record.displayName}</h3><p>{record.rank} · {record.division}/{record.subunit} · {record.status}</p>
+              <p className="text-sm">{realm} · {available?'Available for duty':'Assigned or unavailable'} · {record.citizenKey}</p>
+              {isLivingCitizen?<p>Live activity: {activity} · Energy: {Math.round(energy||0)}</p>:<p className="text-sm">Service record only; no live population identity linked.</p>}
+              {professionalWorkOf(state).native?.assignments.filter(a=>a.citizenKey===record.citizenKey&&a.status!=='approved').map(a=><p key={a.id} className="text-sm">{a.title} · {a.status.replaceAll('_',' ')}</p>)}
+              <div className="dga-record-toolbar"><button type="button" onClick={()=>onNavigateTab?.('assignments')}>Open duty orders</button><button type="button" onClick={()=>{setComposeRecipient(record.displayName);setActiveMode('builder');}}>Compose service cable</button></div>
+            </article>)}
+          </section>
         )}
       </div>
     </div>

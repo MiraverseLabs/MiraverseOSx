@@ -127,7 +127,7 @@ export function DgaArmedForcesWorkspace({
           subunit: selectedBranch,
           occupationalField: occupation,
           rank: entryTrack === 'officer' ? 'Officer Cadet' : 'Recruit',
-          clearanceLevel: Math.max(2, clearanceLevel),
+          clearanceLevel: Math.max(1, clearanceLevel),
           arcaneIntegration,
           status: 'active',
         },
@@ -188,8 +188,8 @@ export function DgaArmedForcesWorkspace({
         {
           id: order.id,
           action,
-          reportText: action === 'submit' ? (reportDrafts[order.id] || 'Routine duty completed according to Joint Defense protocols.') : undefined,
-          supervisorNotes: action === 'approve' ? 'Verified and commended for readiness compliance.' : undefined,
+          reportText: action === 'submit' ? reportDrafts[order.id]?.trim() : undefined,
+          supervisorNotes: action === 'approve' ? 'Reviewed for readiness compliance.' : action === 'request_revision' ? window.prompt('What must the assignee revise?') || '' : undefined,
           meritAwarded: 25,
         },
         auth
@@ -554,7 +554,7 @@ export function DgaArmedForcesWorkspace({
                   )}
 
                   <div className="pt-2 border-t border-[#e5e3ef] flex flex-wrap items-center gap-2">
-                    {order.status === 'briefed' && (
+                    {(order.status === 'briefed'||order.status==='revision_requested') && (
                       <button
                         onClick={() => void handleAdvanceOrder(order, 'start')}
                         className="px-3 py-1.5 rounded text-xs font-semibold bg-[#4f4d6d] text-white cursor-pointer flex items-center gap-1"
@@ -563,7 +563,7 @@ export function DgaArmedForcesWorkspace({
                         <ArrowRight className="w-3 h-3" />
                       </button>
                     )}
-                    {(order.status === 'in_progress' || order.status === 'revision_requested') && (
+                    {order.status === 'in_progress' && (
                       <div className="flex-1 flex flex-wrap items-center gap-2">
                         <input
                           value={reportDrafts[order.id] ?? ''}
@@ -573,13 +573,14 @@ export function DgaArmedForcesWorkspace({
                         />
                         <button
                           onClick={() => void handleAdvanceOrder(order, 'submit')}
+                          disabled={!reportDrafts[order.id]?.trim()}
                           className="px-3 py-1.5 rounded text-xs font-semibold bg-[#4f4d6d] text-white cursor-pointer"
                         >
                           Submit Report
                         </button>
                       </div>
                     )}
-                    {order.status === 'submitted' && (
+                    {order.status === 'submitted' && citizenKey !== order.citizenKey && (isAdmin || clearanceLevel >= 4) && (
                       <>
                         <button
                           onClick={() => void handleAdvanceOrder(order, 'approve')}

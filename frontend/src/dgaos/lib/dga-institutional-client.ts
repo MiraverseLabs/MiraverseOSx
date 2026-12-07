@@ -232,9 +232,10 @@ export async function fetchGovernmentDirectives(): Promise<GovernmentDirectiveRe
 }
 
 export async function saveGovernmentDirective(
-  directive: Partial<GovernmentDirectiveRecord>
+  directive: Partial<GovernmentDirectiveRecord>,
+  auth?: { citizenKey?: string }
 ): Promise<GovernmentDirectiveRecord> {
-  const res = await fetch('/api/dga/directives', {
+  const res = await fetch(`/api/dga/directives${buildQuery({ citizenKey: auth?.citizenKey })}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(directive),

@@ -9,21 +9,11 @@ import { traceDurableStore } from './traceDurableStore';
 import { templates, type LabRecord } from '../lib/records';
 import { PHONE_CONTACTS } from '../lib/phone-data';
 import { INITIAL_CHANNELS, INITIAL_CHANNEL_MESSAGES } from '../lib/comms-channels-data';
-import { seedCommunications } from '../data/seed/communications';
+import { initDGAStore, runCommsCommand, getDGAState } from '../lib/dga-store';
+import { hasRequiredClearance, resolveDGAAuthority } from '../lib/dga-permissions';
+import type { Classification } from '../lib/dga-types';
 
 let isInterceptorInstalled = false;
-
-interface StoredAttachment {
-  id: string;
-  record_id: string;
-  filename: string;
-  size: number;
-  mime_type: string;
-  data: string;
-  uploaded_at: string;
-}
-
-const attachmentsStore: StoredAttachment[] = [];
 
 export function installDgaosApiInterceptor(): void {
   if (isInterceptorInstalled || typeof window === 'undefined') return;
@@ -64,7 +54,7 @@ async function handleRecordsRequest(urlStr: string, init?: RequestInit): Promise
     }
     if (actionParam === 'attachments') {
       const recordId = url.searchParams.get('recordId');
-      const filtered = attachmentsStore.filter((a) => a.record_id === recordId);
+      const filtered = recordId ? traceDurableStore.getRecord(recordId)?.data.attachmentPayloads || [] : [];
       return Response.json(filtered, { status: 200, headers: { 'Content-Type': 'application/json' } });
     }
     // Return all records
@@ -196,14 +186,25 @@ async function handleRecordsRequest(urlStr: string, init?: RequestInit): Promise
       }
 
       // 5. Existing record modifications
-      const record = traceDurableStore.getRecord(id);
+      const record = traceDurableStore.getRecord(id || body.recordId);
       if (!record) {
         return Response.json({ error: `Record ${id} not found.` }, { status: 404 });
       }
 
       let data = { ...record.data };
 
-      if (action === 'transfer' && record.kind === 'evidence') {
+      if (action === 'upload-attachment') {
+        if(record.kind!=='evidence')throw new Error('Attach photos to an evidence record.');
+        if(typeof body.data!=='string'||!/^data:image\/(png|jpeg|webp);base64,/.test(body.data))throw new Error('Use a PNG, JPEG or WebP image.');
+        if(body.data.length>7*1024*1024)throw new Error('Photo exceeds the 5 MB upload limit.');
+        const attachment={id:crypto.randomUUID(),record_id:record.id,filename:String(body.filename||'Evidence photo'),mime_type:body.mimeType,data:body.data,size:Math.floor(body.data.split(',')[1].length*3/4),uploaded_at:new Date().toISOString()};
+        data.attachmentPayloads=[...(data.attachmentPayloads||[]),attachment];
+        data.attachments=[...(data.attachments||[]),{id:attachment.id,filename:attachment.filename,mimeType:attachment.mime_type}];
+      } else if(action==='delete-attachment') {
+        if(!(data.attachmentPayloads||[]).some((a:any)=>a.id===body.attachmentId))throw new Error('Photo not found.');
+        data.attachmentPayloads=data.attachmentPayloads.filter((a:any)=>a.id!==body.attachmentId);
+        data.attachments=(data.attachments||[]).filter((a:any)=>a.id!==body.attachmentId);
+      } else if (action === 'transfer' && record.kind === 'evidence') {
         data = {
           ...data,
           custodian: d.to,
@@ -275,7 +276,7 @@ async function handleRecordsRequest(urlStr: string, init?: RequestInit): Promise
         if (!data.tags.includes(d.tag)) data.tags.push(d.tag);
       } else if (action === 'remove-tag') {
         if (data.tags) data.tags = data.tags.filter((t: string) => t !== d.tag);
-      }
+      } else throw new Error(`Unsupported records action: ${action}`);
 
       const updatedRecord: LabRecord = {
         ...record,
@@ -294,63 +295,27 @@ async function handleRecordsRequest(urlStr: string, init?: RequestInit): Promise
   return Response.json({ error: 'Method not allowed' }, { status: 405 });
 }
 
-// In-memory / localStorage comms state
-let commsContacts = [...PHONE_CONTACTS];
-let commsChannels = [...INITIAL_CHANNELS];
-let commsMessages = [...INITIAL_CHANNEL_MESSAGES];
-
-async function handleCommsRequest(urlStr: string, init?: RequestInit): Promise<Response> {
-  const method = (init?.method || 'GET').toUpperCase();
-
-  if (method === 'GET') {
-    return Response.json(
-      {
-        contacts: commsContacts,
-        channels: commsChannels,
-        messages: commsMessages,
-        events: [],
-      },
-      { status: 200, headers: { 'Content-Type': 'application/json' } }
-    );
+async function handleCommsRequest(_url: string, init?: RequestInit): Promise<Response> {
+  try {
+    await initDGAStore();
+    const method=(init?.method || 'GET').toUpperCase();
+    let data;
+    if(method==='GET') data=runCommsCommand('tick',{});
+    else if(method==='POST') {
+      const body=typeof init?.body==='string'?JSON.parse(init.body):{};
+      data=runCommsCommand(body.action,body);
+    } else return Response.json({error:'Method not allowed'},{status:405});
+    const state=getDGAState();
+    const auth=resolveDGAAuthority({profile:state.profile});
+    const allowed=(m:{caseId?:string;classification?:string}) => {
+      const c=state.cases.find(c=>c.id===m.caseId);
+      return (!m.caseId||!!c&&hasRequiredClearance(auth,c.classification)) &&
+        (!m.classification||hasRequiredClearance(auth,m.classification as Classification));
+    };
+    return Response.json({...data, messages:data.messages.filter(allowed),
+      contacts:data.contacts.filter(c=>auth.clearanceLevel>=5||!/blackout/i.test(c.name+' '+c.title)),
+      events:data.events.filter(e=>allowed(e.action)),pending:undefined});
+  } catch(error) {
+    return Response.json({error:error instanceof Error?error.message:'Communications could not be saved.'},{status:400});
   }
-
-  if (method === 'POST') {
-    try {
-      const body = typeof init?.body === 'string' ? JSON.parse(init.body) : {};
-      const { action } = body;
-
-      if (action === 'send' || action === 'send-cable') {
-        const newMsg = {
-          id: `msg-${Date.now()}`,
-          kind: body.kind || 'cable',
-          folder: 'sent',
-          threadId: body.threadId || `thread-${Date.now()}`,
-          channelId: body.channelId,
-          contactId: body.contactId,
-          senderName: body.senderName || 'Special Agent',
-          recipient: body.recipient || 'Central Dispatch',
-          subject: body.subject || 'Priority Cable',
-          body: body.body || '',
-          createdAt: new Date().toISOString(),
-          read: true,
-          priority: body.priority || 'Routine',
-        };
-        commsMessages.unshift(newMsg as any);
-      }
-
-      return Response.json(
-        {
-          contacts: commsContacts,
-          channels: commsChannels,
-          messages: commsMessages,
-          events: [],
-        },
-        { status: 200 }
-      );
-    } catch (err) {
-      return Response.json({ error: 'Failed to process communications message.' }, { status: 400 });
-    }
-  }
-
-  return Response.json({ error: 'Method not allowed' }, { status: 405 });
 }

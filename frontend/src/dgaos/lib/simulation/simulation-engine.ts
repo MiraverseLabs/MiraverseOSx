@@ -95,58 +95,7 @@ export function processSimulationTick(state: DGAState): SimulationTickResult {
     }
   }
 
-  // 2. Ambient Agency Activity Generator (Rate controlled by activityLevel)
-  const activityIntervals = {
-    low: 180, // ~every 3 min
-    normal: 60, // ~every 1 min
-    high: 25 // ~every 25 sec
-  };
-
-  const intervalSec = activityIntervals[state.simulation.activityLevel] || 60;
-  const lastProc = new Date(state.simulation.lastProcessedAt || now).getTime();
-  const timeSinceLastSec = (now.getTime() - lastProc) / 1000;
-
-  if (timeSinceLastSec >= intervalSec) {
-    hasChanges = true;
-    const ambientActivities: AgencyActivityItem[] = [
-      {
-        id: `ACT-AMB-${Date.now()}-1`,
-        timestamp: now.toISOString(),
-        system: 'SHIELD',
-        headline: 'Homeland Border Patrol Shift Handover Complete',
-        details: 'Sector 4 checkpoints report normal operational volume.'
-      },
-      {
-        id: `ACT-AMB-${Date.now()}-2`,
-        timestamp: now.toISOString(),
-        system: 'EYES',
-        headline: 'Satellite Alpha-9 Orbital Sweep Completed',
-        details: 'No anomalous maritime vessel movements recorded in sector.'
-      },
-      {
-        id: `ACT-AMB-${Date.now()}-3`,
-        timestamp: now.toISOString(),
-        system: 'MEDSTAT',
-        headline: 'Regional Hospital Surveillance Update',
-        details: 'Emergency department triage trends remain within baseline limits.'
-      },
-      {
-        id: `ACT-AMB-${Date.now()}-4`,
-        timestamp: now.toISOString(),
-        system: 'CIPHER',
-        headline: 'Automated Cryptanalysis Routine Completed',
-        details: 'Boundary firewall telemetry synchronized with national threat feed.'
-      }
-    ];
-
-    const chosen = ambientActivities[Math.floor(Math.random() * ambientActivities.length)];
-    updatedActivity.unshift(chosen);
-
-    // Keep activity feed to max 40 items
-    if (updatedActivity.length > 40) {
-      updatedActivity = updatedActivity.slice(0, 40);
-    }
-  }
+  // Agency activity comes from recorded work and native events.
 
   // 3. Dynamic Case State Progression (Living World Simulation for Active Cases)
   let newUnacknowledgedEvents = 0;

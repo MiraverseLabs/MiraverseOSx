@@ -65,6 +65,7 @@ export default defineConfig({
             return `character-${id.split('/people/')[1].split('/')[0]}`;
           }
           if (id.includes('node_modules')) {
+            if (/node_modules\/(?:react|react-dom|scheduler)\//.test(id)) return 'react-runtime';
             if (id.includes('/phaser/')) return 'phaser-runtime';
             if (id.includes('/tone/') || id.includes('/standardized-audio-context/') || id.includes('/wavesurfer.js/')) {
               return 'audio-studio-runtime';
@@ -81,8 +82,9 @@ export default defineConfig({
             if (id.includes('lucide-react')) {
               return 'lucide-icons';
             }
-            if (/\/(?:@tiptap|prosemirror-[^/]+)\//.test(id)) return 'editor-runtime';
-            if (/\/(?:recharts|d3-[^/]+)\//.test(id)) return 'charts-runtime';
+            if (/node_modules\/(?:@tiptap|prosemirror-[^/]+)\//.test(id)) return 'editor-runtime';
+            if (/node_modules\/(?:d3-[^/]+|internmap|victory-vendor)\//.test(id)) return 'd3-runtime';
+            if (/node_modules\/(?:recharts|recharts-scale|react-smooth)\//.test(id)) return 'charts-runtime';
             return 'vendor-runtime';
           }
         },

@@ -28,11 +28,13 @@ import {
   type DgaWorkstationAppId,
 } from '@/lib/dga-workstation-store';
 import type { DGAAuthorityContext } from '@/lib/dga-permissions';
+import { normalizeCaseStatus } from '../../../data/seed/cases';
 import { updateDGATask } from '@/lib/dga-store';
 import { DgaDepartmentInsignia, DgaSculpturalIcon } from '../dga-icons';
 import { DgaTaskDetailModal } from '../work-management/dga-task-detail-modal';
 
 interface DgaBriefingWindowProps {
+  handoverNode?:React.ReactNode;
   cases: DGACase[];
   alerts: DgaAlert[];
   profile: DGAAgentProfile;
@@ -49,6 +51,7 @@ interface DgaBriefingWindowProps {
 type BriefingSection = 'briefing' | 'priorities' | 'tasks' | 'correspondence' | 'platforms';
 
 export function DgaBriefingWindow({
+  handoverNode,
   cases,
   alerts,
   profile,
@@ -65,7 +68,7 @@ export function DgaBriefingWindow({
   const [completedTaskIds, setCompletedTaskIds] = useState<Set<string>>(new Set());
   const [inspectingTask, setInspectingTask] = useState<Task | null>(null);
 
-  const activeCases = useMemo(() => cases.filter((c) => c.status === 'Active'), [cases]);
+  const activeCases = useMemo(() => cases.filter((c) => normalizeCaseStatus(c.status) === 'ACTIVE'), [cases]);
   const unreadComms = useMemo(() => communications.filter((c) => !c.read), [communications]);
   const authorizedApps = useMemo(
     () => getAuthorizedWorkstationApps(authority).filter((a) => a.id !== 'briefings' && a.id !== 'settings'),
@@ -234,6 +237,7 @@ export function DgaBriefingWindow({
           <div className="p-5 md:p-8 space-y-7 dga-font-records">
             {section === 'briefing' && (
               <>
+                {handoverNode}
                 <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#D9CFBE] pb-4">
                   <div>
                     <h1 className="dga-font-display text-3xl font-bold text-[#181B20] tracking-tight">

@@ -471,16 +471,16 @@ export function DgaCaseRegistry({
   };
 
   return (
-    <div className="flex-1 flex overflow-hidden bg-white">
+    <div className="flex-1 flex overflow-hidden bg-[#FAF9FC]">
       {/* COLLAPSED EXPAND RAIL */}
       {isListCollapsed && (
         <button
           onClick={() => setIsListCollapsed(false)}
-          className="w-8 border-r border-[#cfcddb] bg-[#f4f3f8] hover:bg-[#eae8f3] flex flex-col items-center justify-start pt-3 gap-3 transition-colors cursor-pointer text-[#5d5a86] shrink-0"
+          className="w-9 border-r border-black/[0.07] bg-[#F3F1F7] hover:bg-[#EAE7F2] flex flex-col items-center justify-start pt-3 gap-3 transition-colors cursor-pointer text-[#5D5A86] shrink-0"
           title="Expand Case Directory"
         >
           <PanelLeft className="w-4 h-4" />
-          <span className="text-[10px] font-mono font-bold [writing-mode:vertical-lr] tracking-widest text-[#726f91] uppercase">
+          <span className="text-[10px] font-mono font-bold [writing-mode:vertical-lr] tracking-widest text-[#726F91] uppercase">
             CASES ({filteredCases.length})
           </span>
         </button>
@@ -488,17 +488,17 @@ export function DgaCaseRegistry({
 
       {/* LEFT SIDEBAR: CASE LIST */}
       {!isListCollapsed && (
-        <div className="w-64 sm:w-72 lg:w-76 max-w-[300px] border-r border-[#cfcddb] flex flex-col bg-[#f4f3f8] shrink-0">
-          <div className="p-2.5 border-b border-[#cfcddb] space-y-2">
+        <div className="w-64 sm:w-72 lg:w-76 max-w-[300px] border-r border-black/[0.07] flex flex-col bg-[#F3F1F7] shrink-0">
+          <div className="p-3 border-b border-black/[0.06] space-y-2.5">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-[#4d4b68] flex items-center gap-1.5 whitespace-nowrap">
-                <FolderLock className="w-3.5 h-3.5 text-[#5d5a86] shrink-0" />
+              <span className="text-[11px] font-bold uppercase tracking-wider text-[#4D4B68] flex items-center gap-1.5 whitespace-nowrap">
+                <FolderLock className="w-3.5 h-3.5 text-[#5D5A86] shrink-0" />
                 <span>CASES ({filteredCases.length})</span>
               </span>
               <div className="flex items-center gap-1">
                 <button
                   onClick={() => setIsWizardOpen(true)}
-                  className="px-2 py-0.5 bg-[#5d5a86] hover:bg-[#4d4a72] text-white rounded text-[11px] font-semibold flex items-center gap-1 transition-colors shadow-2xs cursor-pointer whitespace-nowrap shrink-0"
+                  className="px-2.5 py-1 bg-[#4E4B76] hover:bg-[#3F3C63] text-white rounded-lg text-[11px] font-semibold flex items-center gap-1 transition-colors shadow-xs cursor-pointer whitespace-nowrap shrink-0"
                   title="File new incident report or compile scenario"
                 >
                   <Plus className="w-3 h-3" />
@@ -506,7 +506,7 @@ export function DgaCaseRegistry({
                 </button>
                 <button
                   onClick={() => setIsListCollapsed(true)}
-                  className="p-1 hover:bg-[#e4e2ec] text-[#696784] hover:text-[#201f30] rounded transition-colors cursor-pointer"
+                  className="p-1.5 hover:bg-black/[0.06] text-[#696784] hover:text-[#201F30] rounded-lg transition-colors cursor-pointer"
                   title="Collapse case list panel for fullscreen dossier"
                 >
                   <ChevronLeft className="w-3.5 h-3.5" />
@@ -515,18 +515,18 @@ export function DgaCaseRegistry({
             </div>
 
             <div className="relative">
-              <Search className="w-3.5 h-3.5 absolute left-2.5 top-2 text-[#7b7899]" />
+              <Search className="w-3.5 h-3.5 absolute left-2.5 top-2.5 text-[#7B7899]" />
               <input
                 type="text"
                 placeholder="Search ID, title, summary..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full bg-white border border-[#cfcddb] rounded pl-8 pr-2.5 py-1 text-xs text-[#2a293c] placeholder-[#9593aa] focus:outline-none focus:border-[#7c79a8]"
+                className="w-full bg-white rounded-xl pl-8 pr-3 py-1.5 text-xs text-[#2A293C] placeholder-[#9593AA] ring-1 ring-black/[0.08] border-0 shadow-2xs focus:outline-none focus:ring-2 focus:ring-[#5D5A86]/50"
               />
             </div>
 
             {/* Department Filter tabs */}
-            <div className="flex gap-1 overflow-x-auto text-[9px] pb-1 scrollbar-thin scrollbar-thumb-[#cfcddb] font-bold">
+            <div className="flex gap-1 overflow-x-auto text-[10px] pb-0.5 scrollbar-thin scrollbar-thumb-[#cfcddb] font-semibold">
               {[
                 { id: 'all', label: 'ALL' },
                 { id: 'Investigation', label: 'INV' },
@@ -537,10 +537,10 @@ export function DgaCaseRegistry({
                 <button
                   key={d.id}
                   onClick={() => setDepartmentFilter(d.id as any)}
-                  className={`px-1.5 py-0.5 rounded cursor-pointer transition-colors ${
+                  className={`px-2 py-0.5 rounded-full cursor-pointer transition-colors ${
                     departmentFilter === d.id
-                      ? 'bg-[#5d5a86] text-white'
-                      : 'bg-white border border-[#cfcddb] text-[#555371] hover:bg-[#eae8f3]'
+                      ? 'bg-[#4E4B76] text-white shadow-2xs'
+                      : 'bg-white/80 text-[#555371] hover:bg-white'
                   }`}
                 >
                   {d.label}
@@ -549,7 +549,7 @@ export function DgaCaseRegistry({
             </div>
 
             {/* Status Filter buttons */}
-            <div className="flex gap-1 overflow-x-auto text-[9px] pb-0.5 scrollbar-thin scrollbar-thumb-[#cfcddb] font-bold">
+            <div className="flex gap-1 overflow-x-auto text-[10px] pb-0.5 scrollbar-thin scrollbar-thumb-[#cfcddb] font-semibold">
               {[
                 { id: 'ACTIVE', label: `ACTIVE (${activeCases.length})` },
                 { id: 'AVAILABLE', label: `INTAKE (${availableCases.length})` },
@@ -558,10 +558,10 @@ export function DgaCaseRegistry({
                 <button
                   key={s.id}
                   onClick={() => setSystemFilter(s.id)}
-                  className={`px-1.5 py-0.5 rounded cursor-pointer transition-colors ${
+                  className={`px-2 py-0.5 rounded-full cursor-pointer transition-colors ${
                     systemFilter === s.id
-                      ? 'bg-[#3b3956] text-white'
-                      : 'bg-white border border-[#cfcddb] text-[#555371] hover:bg-[#eae8f3]'
+                      ? 'bg-[#2E2C44] text-white shadow-2xs'
+                      : 'bg-white/80 text-[#555371] hover:bg-white'
                   }`}
                 >
                   {s.label}
@@ -571,27 +571,26 @@ export function DgaCaseRegistry({
           </div>
 
           {/* Cases List */}
-          <div className="flex-1 overflow-y-auto divide-y divide-slate-200">
+          <div className="flex-1 overflow-y-auto p-2 space-y-1.5">
             {filteredCases.map((c) => {
               const isSelected = c.id === activeCase?.id;
-              const unreadNotes = c.notes.length;
               const isCrit = c.priority === 'Critical';
 
               return (
                 <div
                   key={c.id}
                   onClick={() => onSelectCase(c.id)}
-                  className={`p-3 cursor-pointer transition-colors ${
+                  className={`p-3 rounded-xl cursor-pointer transition-all ${
                     isSelected
-                      ? 'bg-slate-200/80 border-l-4 border-l-slate-900'
-                      : 'hover:bg-slate-100 bg-white'
+                      ? 'bg-white shadow-xs ring-1 ring-[#5D5A86]/35'
+                      : 'bg-white/55 hover:bg-white/95'
                   }`}
                 >
                   <div className="flex items-center justify-between text-[11px] font-mono text-slate-600 mb-1">
                     <span className="font-bold text-slate-900">{c.id}</span>
                     <span
-                      className={`font-bold px-1.5 py-0.5 rounded uppercase text-[10px] ${
-                        isCrit ? 'bg-red-100 text-red-900 border border-red-300' : 'bg-slate-100 text-slate-700 border border-slate-300'
+                      className={`font-bold px-2 py-0.5 rounded-full uppercase text-[10px] ${
+                        isCrit ? 'bg-rose-100 text-rose-900' : 'bg-slate-200/70 text-slate-700'
                       }`}
                     >
                       {c.priority}
@@ -606,12 +605,12 @@ export function DgaCaseRegistry({
                     {c.summary}
                   </div>
 
-                  <div className="flex items-center justify-between text-[10px] text-slate-500 mt-2 pt-1.5 border-t border-slate-100 font-medium">
+                  <div className="flex items-center justify-between text-[10px] text-slate-500 mt-2 font-medium">
                     <span className="flex items-center gap-1 text-slate-600 font-semibold">
                       <Tag className="w-2.5 h-2.5" />
                       <span>{c.leadSystem}</span>
                     </span>
-                    <span className="font-semibold text-slate-700">
+                    <span className="font-semibold text-slate-600">
                       {c.evidence.length} exhibits • {c.people.length} subjects
                     </span>
                   </div>
@@ -643,25 +642,25 @@ export function DgaCaseRegistry({
           </button>
         </div>
       ) : (
-        <div className="flex-1 flex flex-col bg-white overflow-hidden">
+        <div className="flex-1 flex flex-col bg-[#FAF9FC] overflow-hidden">
           {/* TOP PERSISTENT DOCKET HEADER & PRIMARY WORKSPACE SWITCHER */}
-          <div className="px-4 py-2.5 border-b border-[#cfcddb] bg-[#fbfbfe] space-y-2 shrink-0">
+          <div className="px-5 py-3 border-b border-black/[0.07] bg-white/90 space-y-2.5 shrink-0">
             {/* Top row: Badges, Title, and Workspace Switcher */}
             <div className="flex flex-wrap items-center justify-between gap-2 min-w-0">
               <div className="flex items-center gap-2 flex-wrap min-w-0">
                 {isListCollapsed && (
                   <button
                     onClick={() => setIsListCollapsed(false)}
-                    className="p-1 hover:bg-[#dedce7] text-[#4d4b68] rounded transition-colors cursor-pointer mr-1"
+                    className="p-1.5 hover:bg-black/[0.06] text-[#4d4b68] rounded-lg transition-colors cursor-pointer mr-1"
                     title="Expand Case Directory"
                   >
                     <PanelLeft className="w-4 h-4 text-[#5d5a86]" />
                   </button>
                 )}
-                <span className="font-mono text-xs font-bold bg-[#35334d] text-white px-2 py-0.5 rounded shrink-0">
+                <span className="font-mono text-xs font-bold bg-[#2E2C44] text-white px-2.5 py-0.5 rounded-full shrink-0">
                   {activeCase.id}
                 </span>
-                <span className="text-[10px] font-bold text-rose-700 bg-rose-50 border border-rose-200 px-1.5 py-0.5 rounded shrink-0">
+                <span className="text-[10px] font-bold text-rose-800 bg-rose-100/80 px-2.5 py-0.5 rounded-full shrink-0">
                   {activeCase.classification}
                 </span>
                 <span className="text-[10px] font-bold text-[#5c5a77] uppercase tracking-wide shrink-0">
@@ -671,13 +670,13 @@ export function DgaCaseRegistry({
 
               {/* Center / Right: Two-Tier Presentation Switcher */}
               <div className="flex items-center gap-2 flex-wrap">
-                <div className="flex bg-[#e8e6f1] p-0.5 rounded-md border border-[#cfcddb] text-xs font-bold">
+                <div className="flex bg-[#ECEAF3] p-1 rounded-xl text-xs font-bold">
                   <button
                     onClick={() => setWorkspaceView('desk')}
-                    className={`px-3 py-1 rounded transition-colors cursor-pointer flex items-center gap-1.5 ${
+                    className={`px-3 py-1 rounded-lg transition-all cursor-pointer flex items-center gap-1.5 ${
                       workspaceView === 'desk'
-                        ? 'bg-[#5d5a86] text-white shadow-2xs'
-                        : 'text-[#504d6d] hover:text-[#201f30]'
+                        ? 'bg-white text-[#232136] shadow-xs'
+                        : 'text-[#5A5778] hover:text-[#232136]'
                     }`}
                   >
                     <Compass className="w-3.5 h-3.5" />
@@ -685,10 +684,10 @@ export function DgaCaseRegistry({
                   </button>
                   <button
                     onClick={() => setWorkspaceView('file')}
-                    className={`px-3 py-1 rounded transition-colors cursor-pointer flex items-center gap-1.5 ${
+                    className={`px-3 py-1 rounded-lg transition-all cursor-pointer flex items-center gap-1.5 ${
                       workspaceView === 'file'
-                        ? 'bg-[#5d5a86] text-white shadow-2xs'
-                        : 'text-[#504d6d] hover:text-[#201f30]'
+                        ? 'bg-white text-[#232136] shadow-xs'
+                        : 'text-[#5A5778] hover:text-[#232136]'
                     }`}
                   >
                     <FolderLock className="w-3.5 h-3.5" />
@@ -700,7 +699,7 @@ export function DgaCaseRegistry({
                 <select
                   value={activeCase.status}
                   onChange={(e) => handleStatusChange(e.target.value as CaseStatus)}
-                  className="bg-white border border-[#cfcddb] rounded px-2 py-1 text-xs font-bold text-[#252438] focus:outline-none focus:border-[#7c79a8] cursor-pointer"
+                  className="bg-white ring-1 ring-black/[0.1] border-0 rounded-lg px-2.5 py-1.5 text-xs font-bold text-[#252438] focus:outline-none focus:ring-2 focus:ring-[#5d5a86]/50 cursor-pointer"
                 >
                   {activeCase.status === 'Awaiting Acceptance' && (
                     <option value="Awaiting Acceptance">Status: Awaiting Acceptance</option>
@@ -716,7 +715,7 @@ export function DgaCaseRegistry({
                 <button
                   onClick={handleSendToTraceDirect}
                   disabled={isTransferringToTrace}
-                  className="px-2 py-1 bg-[#4c4a6b] hover:bg-[#3d3b58] text-white rounded text-[11px] font-semibold flex items-center gap-1 transition-colors shadow-2xs disabled:opacity-50 cursor-pointer"
+                  className="px-3 py-1.5 bg-[#4E4B76] hover:bg-[#3F3C63] text-white rounded-lg text-[11px] font-semibold flex items-center gap-1.5 transition-colors shadow-xs disabled:opacity-50 cursor-pointer"
                   title="Submit specimens to TRACE Forensic Laboratory"
                 >
                   <Beaker className="w-3.5 h-3.5" />
@@ -726,18 +725,18 @@ export function DgaCaseRegistry({
             </div>
 
             {/* Title Line */}
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-4">
               <h1 className="text-base font-bold text-[#1f1e2f] tracking-tight leading-snug">
                 {activeCase.title}
               </h1>
-              <span className="text-[11px] text-[#6a6886]">
+              <span className="text-[11px] text-[#6a6886] shrink-0">
                 Department: <strong className="text-[#201f30]">{activeCase.department || 'Investigation'}</strong>
               </span>
             </div>
 
             {/* Awaiting Acceptance Affirmation Strip if needed */}
             {activeCase.status === 'Awaiting Acceptance' && (
-              <div className="bg-amber-50 border border-amber-300 rounded p-2.5 flex items-center justify-between gap-3 text-xs">
+              <div className="bg-amber-50/90 ring-1 ring-amber-400/35 rounded-xl p-2.5 flex items-center justify-between gap-3 text-xs">
                 <div className="flex items-center gap-2 text-amber-900 font-semibold min-w-0">
                   <FileSignature className="w-4 h-4 text-amber-700 shrink-0" />
                   <span>Dossier Awaiting Official Acceptance. Sign credentials to activate full investigative jurisdiction.</span>
@@ -745,7 +744,7 @@ export function DgaCaseRegistry({
                 <button
                   onClick={handleSignAndAccept}
                   disabled={isSigning}
-                  className="px-3 py-1 bg-amber-800 hover:bg-amber-900 text-white font-bold rounded text-xs transition-colors cursor-pointer shrink-0"
+                  className="px-3 py-1.5 bg-amber-800 hover:bg-amber-900 text-white font-bold rounded-lg text-xs transition-colors cursor-pointer shrink-0"
                 >
                   {isSigning ? 'Signing...' : 'Sign & Activate Docket'}
                 </button>
@@ -754,7 +753,7 @@ export function DgaCaseRegistry({
 
             {/* Verified Signature Strip (When Accepted) */}
             {activeCase.status !== 'Awaiting Acceptance' && activeCase.primaryInvestigator && (
-              <div className="bg-emerald-50 border border-emerald-300 rounded px-2.5 py-1 flex items-center justify-between text-xs text-emerald-950">
+              <div className="bg-emerald-50/90 ring-1 ring-emerald-500/25 rounded-xl px-3 py-1.5 flex items-center justify-between text-xs text-emerald-950">
                 <div className="flex items-center gap-1.5">
                   <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
                   <span className="font-bold">INVESTIGATOR JURISDICTION ACTIVE:</span>{' '}
@@ -774,7 +773,7 @@ export function DgaCaseRegistry({
             )}
 
             {signSuccessToast && (
-              <div className="bg-emerald-100 border border-emerald-400 text-emerald-900 rounded px-3 py-2 text-xs font-bold flex items-center gap-2">
+              <div className="bg-emerald-100/90 ring-1 ring-emerald-500/30 text-emerald-900 rounded-xl px-3 py-2 text-xs font-bold flex items-center gap-2">
                 <CheckCheck className="w-4 h-4 text-emerald-700" />
                 <span>{signSuccessToast}</span>
               </div>
@@ -782,7 +781,7 @@ export function DgaCaseRegistry({
 
             {/* TRACE Feedback Banner */}
             {transferFeedback && (
-              <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs px-3 py-1.5 rounded flex items-center justify-between">
+              <div className="bg-emerald-50/90 ring-1 ring-emerald-500/25 text-emerald-800 text-xs px-3 py-1.5 rounded-xl flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
                   <span>{transferFeedback}</span>
@@ -796,7 +795,7 @@ export function DgaCaseRegistry({
 
           {/* SECONDARY NAVIGATION: ONLY WHEN IN COMPLETE CASE FILE (11 SECTIONS) */}
           {workspaceView === 'file' && (
-            <div className="flex border-b border-[#cfcddb] bg-[#f4f3f8] px-3 text-xs font-semibold overflow-x-auto scrollbar-thin scrollbar-thumb-[#cfcddb] shrink-0 py-0.5">
+            <div className="flex items-center gap-1 border-b border-black/[0.07] bg-[#F3F1F7] px-3 py-1.5 text-xs font-semibold overflow-x-auto scrollbar-thin scrollbar-thumb-[#cfcddb] shrink-0">
               {[
                 { id: 'overview', label: '1. Overview & Intake', icon: FileText, count: undefined },
                 { id: 'people', label: '2. People & Entities', icon: Users, count: activeCase.people.length },
@@ -816,10 +815,10 @@ export function DgaCaseRegistry({
                   <button
                     key={sec.id}
                     onClick={() => setActiveFileSection(sec.id as FileSection)}
-                    className={`py-2 px-2.5 border-b-2 flex items-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer ${
+                    className={`py-1.5 px-2.5 rounded-lg flex items-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer ${
                       isActive
-                        ? 'border-[#5d5a86] text-[#201f30] bg-purple-100/60 font-bold'
-                        : 'border-transparent text-[#676582] hover:text-[#2c2b3d]'
+                        ? 'bg-white text-[#201f30] shadow-xs font-bold'
+                        : 'text-[#676582] hover:text-[#2c2b3d] hover:bg-white/60'
                     }`}
                   >
                     <Icon className="w-3.5 h-3.5" />

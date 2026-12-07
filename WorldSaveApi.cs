@@ -15,17 +15,23 @@ internal sealed class WorldSaveApi
     {
         "miraverse-os-progress", "miraverse-comms", "miraverse-phone-preferences",
         "miraverse-canonical-identities-v1", "miraverse-identity-registry-v3", "miraverse-maid-counter-OR",
-        "DGAOS_WORKSTATION_STATE_V3", "trace_active_case_data_v2", "trace_case_library_v1",
+        "DGAOS_WORKSTATION_STATE_V3", "dgaos.workstation.session.v1", "dgaos.investigation.boards.v1",
+        "trace_active_case_data_v2", "trace_case_library_v1",
         "trace_records_v2", "trace_templates_v2", "trace_drafts_v2", "trace_session_v2", "trace_transmissions_v2",
         "trace_open_lab_notes", "trace_open_lab_logs", "miraverse-creator-studio-state-v1",
-        "miraverse-issued-document-snapshots-v1", "miraverse-external-services-v1", "miraverse-active-citizen-context-v1",
-        "miraverse-medical-v1", "miraverse-postal-v1"
+        "miraverse-issued-document-snapshots-v1", "miraverse-issued-documents",
+        "miraverse-external-services-v1", "miraverse-active-citizen-context-v1",
+        "miraverse-medical-v1", "miraverse-postal-v1",
+        "miraverse-home-ambiance", "miraverse-home-memos", "miraverse-home-personalization-v1"
     };
     private static readonly HashSet<string> ArrayKeys = new(StringComparer.Ordinal)
     {
         "miraverse-canonical-identities-v1", "miraverse-identity-registry-v3", "trace_records_v2",
-        "trace_templates_v2", "trace_open_lab_logs", "miraverse-issued-document-snapshots-v1", "miraverse-external-services-v1"
+        "trace_templates_v2", "trace_open_lab_logs", "miraverse-issued-document-snapshots-v1",
+        "miraverse-issued-documents", "miraverse-external-services-v1", "miraverse-home-memos"
     };
+    private static bool IsMaidCounterKey(string key) =>
+        System.Text.RegularExpressions.Regex.IsMatch(key, @"^miraverse-maid-counter-(?:OR|FR|LU|MA|BR|KA|NE|VR)$", System.Text.RegularExpressions.RegexOptions.ECMAScript);
     private const int CurrentSaveSchemaVersion = 2;
     private static bool IsWorldKey(string key) => Keys.Contains(key) ||
         System.Text.RegularExpressions.Regex.IsMatch(key, @"^(?:trace_exam_draft_|DGAOS_SUGGESTION_STATE_)[\w-]{1,200}$", System.Text.RegularExpressions.RegexOptions.ECMAScript) ||
@@ -160,9 +166,11 @@ internal sealed class WorldSaveApi
                 {
                     using var parsed = JsonDocument.Parse(raw, new JsonDocumentOptions { MaxDepth = 128 });
                     var kind = parsed.RootElement.ValueKind;
-                    if (item.Name == "miraverse-maid-counter-OR"
+                    if (IsMaidCounterKey(item.Name)
                         ? kind != JsonValueKind.Number || !parsed.RootElement.TryGetInt64(out var sequence) || sequence < 0 || sequence > 9007199254740991L
-                        : ArrayKeys.Contains(item.Name) ? kind != JsonValueKind.Array : kind != JsonValueKind.Object)
+                        : item.Name == "miraverse-home-ambiance"
+                            ? kind != JsonValueKind.String
+                            : ArrayKeys.Contains(item.Name) ? kind != JsonValueKind.Array : kind != JsonValueKind.Object)
                         throw new JsonException("Invalid world record shape.");
                 }
                 if (!entries.TryAdd(item.Name, raw)) throw new JsonException("Duplicate world record.");

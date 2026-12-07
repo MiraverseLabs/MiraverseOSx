@@ -5,6 +5,7 @@ import { canSee, PEOPLE, restoreSocial } from './socialModel';
 import ProfileCanvas from './ProfileCanvas';
 import ProfileStudio from './ProfileStudio';
 import { Communities, Events, HomeFeed, Music, OfficialAccountsDirectory, PeopleDirectory, Photos, SocialMail, Writing } from './SocialSections';
+import { ornamentFor } from '../../data/designAssets';
 import './mai-space.css';
 
 const NAV = ['Home', 'Accounts', 'Browse', 'Search', 'Friends', 'Mail', 'Blog', 'Music'];
@@ -21,7 +22,7 @@ export function MaiSpacePortal() {
   return <SocialContext.Provider value={{ social, player, cycle, act, visit, go: navigate }}><div className="mai-space-root">
     <header className="ms-network-header"><button className="ms-wordmark" onClick={() => navigate('Home')} aria-label="MAI.SPACE Home"><span>✳</span><div>mai.space<small>your corner of the internet</small></div></button><div className="ms-account-nav"><button onClick={() => visit('you')}>My Profile</button><button onClick={() => navigate('Notifications')}>♡ Notifications {notifications > 0 && <span className="ms-unread-pill">{notifications}</span>}</button><button className="ms-studio-link" onClick={() => navigate('Customize')}>✧ Customize</button></div></header>
     <nav className="ms-primary-nav" aria-label="MAI.SPACE main navigation">{NAV.map(item => <button key={item} aria-current={section === item ? 'page' : undefined} onClick={() => navigate(item)}>{item}</button>)}<span className="ms-nav-separator"/><small>Cycle {cycle} · Eight Realms network</small></nav>
-    <nav className="ms-secondary-nav" aria-label="MAI.SPACE sections">{['Photos', 'Bulletins', 'Groups', 'Events'].map(item => <button key={item} aria-current={section === item ? 'page' : undefined} onClick={() => navigate(item)}>{item}</button>)}<span>personal pages • shared memories</span></nav>
+    <nav className="ms-secondary-nav" aria-label="MAI.SPACE sections">{['Photos', 'Bulletins', 'Groups', 'Events'].map(item => <button key={item} aria-current={section === item ? 'page' : undefined} onClick={() => navigate(item)}>{item}</button>)}{ornamentFor('maispace') && <img className="app-ornament" src={ornamentFor('maispace')} alt="" aria-hidden="true" style={{ height: 14 }} />}<span>personal pages • shared memories</span></nav>
     <div className="ms-live-status" role="status">{status}</div>
     <main className={`ms-main ${section === 'My Profile' ? 'ms-profile-page' : ''}`} key={section === 'My Profile' ? `profile:${owner}` : route}>
       {section === 'Home' && <HomeFeed/>}

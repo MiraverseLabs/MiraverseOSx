@@ -33,6 +33,7 @@ import {
 import WorldJournalPanel from './WorldJournalPanel';
 import SevenRealmsMapPanel from './SevenRealmsMapPanel';
 import CelestialChronologyPanel from './CelestialChronologyPanel';
+import { ornamentFor } from '../data/designAssets';
 import {
   LIBRARY_AUTHORS,
   LIBRARY_BRANCHES,
@@ -262,6 +263,9 @@ export default function LoreExplorer() {
       {/* Top Institutional Breadcrumb & Card Strip */}
       <div className="rl-top-strip">
         <div className="rl-breadcrumbs">
+          {ornamentFor('lore') && (
+            <img className="app-ornament" src={ornamentFor('lore')} alt="" aria-hidden="true" style={{ height: 18 }} />
+          )}
           <strong>Royal Historic Society</strong>
           <span>/</span>
           <span>Meridion Public Archives</span>

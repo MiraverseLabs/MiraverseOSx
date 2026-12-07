@@ -16,6 +16,7 @@
     <Compile Include="..\..\LivingWorld\Entertainment\EntertainmentEngine.cs" Link="LivingWorld\Entertainment\EntertainmentEngine.cs" />
     <Compile Include="..\..\LivingWorld\Dga\DgaInstitutionalModels.cs" Link="LivingWorld\Dga\DgaInstitutionalModels.cs" />
     <Compile Include="..\..\LivingWorld\Dga\DgaInstitutionalService.cs" Link="LivingWorld\Dga\DgaInstitutionalService.cs" />
+    <Compile Include="..\..\LivingWorld\Dga\DgaProfessionalWork.cs" Link="LivingWorld\Dga\DgaProfessionalWork.cs" />
     <Compile Include="..\..\Ai\AiModels.cs" Link="Ai\AiModels.cs" />
     <Compile Include="..\..\Ai\AiCostController.cs" Link="Ai\AiCostController.cs" />
     <Compile Include="..\..\Ai\NpcMemoryRepository.cs" Link="Ai\NpcMemoryRepository.cs" />

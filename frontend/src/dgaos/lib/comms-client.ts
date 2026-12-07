@@ -23,6 +23,8 @@ export interface DirectoryChannel {
 }
 
 export interface DirectoryMessage {
+  classification?: string;
+  attachments?: import('../data/seed/communications').MailAttachment[];
   id: string;
   kind: MessageKind;
   folder: MessageFolder;
@@ -41,6 +43,8 @@ export interface DirectoryMessage {
 }
 
 export interface CommsTrigger {
+  createdAt?: string;
+  dueAt?: string;
   id: string;
   name: string;
   enabled: boolean;
@@ -63,6 +67,7 @@ export interface CommsTrigger {
 }
 
 export interface CommsSnapshot {
+  pending?: Array<{id:string;dueAt:string;threadId:string;input:Partial<DirectoryMessage>}>;
   contacts: DirectoryContact[];
   channels: DirectoryChannel[];
   messages: DirectoryMessage[];

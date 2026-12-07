@@ -28,6 +28,7 @@ export function DgaShiftSummaryModal({
   onClose
 }: DgaShiftSummaryModalProps) {
   const [shiftNotes, setShiftNotes] = useState('');
+  const [notice,setNotice]=useState('');
   const [isConcluded, setIsConcluded] = useState(false);
 
   if (!isOpen) return null;
@@ -40,7 +41,7 @@ export function DgaShiftSummaryModal({
   const durationStr = elapsedHours > 0 ? `${elapsedHours}h ${remainingMins}m` : `${elapsedMinutes}m`;
 
   const handleEndShift = async () => {
-    await endCurrentShift(shiftNotes);
+    try {await endCurrentShift(shiftNotes);}catch(error){setNotice(error instanceof Error?error.message:String(error));return;}
     setIsConcluded(true);
     setTimeout(() => {
       setIsConcluded(false);
@@ -51,6 +52,7 @@ export function DgaShiftSummaryModal({
   return (
     <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
       <div className="bg-[#1f1e2c] border border-[#3f3d57] text-[#e3e1ed] rounded-lg max-w-lg w-full p-5 shadow-2xl space-y-4 text-xs font-sans">
+        {notice&&<p role="alert">{notice}</p>}
         {/* Header */}
         <div className="flex items-start justify-between border-b border-[#35334a] pb-3">
           <div>

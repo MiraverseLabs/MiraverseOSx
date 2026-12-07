@@ -1,3 +1,4 @@
+import { professionalWorkOf } from '@/lib/agency-records';
 import React, { useEffect, useRef, useState } from "react";
 import { FolderSearch, Scale, PhoneIncoming, Globe, Plus } from "lucide-react";
 import type { DGAState } from "@/lib/dga-types";
@@ -310,12 +311,7 @@ export function DgaOperationsWorkspace({
               panic: u.panic,
             };
           });
-          const mappedFeed = state.activityFeed.map((a) => ({
-            id: a.id,
-            title: a.headline,
-            detail: a.details,
-            category: a.system,
-          }));
+          const mappedFeed = (professionalWorkOf(state).native?.events||[]).map(a=>({id:a.id,title:a.title,detail:a.content,category:a.source}));
           return (
             <DgaOperationalMap
               incidents={o.incidents}

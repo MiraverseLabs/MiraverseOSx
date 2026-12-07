@@ -200,6 +200,24 @@
       "provenance": { "origin": "miraverse_original", "creator": "Miraverse Creative Studio", "license": "First-Party Original", "approvalStatus": "approved", "createdAt": "2026-11-26" }
     },
     {
+      "id": "canon:ornament-lily-corner-bl",
+      "src": "/media/ornaments/lily-corner-bl.png",
+      "mimeType": "image/png",
+      "slotRole": "ornament.corner_illustrated_bl",
+      "entityIds": ["ORG_SOCIAL_REGISTER"],
+      "caption": "Illustrated gold & thistle lily bottom-left corner frame ornament",
+      "provenance": { "origin": "miraverse_original", "creator": "Miraverse Creative Studio", "license": "First-Party Original", "approvalStatus": "approved", "createdAt": "2026-11-26" }
+    },
+    {
+      "id": "canon:ornament-lily-corner-tr",
+      "src": "/media/ornaments/lily-corner-tr.png",
+      "mimeType": "image/png",
+      "slotRole": "ornament.corner_illustrated_tr",
+      "entityIds": ["ORG_SOCIAL_REGISTER"],
+      "caption": "Illustrated gold & thistle lily top-right corner frame ornament",
+      "provenance": { "origin": "miraverse_original", "creator": "Miraverse Creative Studio", "license": "First-Party Original", "approvalStatus": "approved", "createdAt": "2026-11-26" }
+    },
+    {
       "id": "canon:ornament-celestial-floral-divider",
       "src": "/media/ornaments/celestial-floral-divider.png",
       "mimeType": "image/png",

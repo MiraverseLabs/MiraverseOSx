@@ -3,11 +3,12 @@ import type { LucideIcon } from 'lucide-react';
 import AppIcon from './AppIcon';
 
 const TONES: Record<string, string> = {
-  browser: 'sky', files: 'gold', mail: 'sky', comms: 'lilac',
-  passport: 'gold', board: 'sage', housing: 'lilac', finance: 'gold',
-  spellforge: 'lilac', pulse: 'rose', maispace: 'rose', vitals: 'sage', campus: 'sky',
-  lore: 'lilac', jobs: 'gold', meridionRegistry: 'lilac', documentStudio: 'rose',
-  dgaos: 'ink', traceForensics: 'ink', process: 'ink', terminal: 'ink', settings: 'lilac',
+  browser: 'sky', files: 'gold', mail: 'sky', post: 'gold', comms: 'lilac',
+  passport: 'gold', housing: 'lilac', finance: 'gold',
+  spellforge: 'lilac', maispace: 'rose', vitals: 'sage', campus: 'sky', study: 'sky',
+  lore: 'lilac', jobs: 'gold', fieldOperations: 'sage', meridionRegistry: 'lilac',
+  documentStudio: 'rose', creativeStudio: 'rose',
+  dgaos: 'ink', process: 'ink', terminal: 'ink', settings: 'lilac',
 };
 
 export function appTone(id: string) { return TONES[id] || 'lilac'; }

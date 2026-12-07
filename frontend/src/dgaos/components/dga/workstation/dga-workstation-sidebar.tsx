@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import { Radio, Calendar as CalendarIcon, Clock, PanelRightClose, PanelRightOpen } from 'lucide-react';
+import { Radio, Calendar as CalendarIcon, Clock, PanelRightClose } from 'lucide-react';
 import type { DGACase, DGACommunication, ScheduledEvent } from '@/lib/dga-types';
 import type { DgaWorkstationAppId } from '@/lib/dga-workstation-store';
 import type { DGAAuthorityContext } from '@/lib/dga-permissions';
@@ -83,28 +83,16 @@ export function DgaWorkstationSidebar({
   const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
 
   if (!isOpen) {
-    return (
-      <aside className="w-9 shrink-0 bg-[#181B20] border-l border-[#303740] flex flex-col items-center py-2.5 gap-3">
-        <button
-          type="button"
-          onClick={onToggleOpen}
-          aria-label="Open workstation sidebar"
-          title="Open Communications & Schedule sidebar"
-          className="p-1.5 rounded-[4px] text-[#B4A99A] hover:text-[#DCE1E4] hover:bg-[#303740] cursor-pointer"
-        >
-          <PanelRightOpen className="w-4 h-4" />
-        </button>
-      </aside>
-    );
+    return null;
   }
 
   return (
     <aside
       aria-label="Workstation communications and schedule"
-      className="w-[264px] shrink-0 bg-[#181B20] border-l border-[#303740] text-[#DCE1E4] flex flex-col overflow-hidden dga-font-ui"
+      className="w-[264px] shrink-0 bg-[#14171D] border-l border-white/10 text-[#EEF1F6] flex flex-col overflow-hidden dga-font-ui"
     >
-      <div className="h-9 px-3 border-b border-[#303740] flex items-center justify-between shrink-0 bg-[#1B1F26]">
-        <span className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#B4A99A]">
+      <div className="h-10 px-3 border-b border-white/10 flex items-center justify-between shrink-0 bg-[#181C24]">
+        <span className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#C6BDB0]">
           Station Feed
         </span>
         <button
@@ -112,26 +100,26 @@ export function DgaWorkstationSidebar({
           onClick={onToggleOpen}
           aria-label="Collapse workstation sidebar"
           title="Collapse sidebar"
-          className="p-1 rounded-[3px] text-[#B4A99A] hover:text-[#DCE1E4] hover:bg-[#303740] cursor-pointer"
+          className="p-1.5 rounded-lg text-[#C6CDD9] hover:text-white hover:bg-white/[0.08] cursor-pointer"
         >
           <PanelRightClose className="w-3.5 h-3.5" />
         </button>
       </div>
 
-      <div className="flex-1 overflow-y-auto dga-scroll p-2.5 space-y-3">
+      <div className="flex-1 overflow-y-auto dga-scroll p-3 space-y-3">
         {/* 1. Secure Communications */}
-        <section className="rounded-[4px] bg-[#20252E] border border-[#303740] overflow-hidden">
-          <div className="px-2.5 py-2 border-b border-[#303740] flex items-center gap-1.5 text-[11px] font-semibold text-[#DCE1E4]">
-            <Radio className="w-3.5 h-3.5 text-[#817F9F]" />
+        <section className="rounded-xl bg-white/[0.04] border border-white/[0.07] overflow-hidden">
+          <div className="px-3 py-2 border-b border-white/[0.06] flex items-center gap-1.5 text-[11px] font-semibold text-[#EEF1F6]">
+            <Radio className="w-3.5 h-3.5 text-[#9896BA]" />
             <span>Secure Communications</span>
           </div>
 
-          <div className="p-1.5 grid grid-cols-2 gap-1 bg-[#181B20] border-b border-[#303740] text-[10.5px]">
+          <div className="p-1.5 grid grid-cols-2 gap-1 bg-black/20 text-[10.5px]">
             <button
               type="button"
               onClick={() => setCommMode('channels')}
-              className={`py-1 rounded-[3px] font-semibold cursor-pointer ${
-                commMode === 'channels' ? 'bg-[#303740] text-[#F4F0E9]' : 'text-[#8C96A0] hover:text-[#DCE1E4]'
+              className={`py-1 rounded-lg font-semibold cursor-pointer ${
+                commMode === 'channels' ? 'bg-white/[0.13] text-white' : 'text-[#A8B2C1] hover:text-white'
               }`}
             >
               Channels
@@ -139,8 +127,8 @@ export function DgaWorkstationSidebar({
             <button
               type="button"
               onClick={() => setCommMode('dm')}
-              className={`py-1 rounded-[3px] font-semibold cursor-pointer ${
-                commMode === 'dm' ? 'bg-[#303740] text-[#F4F0E9]' : 'text-[#8C96A0] hover:text-[#DCE1E4]'
+              className={`py-1 rounded-lg font-semibold cursor-pointer ${
+                commMode === 'dm' ? 'bg-white/[0.13] text-white' : 'text-[#A8B2C1] hover:text-white'
               }`}
             >
               Messages
@@ -154,31 +142,31 @@ export function DgaWorkstationSidebar({
                   key={ch.id}
                   type="button"
                   onClick={() => onOpenApp(ch.app)}
-                  className="w-full px-2 py-1.5 rounded-[3px] flex items-center justify-between hover:bg-[#303740] text-left cursor-pointer"
+                  className="w-full px-2.5 py-1.5 rounded-lg flex items-center justify-between hover:bg-white/[0.08] text-left cursor-pointer"
                 >
                   <span className="flex items-center gap-2 truncate">
-                    <span className="w-1.5 h-1.5 rounded-full bg-[#638174] shrink-0" />
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#7A9E8E] shrink-0" />
                     <span className="truncate">{ch.label}</span>
                   </span>
                   {ch.unread > 0 && (
-                    <span className="px-1.5 rounded-[2px] text-[9.5px] font-mono bg-[#4E626F] text-[#F4F0E9]">
+                    <span className="px-1.5 rounded-full text-[9.5px] font-mono bg-[#4E626F] text-white">
                       {ch.unread}
                     </span>
                   )}
                 </button>
               ))
             ) : communications.length === 0 ? (
-              <div className="px-2 py-2 text-[11px] text-[#8C96A0]">No direct messages.</div>
+              <div className="px-2.5 py-2 text-[11px] text-[#A8B2C1]">No direct messages.</div>
             ) : (
               communications.slice(0, 4).map((m) => (
                 <button
                   key={m.id}
                   type="button"
                   onClick={() => onOpenApp('comms')}
-                  className="w-full px-2 py-1.5 rounded-[3px] hover:bg-[#303740] text-left cursor-pointer"
+                  className="w-full px-2.5 py-1.5 rounded-lg hover:bg-white/[0.08] text-left cursor-pointer"
                 >
-                  <div className="text-[11px] font-semibold truncate text-[#DCE1E4]">{m.sender}</div>
-                  <div className="text-[10.5px] truncate text-[#B4A99A]">{m.subject}</div>
+                  <div className="text-[11px] font-semibold truncate text-[#EEF1F6]">{m.sender}</div>
+                  <div className="text-[10.5px] truncate text-[#B6C0CE]">{m.subject}</div>
                 </button>
               ))
             )}
@@ -186,16 +174,16 @@ export function DgaWorkstationSidebar({
         </section>
 
         {/* 2. Calendar */}
-        <section className="rounded-[4px] bg-[#20252E] border border-[#303740] overflow-hidden">
-          <div className="px-2.5 py-2 border-b border-[#303740] flex items-center justify-between text-[11px] font-semibold">
+        <section className="rounded-xl bg-white/[0.04] border border-white/[0.07] overflow-hidden">
+          <div className="px-3 py-2 border-b border-white/[0.06] flex items-center justify-between text-[11px] font-semibold">
             <span className="flex items-center gap-1.5">
-              <CalendarIcon className="w-3.5 h-3.5 text-[#B4A99A]" />
+              <CalendarIcon className="w-3.5 h-3.5 text-[#C6BDB0]" />
               <span>Calendar</span>
             </span>
-            <span className="text-[10px] font-mono text-[#B4A99A]">{monthLabel}</span>
+            <span className="text-[10px] font-mono text-[#C6BDB0]">{monthLabel}</span>
           </div>
           <div className="p-2.5">
-            <div className="grid grid-cols-7 gap-1 text-center text-[9.5px] font-mono text-[#8C96A0] mb-1">
+            <div className="grid grid-cols-7 gap-1 text-center text-[9.5px] font-mono text-[#A8B2C1] mb-1">
               {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map((d) => (
                 <div key={d}>{d}</div>
               ))}
@@ -210,10 +198,10 @@ export function DgaWorkstationSidebar({
                 return (
                   <div
                     key={day}
-                    className={`py-0.5 rounded-[2px] ${
+                    className={`py-0.5 rounded-md ${
                       isToday
-                        ? 'bg-[#4E626F] text-[#F4F0E9] font-bold'
-                        : 'text-[#B4A99A]'
+                        ? 'bg-[#4E626F] text-white font-bold'
+                        : 'text-[#C6CDD9]'
                     }`}
                   >
                     {day}
@@ -225,23 +213,23 @@ export function DgaWorkstationSidebar({
         </section>
 
         {/* 3. Today's Schedule */}
-        <section className="rounded-[4px] bg-[#20252E] border border-[#303740] overflow-hidden">
-          <div className="px-2.5 py-2 border-b border-[#303740] flex items-center gap-1.5 text-[11px] font-semibold">
-            <Clock className="w-3.5 h-3.5 text-[#B4A99A]" />
+        <section className="rounded-xl bg-white/[0.04] border border-white/[0.07] overflow-hidden">
+          <div className="px-3 py-2 border-b border-white/[0.06] flex items-center gap-1.5 text-[11px] font-semibold">
+            <Clock className="w-3.5 h-3.5 text-[#C6BDB0]" />
             <span>Today&apos;s Schedule</span>
           </div>
           <div className="p-2 space-y-1.5 text-[11px]">
             {scheduleItems.map((item, idx) => (
               <div
                 key={idx}
-                className="p-2 rounded-[3px] bg-[#181B20] border border-[#303740] flex items-start gap-2"
+                className="p-2.5 rounded-lg bg-black/20 flex items-start gap-2"
               >
-                <span className="font-mono text-[10px] font-bold text-[#B4A99A] shrink-0 pt-0.5">
+                <span className="font-mono text-[10px] font-bold text-[#C6BDB0] shrink-0 pt-0.5">
                   {item.time}
                 </span>
                 <div className="min-w-0">
-                  <div className="font-semibold text-[#DCE1E4] leading-snug">{item.title}</div>
-                  <div className="text-[10px] text-[#8C96A0]">{item.detail}</div>
+                  <div className="font-semibold text-[#EEF1F6] leading-snug">{item.title}</div>
+                  <div className="text-[10px] text-[#A8B2C1]">{item.detail}</div>
                 </div>
               </div>
             ))}

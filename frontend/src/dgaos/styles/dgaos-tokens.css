@@ -4,20 +4,12 @@
    Zero glassmorphism. Typography prioritizes Manrope and Mukta.
    ========================================================================== */
 
-@font-face {
-  font-family: 'Momo Trust Display';
-  src: url('/media/fonts/MomoTrustDisplay.woff2') format('woff2');
-  font-weight: 400 800;
-  font-style: normal;
-  font-display: swap;
-}
-
 .dga-workstation-root,
 .workbench-root,
 [data-dga-scope] {
   --dga-font-ui: 'Manrope', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
   --dga-font-records: 'Mukta', system-ui, -apple-system, sans-serif;
-  --dga-font-display: 'Momo Trust Display', 'Cinzel', 'Fraunces', Georgia, serif;
+  --dga-font-display: 'Cinzel', 'Fraunces', Georgia, serif;
   --dga-font-report: 'Slabo 27px', Georgia, serif;
   --dga-font-insignia: 'Cinzel', Georgia, serif;
   --dga-font-history: 'Fraunces', Georgia, serif;
@@ -26,38 +18,49 @@
   --dga-font-festive: 'Festive', cursive;
 
   /* Default fallback tokens (Aether Industrial) */
-  --dga-bg-canvas: #181B20;
-  --dga-bg-surface: #222730;
-  --dga-bg-elevated: #303740;
+  --dga-bg-canvas: #14171D;
+  --dga-bg-surface: #1B1F27;
+  --dga-bg-elevated: #262C37;
   --dga-bg-paper: #F4F0E9;
   --dga-border: #4E626F;
   --dga-border-subtle: #303740;
   --dga-accent: #817F9F;
   --dga-accent-warm: #B4A99A;
   --dga-accent-muted: #4E626F;
-  --dga-ink: #DCE1E4;
-  --dga-ink-muted: #B4A99A;
+  --dga-ink: #EEF1F6;
+  --dga-ink-muted: #B6C0CE;
   --dga-ink-paper: #181B20;
   --dga-scroll-thumb: #647482;
-  --dga-scroll-track: #181B20;
+  --dga-scroll-track: #14171D;
+
+  /* Modern soft geometry, tonal tints & elevation */
+  --dga-radius-sm: 8px;
+  --dga-radius-md: 12px;
+  --dga-radius-lg: 16px;
+  --dga-radius-pill: 9999px;
+  --dga-hairline: color-mix(in oklab, var(--dga-ink) 11%, transparent);
+  --dga-surface-tint: color-mix(in oklab, var(--dga-ink) 6%, transparent);
+  --dga-surface-tint-hover: color-mix(in oklab, var(--dga-ink) 11%, transparent);
+  --dga-shadow-card: 0 2px 10px rgba(10, 12, 18, 0.06), 0 1px 2px rgba(10, 12, 18, 0.04);
+  --dga-shadow-popover: 0 18px 44px rgba(0, 0, 0, 0.52);
 }
 
 /* 1. Secure Workstation — Aether Industrial */
 :where([data-dga-theme='workstation']) {
-  --dga-bg-canvas: #181B20;
-  --dga-bg-surface: #22272F;
-  --dga-bg-elevated: #303740;
+  --dga-bg-canvas: #14171D;
+  --dga-bg-surface: #1B1F27;
+  --dga-bg-elevated: #262C37;
   --dga-bg-paper: #F4F0E9;
   --dga-border: #4E626F;
   --dga-border-subtle: #303740;
   --dga-accent: #817F9F;
   --dga-accent-warm: #B4A99A;
   --dga-accent-muted: #4E626F;
-  --dga-ink: #DCE1E4;
-  --dga-ink-muted: #B4A99A;
+  --dga-ink: #EEF1F6;
+  --dga-ink-muted: #B6C0CE;
   --dga-ink-paper: #181B20;
   --dga-scroll-thumb: #697C89;
-  --dga-scroll-track: #181B20;
+  --dga-scroll-track: #14171D;
 }
 
 /* 2. Operations Table — Meridian Modern */
@@ -204,5 +207,15 @@
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+@media (forced-colors: active) {
+  .dga-workstation-root :is(button, summary, input, select, textarea, .dga-record-card, .dga-wm-window) {
+    border: 1px solid CanvasText !important;
+  }
+  .dga-workstation-root [aria-pressed='true'],
+  .dga-workstation-root [aria-current='page'] {
+    border: 2px solid Highlight !important;
   }
 }

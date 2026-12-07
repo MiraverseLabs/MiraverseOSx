@@ -63,6 +63,8 @@
 .os-window[data-tone='rose'] { --window-accent: #9c627d; }
 .os-window[data-active='false'] { box-shadow: 0 10px 32px #0b14282b; border-color: #dfe2eb; }
 .os-window__titlebar {
+  position: relative;
+  z-index: 60;
   display: flex;
   height: 53px;
   flex-shrink: 0;
@@ -82,10 +84,11 @@
 .os-window__name small { font-size: 9px; letter-spacing: .09em; color: #656579; text-transform: uppercase; }
 .os-window__controls { display: flex; gap: 4px; flex-shrink: 0; }
 .os-window__controls button { display: grid; place-items: center; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 9px; background: transparent; color: #6e748a; transition: background 140ms, color 140ms; }
+.os-window__controls button svg { pointer-events: none; }
 .os-window__controls button:hover { background: #e4dfed; color: #453853; }
 .os-window__controls button:last-child:hover { background: #f2dce3; color: #983c61; }
 .os-window__controls button:focus-visible { outline: 2px solid var(--window-accent); outline-offset: 2px; }
-.os-window__body { position: relative; flex: 1; min-height: 0; overflow: hidden; background: var(--mira-paper); color: var(--mira-ink); }
+.os-window__body { position: relative; z-index: 1; isolation: isolate; contain: layout; flex: 1; min-height: 0; overflow: hidden; background: var(--mira-paper); color: var(--mira-ink); }
 .os-window__body :where(input, textarea) { user-select: text; }
 .os-window__body :where(button:disabled) { cursor: default; }
 

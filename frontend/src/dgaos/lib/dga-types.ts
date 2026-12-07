@@ -506,6 +506,8 @@ export interface SharedCasePatch {
    ========================================================================= */
 
 export interface DGAState {
+  professionalWork?: import('./agency-records').ProfessionalWork;
+  commsDirectory?: import('./comms-client').CommsSnapshot;
   operations?: import('./operations').OperationsState;
   profile: SeedAgentProfile;
   cases: SeedCase[];

@@ -3,6 +3,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import MiniSearch from 'minisearch';
 import { Search, X, FolderLock, Globe, AppWindow } from 'lucide-react';
+import type { AgencyRecord } from '@/lib/agency-records';
 import type {
   DGACase,
   DGAEntityLocation,
@@ -17,7 +18,9 @@ import {
 
 interface SearchDoc {
   id: string;
-  kind: 'app' | 'case' | 'person' | 'org' | 'location';
+  kind: 'app' | 'case' | 'person' | 'org' | 'location' | 'record';
+  recordId?:string;
+  contextId?:string;
   title: string;
   subtitle: string;
   keywords: string;
@@ -26,6 +29,8 @@ interface SearchDoc {
 }
 
 interface DgaGlobalSearchProps {
+  records?:AgencyRecord[];
+  onSelectRecord?:(id:string)=>void;
   isOpen: boolean;
   onClose: () => void;
   authority: DGAAuthorityContext;
@@ -33,11 +38,13 @@ interface DgaGlobalSearchProps {
   people: DGAEntityPerson[];
   organizations: DGAEntityOrganization[];
   locations: DGAEntityLocation[];
-  onLaunchApp: (appId: DgaWorkstationAppId) => void;
+  onLaunchApp: (appId: DgaWorkstationAppId,contextId?:string) => void;
   onSelectCase: (caseId: string) => void;
 }
 
 export function DgaGlobalSearch({
+  records=[],
+  onSelectRecord,
   isOpen,
   onClose,
   authority,
@@ -94,6 +101,8 @@ export function DgaGlobalSearch({
       });
     }
 
+    for(const record of records.filter(r=>r.kind!=='case')) list.push({id:`record:${record.id}`,kind:'record',recordId:record.id,title:record.title,subtitle:`${record.kind} · ${record.source} · ${record.classification}`,keywords:record.content,targetApp:record.kind==='duty'?'assignments':'cases',caseId:record.caseId});
+
     if (authority.isAuthorizedAgent) {
       for (const p of people) {
         if (!authority.canManageAgencyWorld && /blackout/i.test(`${p.affiliation} ${p.role}`)) {
@@ -105,7 +114,7 @@ export function DgaGlobalSearch({
           title: p.name,
           subtitle: `${p.role} · ${p.affiliation}`,
           keywords: p.bio || '',
-          targetApp: 'world',
+          targetApp: 'world',contextId:p.id,
         });
       }
       for (const o of organizations) {
@@ -118,7 +127,7 @@ export function DgaGlobalSearch({
           title: o.name,
           subtitle: `${o.type} · ${o.overview}`,
           keywords: '',
-          targetApp: 'world',
+          targetApp: 'world',contextId:o.id,
         });
       }
       for (const loc of locations) {
@@ -128,18 +137,18 @@ export function DgaGlobalSearch({
           title: loc.name,
           subtitle: `${loc.type} · ${loc.description}`,
           keywords: '',
-          targetApp: 'world',
+          targetApp: 'world',contextId:loc.id,
         });
       }
     }
 
     return list;
-  }, [authority, cases, people, organizations, locations]);
+  }, [authority, cases, people, organizations, locations, records]);
 
   const index = useMemo(() => {
     const ms = new MiniSearch<SearchDoc>({
       fields: ['title', 'subtitle', 'keywords'],
-      storeFields: ['id', 'kind', 'title', 'subtitle', 'targetApp', 'caseId'],
+      storeFields: ['id', 'kind', 'title', 'subtitle', 'targetApp', 'caseId', 'recordId', 'contextId'],
       searchOptions: { prefix: true, fuzzy: 0.2 },
     });
     ms.addAll(docs);
@@ -197,8 +206,9 @@ export function DgaGlobalSearch({
                 key={item.id}
                 type="button"
                 onClick={() => {
-                  if (item.caseId) onSelectCase(item.caseId);
-                  else onLaunchApp(item.targetApp);
+                  if(item.recordId) onSelectRecord?.(item.recordId);
+                  else if (item.caseId) onSelectCase(item.caseId);
+                  else onLaunchApp(item.targetApp,item.contextId);
                   onClose();
                 }}
                 className="w-full px-4 py-2.5 flex items-center justify-between gap-3 text-left hover:bg-[#242A33] transition-colors cursor-pointer"

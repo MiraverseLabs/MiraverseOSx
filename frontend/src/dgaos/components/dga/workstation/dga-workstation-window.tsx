@@ -129,20 +129,22 @@ export function DgaWorkstationWindow({
         win.maximized
           ? 'rounded-none border-0 shadow-none'
           : isActive
-            ? 'rounded-[5px] border border-[var(--dga-accent-warm)] shadow-[0_12px_28px_rgba(0,0,0,0.42)]'
-            : 'rounded-[5px] border border-[var(--dga-border-subtle)] shadow-[0_8px_20px_rgba(0,0,0,0.32)]'
+            ? 'rounded-2xl border border-white/12 shadow-[0_20px_50px_rgba(0,0,0,0.48)]'
+            : 'rounded-2xl border border-white/[0.07] shadow-[0_12px_32px_rgba(0,0,0,0.34)]'
       }`}
     >
       {/* Matte Window Titlebar */}
       <div
+        data-dga-titlebar
+        style={{display:win.maximized?'none':undefined}}
         onPointerDown={handleTitlePointerDown}
         onPointerMove={handleTitlePointerMove}
         onPointerUp={handleTitlePointerUp}
         onDoubleClick={() => onToggleMaximize(win.id)}
-        className={`${headerH} shrink-0 px-2.5 flex items-center justify-between gap-2 select-none border-b ${
+        className={`${headerH} shrink-0 px-3 flex items-center justify-between gap-2 select-none border-b ${
           isActive
-            ? 'bg-[var(--dga-bg-canvas)] border-[var(--dga-border)]'
-            : 'bg-[var(--dga-bg-surface)] border-[var(--dga-border-subtle)]'
+            ? 'bg-[var(--dga-bg-canvas)] border-white/10'
+            : 'bg-[var(--dga-bg-surface)] border-white/[0.06]'
         } ${win.maximized ? 'cursor-default' : 'cursor-move'}`}
       >
         <div className="flex items-center gap-2 min-w-0">
@@ -163,7 +165,7 @@ export function DgaWorkstationWindow({
             onClick={() => onMinimize(win.id)}
             aria-label={`Minimize ${win.title}`}
             title="Minimize window"
-            className="w-6 h-6 rounded-[3px] flex items-center justify-center text-[var(--dga-ink-muted)] hover:text-[var(--dga-ink)] hover:bg-[var(--dga-bg-elevated)] transition-colors cursor-pointer"
+            className="w-6 h-6 rounded-md bg-transparent flex items-center justify-center text-[var(--dga-ink-muted)] hover:text-[var(--dga-ink)] hover:bg-[var(--dga-bg-elevated)] transition-colors cursor-pointer"
           >
             <Minus className="w-3.5 h-3.5" />
           </button>
@@ -172,7 +174,7 @@ export function DgaWorkstationWindow({
             onClick={() => onToggleMaximize(win.id)}
             aria-label={win.maximized ? `Restore ${win.title}` : `Maximize ${win.title}`}
             title={win.maximized ? 'Restore window' : 'Maximize window'}
-            className="w-6 h-6 rounded-[3px] flex items-center justify-center text-[var(--dga-ink-muted)] hover:text-[var(--dga-ink)] hover:bg-[var(--dga-bg-elevated)] transition-colors cursor-pointer"
+            className="w-6 h-6 rounded-md bg-transparent flex items-center justify-center text-[var(--dga-ink-muted)] hover:text-[var(--dga-ink)] hover:bg-[var(--dga-bg-elevated)] transition-colors cursor-pointer"
           >
             {win.maximized ? <Copy className="w-3 h-3" /> : <Square className="w-3 h-3" />}
           </button>
@@ -181,7 +183,7 @@ export function DgaWorkstationWindow({
             onClick={() => onClose(win.id)}
             aria-label={`Close ${win.title}`}
             title="Close window"
-            className="w-6 h-6 rounded-[3px] flex items-center justify-center text-[var(--dga-ink-muted)] hover:text-white hover:bg-[#7A2E3A] transition-colors cursor-pointer"
+            className="w-6 h-6 rounded-md bg-transparent flex items-center justify-center text-[var(--dga-ink-muted)] hover:text-white hover:bg-[#7A2E3A] transition-colors cursor-pointer"
           >
             <X className="w-3.5 h-3.5" />
           </button>
