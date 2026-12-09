@@ -13,9 +13,10 @@
     "preview": "vite preview",
     "test:phone": "node --test tests/phone-theme-contrast.test.mjs",
     "test:progress": "node --test tests/os-progress.test.mjs",
-    "storybook": "node scripts/storybook.mjs dev -p 6006 --no-open",
+    "storybook": "storybook dev -p 6006",
     "build:storybook": "node scripts/storybook.mjs build -o storybook-static --disable-telemetry",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "build-storybook": "storybook build"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
@@ -68,7 +69,16 @@
     "storybook": "^10.6.3",
     "tailwindcss": "^4.3.3",
     "typescript": "^7.0.2",
-    "vite": "^6.1.0"
+    "vite": "^6.1.0",
+    "react-docgen": "^8.0.2",
+    "@chromatic-com/storybook": "latest",
+    "@storybook/addon-vitest": "^11.0.3",
+    "@storybook/addon-docs": "^11.0.3",
+    "vitest": "latest",
+    "@vitest/browser-playwright": "latest",
+    "@vitest/coverage-v8": "latest",
+    "playwright": "latest",
+    "@types/node": "^22"
   },
   "allowScripts": {
     "esbuild@0.25.12": true
