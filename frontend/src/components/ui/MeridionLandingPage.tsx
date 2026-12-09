@@ -4,6 +4,7 @@ import { Sparkles, ArrowRight, UserPlus, LogIn, ShieldCheck, Shield } from 'luci
 import AuraCitizenCard from './AuraCitizenCard';
 import { useOSStore } from '../../store/useOSStore';
 import maiSpeech from '../../services/maiSpeechService';
+import meridionWorld from '../../assets/images/meridion_world.jpg';
 import videoLandscape from '../../assets/videos/mixkit-flying-over-a-relaxing-creek-full-of-rock-on-the-51585-hd-ready.mp4';
 
 export default function MeridionLandingPage({
@@ -17,7 +18,7 @@ export default function MeridionLandingPage({
   onResume?: () => void;
   onAdminLogin?: () => void;
 }) {
-  const [useVideoMode, setUseVideoMode] = useState(false);
+  const [useVideoMode, setUseVideoMode] = useState(true);
   const gameplay = useOSStore(s => s.gameplay);
   const savedName = gameplay?.player?.name || '';
   const savedMaid =
@@ -34,9 +35,9 @@ export default function MeridionLandingPage({
 
   return (
     <div
-      className="meridion-boot relative flex h-full w-full items-center justify-center overflow-y-auto p-5 sm:p-8 font-sans select-none"
+      className="relative flex h-full w-full items-center justify-center overflow-y-auto p-5 sm:p-8 font-sans select-none"
       style={{
-        background: 'linear-gradient(135deg, #211829 0%, #392849 55%, #644879 100%)',
+        background: 'linear-gradient(135deg, #474272 0%, #8F7FAD 38%, #BE8BA4 72%, #80A1D4 100%)',
       }}
     >
       {/* Subtle Ambient Meridion Backdrop */}
@@ -53,7 +54,7 @@ export default function MeridionLandingPage({
             <source src={videoLandscape} type="video/mp4" />
           </video>
         ) : (
-          <img src="/images/wallpapers/aureline-city-beneath-the-heavens.png" alt="" className="h-full w-full object-cover" />
+          <img src={meridionWorld} alt="" className="h-full w-full object-cover" />
         )}
       </div>
 

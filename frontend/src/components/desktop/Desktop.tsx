@@ -22,7 +22,6 @@ import '../../styles/studio-design.css';
 import '../../styles/apps/DesktopLayout.css';
 import '../../styles/apps/DesktopTopbar.css';
 import '../../styles/apps/DesktopTaskbar.css';
-import '../../styles/meridion-board.css';
 import { desktopThemeStyle } from '../../store/desktopThemes';
 import { useCommsStore } from '../../store/useCommsStore';
 
